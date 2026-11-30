@@ -1,5 +1,8 @@
 # Equitrak
 
+[![CI](https://github.com/jlopezdev18/Equitrak/actions/workflows/ci.yml/badge.svg)](https://github.com/jlopezdev18/Equitrak/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/jlopezdev18/Equitrak/actions/workflows/codeql.yml/badge.svg)](https://github.com/jlopezdev18/Equitrak/actions/workflows/codeql.yml)
+
 Sistema de Gestión de Alquileres y Seguimiento de Equipos y Maquinaria.
 
 ## Especificaciones
@@ -98,13 +101,34 @@ Los comandos siguientes también se ejecutan desde la raíz:
 | `npm run lint`         | Revisar JavaScript y TypeScript de todo el proyecto con Oxlint.    |
 | `npm run lint:fix`     | Aplicar las correcciones automáticas seguras de Oxlint.            |
 | `npm run fix`          | Aplicar las correcciones de lint y después el formato de Prettier. |
-| `npm run check`        | Comprobar formato, lint y ejecutar todas las pruebas.              |
+| `npm run typecheck`    | Comprobar los tipos de TypeScript del frontend.                    |
+| `npm run build`        | Compilar el frontend con Vite.                                     |
+| `npm run check`        | Reproducir la CI: formato, lint, tipos, pruebas y compilación.     |
 
 Prettier incluye TypeScript, JavaScript, CSS, HTML, JSON, Markdown y YAML.
 Se excluyen dependencias, archivos generados, lockfiles y las skills de `.agents/`.
 Oxlint conserva las reglas React de `frontend/.oxlintrc.json` y revisa también
 el código del backend.
 
-El workflow [CI](.github/workflows/ci.yml) se ejecuta en cada push y pull request,
-y también permite ejecución manual. Usa Node.js 24, instala las dependencias
-de las tres carpetas con `npm ci` y comprueba formato, lint y las suites de Vitest.
+### Integración continua
+
+La CI usa GitHub Actions y se ejecuta en cada pull request, en cada push a `main`
+y de forma manual. Antes de abrir un pull request, ejecuta `npm run check` en local:
+hace las mismas comprobaciones.
+
+El workflow [CI](.github/workflows/ci.yml) usa Node.js 24 e instala las
+dependencias con `npm ci`. Tiene tres jobs que se ejecutan en paralelo:
+
+| Check                              | Comprobaciones                                                   |
+| ---------------------------------- | ---------------------------------------------------------------- |
+| `Formato y lint`                   | Prettier y Oxlint en todo el proyecto.                           |
+| `Frontend: tipos, pruebas y build` | Comprobación de tipos, pruebas de Vitest y compilación con Vite. |
+| `Backend: pruebas`                 | Pruebas de Vitest y Supertest del backend.                       |
+
+El workflow [CodeQL](.github/workflows/codeql.yml) analiza la seguridad del
+código JavaScript y TypeScript en cada pull request, en cada push a `main` y
+cada lunes. Los resultados aparecen en la pestaña **Security → Code scanning**
+del repositorio.
+
+La rama `main` está protegida: solo acepta cambios mediante pull request y
+cuando los cuatro checks anteriores están en verde.
