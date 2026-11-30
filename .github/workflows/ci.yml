@@ -1,6 +1,10 @@
 name: CI
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -10,8 +14,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
-    name: Formato, lint y pruebas
+  calidad:
+    name: Formato y lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Instalar herramientas del proyecto
+        run: npm ci
+
+      - name: Comprobar formato de todo el proyecto
+        run: npm run format:check
+
+      - name: Ejecutar lint de todo el proyecto
+        run: npm run lint
+
+  frontend:
+    name: 'Frontend: tipos, pruebas y build'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -29,7 +60,6 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             frontend/package-lock.json
-            backend/package-lock.json
 
       - name: Instalar herramientas del proyecto
         run: npm ci
@@ -37,14 +67,35 @@ jobs:
       - name: Instalar dependencias del frontend
         run: npm ci --prefix frontend
 
+      - name: Comprobar tipos de TypeScript
+        run: npm run typecheck
+
+      - name: Ejecutar pruebas del frontend
+        run: npm run test:frontend
+
+      - name: Compilar el frontend
+        run: npm run build
+
+  backend:
+    name: 'Backend: pruebas'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
       - name: Instalar dependencias del backend
         run: npm ci --prefix backend
 
-      - name: Comprobar formato de todo el proyecto
-        run: npm run format:check
-
-      - name: Ejecutar lint de todo el proyecto
-        run: npm run lint
-
-      - name: Ejecutar pruebas del frontend y backend
-        run: npm test
+      - name: Ejecutar pruebas del backend
+        run: npm run test:backend
