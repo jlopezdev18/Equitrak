@@ -32,7 +32,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Instalar herramientas del proyecto
+      - name: Instalar dependencias del proyecto
         run: npm ci
 
       - name: Comprobar formato de todo el proyecto
@@ -57,18 +57,16 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            frontend/package-lock.json
+          cache-dependency-path: package-lock.json
 
-      - name: Instalar herramientas del proyecto
+      - name: Instalar dependencias del proyecto
         run: npm ci
 
-      - name: Instalar dependencias del frontend
-        run: npm ci --prefix frontend
-
-      - name: Comprobar tipos de TypeScript
+      - name: Comprobar tipos de TypeScript de shared y frontend
         run: npm run typecheck
+
+      - name: Ejecutar pruebas de shared
+        run: npm run test:shared
 
       - name: Ejecutar pruebas del frontend
         run: npm run test:frontend
@@ -92,10 +90,10 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: package-lock.json
 
-      - name: Instalar dependencias del backend
-        run: npm ci --prefix backend
+      - name: Instalar dependencias del proyecto
+        run: npm ci
 
       - name: Ejecutar pruebas del backend
         run: npm run test:backend
