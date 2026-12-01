@@ -10,6 +10,13 @@ Sistema de Gestión de Alquileres y Seguimiento de Equipos y Maquinaria.
 - [UI de inicio de sesión, registro y plan de pruebas](docs/autenticacion.md).
 - [Instrucciones de trabajo y buenas prácticas React](AGENTS.md).
 
+## Arquitectura
+
+- [Glosario del dominio](CONTEXT.md).
+- [Diagramas C4: contexto, contenedores y componentes](docs/arquitectura/c4.md).
+- [Diagramas UML: casos de uso, clases, estados y secuencias](docs/arquitectura/uml.md).
+- [Decisiones de arquitectura (ADRs)](docs/adr/).
+
 ## Código de verificación
 
 LEARN-CAP-1F38DAFE
