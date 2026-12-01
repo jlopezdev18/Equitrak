@@ -1,5 +1,5 @@
 {
-  "name": "frontend",
+  "name": "@equitrak/frontend",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -13,6 +13,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@equitrak/shared": "^0.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.92.0"
