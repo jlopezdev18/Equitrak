@@ -9,6 +9,11 @@ try {
   process.exit(1)
 }
 
-crearApp().listen(config.PORT, () => {
-  console.log(`Equitrak API escuchando en http://localhost:${config.PORT}`)
+const servidor = crearApp().listen(config.PORT, () => {
+  // El puerto se toma del servidor, no de la configuración: así nada que venga
+  // de las variables de entorno llega a los logs.
+  const direccion = servidor.address()
+  if (direccion && typeof direccion === 'object') {
+    console.log(`Equitrak API escuchando en http://localhost:${direccion.port}`)
+  }
 })
