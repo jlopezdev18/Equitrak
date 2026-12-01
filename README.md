@@ -59,9 +59,34 @@ Desde la raíz, en otra terminal:
 npm run dev:backend
 ```
 
-Abre http://localhost:3000 para ver `Hello World!`.
+Abre http://localhost:3000/api/salud: debe responder `{"estado":"ok"}`.
 También puedes iniciar el servidor sin recarga automática con
 `npm start --workspace @equitrak/backend`.
+
+El backend está en TypeScript estricto y Node.js lo ejecuta directamente, sin compilar.
+Es un monolito modular (ADR 0001):
+
+| Ruta                                    | Contenido                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------ |
+| `backend/src/server.ts`                 | Valida la configuración e inicia el servidor.                            |
+| `backend/src/app.ts`                    | Crea la aplicación Express y monta la API bajo `/api`.                   |
+| `backend/src/shared/`                   | Lo transversal: configuración y errores.                                 |
+| `backend/src/modules/<modulo>/`         | Un módulo por área, con `routes`, `service` y `repository`.              |
+| `backend/src/modules/<modulo>/index.ts` | Interfaz pública del módulo: los demás módulos solo importan desde aquí. |
+
+Oxlint impide importar el `repository` de otro módulo.
+
+La configuración se lee de variables de entorno y se valida con Zod al arrancar.
+Si una variable falta o no es válida, el servidor muestra cuál y no arranca:
+
+| Variable   | Valor por defecto | Descripción                           |
+| ---------- | ----------------- | ------------------------------------- |
+| `PORT`     | `3000`            | Puerto del servidor.                  |
+| `NODE_ENV` | `development`     | `development`, `test` o `production`. |
+
+Todos los errores de la API usan el formato común
+`{ "error": { "codigo", "mensaje", "campos"? } }`, definido en `@equitrak/shared`.
+`campos` solo aparece en los errores de validación (`codigo: "VALIDACION"`).
 
 ### Compilar el frontend
 
@@ -89,21 +114,20 @@ Para repetir automáticamente las pruebas al guardar cambios, ejecuta
 `npm run test:watch` dentro de `shared/`, `frontend/` o `backend/`.
 
 Las 37 pruebas de React usan React Testing Library y jsdom para verificar los
-formularios, navegación, validaciones, teclado y avisos de vista previa. Las de Express usan
-Supertest en el entorno Node de Vitest para comprobar `GET /` y la respuesta
-404 de una ruta inexistente. No es necesario iniciar los servidores para
-ejecutar las pruebas.
+formularios, navegación, validaciones, teclado y avisos de vista previa. Las del backend usan
+Supertest en el entorno Node de Vitest para comprobar `GET /api/salud`, el formato
+común de errores y la validación de la configuración. No es necesario iniciar los
+servidores para ejecutar las pruebas.
 
 Las pruebas de `shared` comprueban sus esquemas Zod.
 
-Los archivos de prueba usan el sufijo `.test.tsx` en el frontend, `.test.ts` en
-`shared` y `.test.js` en el backend. `backend/app.js` define la aplicación Express y
-`backend/index.js` inicia el servidor en el puerto 3000.
+Los archivos de prueba usan el sufijo `.test.tsx` en el frontend y `.test.ts` en
+`shared` y en el backend.
 
 Documentación: [Vitest](https://vitest.dev/guide/) y
 [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/).
 
-`npm run typecheck` verifica los tipos de `shared` y del frontend. `npm run build`
+`npm run typecheck` verifica los tipos de los tres paquetes. `npm run build`
 comprueba los tipos del frontend antes de compilar.
 
 ## Formato, lint e integración continua
@@ -117,7 +141,7 @@ Los comandos siguientes se ejecutan desde la raíz:
 | `npm run lint`         | Revisar JavaScript y TypeScript de todo el proyecto con Oxlint.    |
 | `npm run lint:fix`     | Aplicar las correcciones automáticas seguras de Oxlint.            |
 | `npm run fix`          | Aplicar las correcciones de lint y después el formato de Prettier. |
-| `npm run typecheck`    | Comprobar los tipos de TypeScript de `shared` y del frontend.      |
+| `npm run typecheck`    | Comprobar los tipos de TypeScript de los tres paquetes.            |
 | `npm run build`        | Compilar el frontend con Vite.                                     |
 | `npm run check`        | Reproducir la CI: formato, lint, tipos, pruebas y compilación.     |
 
@@ -140,7 +164,7 @@ ejecutan en paralelo:
 | ---------------------------------- | ------------------------------------------------------------------------------------- |
 | `Formato y lint`                   | Prettier y Oxlint en todo el proyecto.                                                |
 | `Frontend: tipos, pruebas y build` | Tipos de `shared` y del frontend, pruebas de ambos con Vitest y compilación con Vite. |
-| `Backend: pruebas`                 | Pruebas de Vitest y Supertest del backend.                                            |
+| `Backend: pruebas`                 | Tipos del backend y pruebas de Vitest y Supertest.                                    |
 
 El workflow [CodeQL](.github/workflows/codeql.yml) analiza la seguridad del
 código JavaScript y TypeScript en cada pull request, en cada push a `main` y

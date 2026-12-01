@@ -7,5 +7,23 @@
     "**/dist/**",
     "**/coverage/**",
     "**/.vitest/**"
+  ],
+  "overrides": [
+    {
+      "files": ["backend/src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../*/repository*", "**/modules/*/repository*"],
+                "message": "Un módulo solo usa a otro a través de su index.ts (ADR 0001)."
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

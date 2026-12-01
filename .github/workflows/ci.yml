@@ -63,7 +63,7 @@ jobs:
         run: npm ci
 
       - name: Comprobar tipos de TypeScript de shared y frontend
-        run: npm run typecheck
+        run: npm run typecheck --workspace @equitrak/shared --workspace @equitrak/frontend
 
       - name: Ejecutar pruebas de shared
         run: npm run test:shared
@@ -94,6 +94,9 @@ jobs:
 
       - name: Instalar dependencias del proyecto
         run: npm ci
+
+      - name: Comprobar tipos de TypeScript del backend
+        run: npm run typecheck --workspace @equitrak/backend
 
       - name: Ejecutar pruebas del backend
         run: npm run test:backend
