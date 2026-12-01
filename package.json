@@ -1,16 +1,26 @@
 {
   "name": "equitrak",
   "private": true,
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
   "scripts": {
+    "dev:frontend": "npm run dev --workspace @equitrak/frontend",
+    "dev:backend": "npm run dev --workspace @equitrak/backend",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "oxlint . --deny-warnings",
     "lint:fix": "oxlint . --fix --deny-warnings",
     "fix": "npm run lint:fix && npm run format",
-    "check": "npm run format:check && npm run lint && npm test",
-    "test": "npm run test:frontend && npm run test:backend",
-    "test:frontend": "npm --prefix frontend test",
-    "test:backend": "npm --prefix backend test"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspace @equitrak/frontend",
+    "test": "npm test --workspaces",
+    "test:shared": "npm test --workspace @equitrak/shared",
+    "test:frontend": "npm test --workspace @equitrak/frontend",
+    "test:backend": "npm test --workspace @equitrak/backend"
   },
   "devDependencies": {
     "oxlint": "1.90.0",

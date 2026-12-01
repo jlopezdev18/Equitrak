@@ -18,6 +18,20 @@
   reutilizables, su composición o su estado compartido. Favorecer composición
   mediante `children`, variantes explícitas y responsabilidades claras.
 
+## Git
+
+- No hacer commits ni push. Tampoco ejecutar otras operaciones que cambien el
+  historial o el remoto, como `merge`, `rebase`, `reset`, `tag` o `pull`. El
+  usuario hace cada commit.
+- No añadir líneas `Co-Authored-By` ni ninguna atribución a Claude u otros
+  agentes en commits, pull requests ni archivos.
+- Al terminar un cambio, proponer un mensaje de commit listo para copiar, con el
+  formato de Conventional Commits (`tipo(ámbito): resumen`) que usa el historial.
+- Se permite gestionar ramas locales: crear, cambiar y renombrar ramas, y usar
+  `git stash` para mover cambios sin confirmar. Las ramas nuevas salen de `main`
+  salvo que se indique otra cosa. Avisar de cada cambio de rama.
+- Pedir confirmación antes de borrar una rama o descartar cambios.
+
 ## Inicio de sesión y registro
 
 - Usar `equitrak-login.html` y `equitrak-register.html` como plantillas obligatorias.
