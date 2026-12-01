@@ -1,0 +1,26 @@
+# PostgreSQL para desarrollo y pruebas en local (ADR 0003 y 0010).
+# Producción usa Neon; este contenedor solo se usa en local.
+name: equitrak
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: equitrak
+      POSTGRES_PASSWORD: equitrak
+      POSTGRES_DB: equitrak
+    ports:
+      # 5433 en el equipo para no chocar con un PostgreSQL instalado en 5432.
+      - '5433:5432'
+    volumes:
+      - datos-postgres:/var/lib/postgresql/data
+      # Crea la base equitrak_test la primera vez que se inicia el volumen.
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U equitrak -d equitrak']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  datos-postgres:
