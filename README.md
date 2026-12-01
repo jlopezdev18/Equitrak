@@ -58,9 +58,49 @@ Abre la dirección que indique Vite (normalmente http://localhost:5173).
 La UI de inicio de sesión está en `/` y el registro en `/#registro`.
 Ambas vistas usan las plantillas HTML de Equitrak y validan los formularios localmente.
 
+### Base de datos
+
+El backend usa PostgreSQL con [Drizzle](https://orm.drizzle.team/) (ADR 0003 y 0004).
+En local, PostgreSQL corre en Docker; en producción, en [Neon](https://neon.com/).
+Hace falta [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+La primera vez, crea `backend/.env` a partir de `backend/.env.example`. Ya trae la
+`DATABASE_URL` del contenedor local, y Git ignora el archivo:
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+Después, desde la raíz:
+
+```bash
+npm run db:up       # Inicia PostgreSQL en Docker y espera a que esté listo
+npm run db:migrate  # Aplica las migraciones pendientes
+```
+
+| Comando               | Acción                                                                     |
+| --------------------- | -------------------------------------------------------------------------- |
+| `npm run db:up`       | Iniciar PostgreSQL con `docker compose` en el puerto **5433**.             |
+| `npm run db:down`     | Detener el contenedor. Los datos se conservan en un volumen de Docker.     |
+| `npm run db:migrate`  | Aplicar las migraciones de `backend/drizzle/` a la base de `DATABASE_URL`. |
+| `npm run db:generate` | Generar una migración a partir de los `schema.ts` de los módulos.          |
+
+El contenedor usa el puerto 5433 para no chocar con un PostgreSQL instalado en el
+equipo, que suele ocupar el 5432. Crea dos bases: `equitrak` para desarrollo y
+`equitrak_test` para las pruebas.
+
+Cada módulo define sus tablas en `backend/src/modules/<modulo>/schema.ts`, y
+`npm run db:generate` crea la migración correspondiente. El SQL que Drizzle no
+genera, como la restricción contra alquileres solapados, va en una migración
+escrita a mano: `npm run db:generate -- --custom --name=<nombre>`. La primera
+migración activa la extensión `btree_gist`, que esa restricción necesita.
+
+Para aplicar las migraciones en Neon, ejecuta `npm run db:migrate` con la
+`DATABASE_URL` de Neon (_Connection string_ en el panel del proyecto).
+
 ### Backend
 
-Desde la raíz, en otra terminal:
+Con la base de datos iniciada, desde la raíz, en otra terminal:
 
 ```bash
 npm run dev:backend
@@ -77,19 +117,23 @@ Es un monolito modular (ADR 0001):
 | --------------------------------------- | ------------------------------------------------------------------------ |
 | `backend/src/server.ts`                 | Valida la configuración e inicia el servidor.                            |
 | `backend/src/app.ts`                    | Crea la aplicación Express y monta la API bajo `/api`.                   |
-| `backend/src/shared/`                   | Lo transversal: configuración y errores.                                 |
+| `backend/src/shared/`                   | Lo transversal: configuración, errores y conexión a la base de datos.    |
+| `backend/src/scripts/`                  | Scripts de línea de comandos, como `migrar.ts`.                          |
+| `backend/drizzle/`                      | Migraciones SQL, generadas por Drizzle o escritas a mano.                |
 | `backend/src/modules/<modulo>/`         | Un módulo por área, con `routes`, `service` y `repository`.              |
 | `backend/src/modules/<modulo>/index.ts` | Interfaz pública del módulo: los demás módulos solo importan desde aquí. |
 
 Oxlint impide importar el `repository` de otro módulo.
 
-La configuración se lee de variables de entorno y se valida con Zod al arrancar.
-Si una variable falta o no es válida, el servidor muestra cuál y no arranca:
+La configuración se lee de variables de entorno, o de `backend/.env` si existe, y
+se valida con Zod al arrancar. Si una variable falta o no es válida, el servidor
+muestra cuál y no arranca:
 
-| Variable   | Valor por defecto | Descripción                           |
-| ---------- | ----------------- | ------------------------------------- |
-| `PORT`     | `3000`            | Puerto del servidor.                  |
-| `NODE_ENV` | `development`     | `development`, `test` o `production`. |
+| Variable       | Valor por defecto | Descripción                                          |
+| -------------- | ----------------- | ---------------------------------------------------- |
+| `DATABASE_URL` | Obligatoria       | URL de PostgreSQL (`postgres://` o `postgresql://`). |
+| `PORT`         | `3000`            | Puerto del servidor.                                 |
+| `NODE_ENV`     | `development`     | `development`, `test` o `production`.                |
 
 Todos los errores de la API usan el formato común
 `{ "error": { "codigo", "mensaje", "campos"? } }`, definido en `@equitrak/shared`.

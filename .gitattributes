@@ -1,0 +1,8 @@
+# Todos los archivos de texto usan LF en cualquier sistema, como exige Prettier
+# (endOfLine: lf). Sin esto, Git en Windows los descarga con CRLF y
+# `npm run check` falla en local aunque pase en la CI.
+* text=auto eol=lf
+
+*.jpg binary
+*.png binary
+*.ico binary
