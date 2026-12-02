@@ -27,6 +27,11 @@
   agentes en commits, pull requests ni archivos.
 - Al terminar un cambio, proponer un mensaje de commit listo para copiar, con el
   formato de Conventional Commits (`tipo(ámbito): resumen`) que usa el historial.
+  Elegir el tipo según el cambio:
+  - `feat`: funcionalidad nueva.
+  - `fix`: corrección de un error.
+  - `refactor`: cambio interno que no altera el comportamiento.
+  - `docs`, `test` y `chore`: documentación, pruebas y mantenimiento.
 - Se permite gestionar ramas locales: crear, cambiar y renombrar ramas, y usar
   `git stash` para mover cambios sin confirmar. Las ramas nuevas salen de `main`
   salvo que se indique otra cosa. Avisar de cada cambio de rama.
