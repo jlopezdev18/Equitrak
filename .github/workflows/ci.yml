@@ -79,6 +79,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
+    # Las pruebas del backend usan PostgreSQL real (ADR 0010), con la misma
+    # versión que el docker compose local.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: equitrak
+          POSTGRES_PASSWORD: equitrak
+          POSTGRES_DB: equitrak_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U equitrak -d equitrak_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgres://equitrak:equitrak@localhost:5432/equitrak_test
+
     steps:
       - name: Descargar el repositorio
         uses: actions/checkout@v6
