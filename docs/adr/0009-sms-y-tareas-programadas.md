@@ -19,9 +19,10 @@ los alquileres vencidos en el dashboard, sin SMS.
 
 ## Opciones consideradas
 
-- **`node-cron` dentro del servidor:** no se ejecuta mientras Render tiene el
-  servicio dormido ([ADR 0005](0005-despliegue-en-una-sola-url.md)).
-- **Cron Job de Render:** es de pago.
+- **`node-cron` dentro del servidor:** la API corre como función de Vercel y no
+  hay un proceso permanente donde programarlo
+  ([ADR 0014](0014-despliegue-en-vercel.md)).
+- **Cron Jobs de Vercel:** en el plan gratuito solo se ejecutan una vez al día.
 - **`pg_cron` en la base de datos:** no puede llamar a Twilio.
 - **Email o WhatsApp:** se eligió el SMS como único canal.
 
