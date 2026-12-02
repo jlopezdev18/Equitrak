@@ -1,6 +1,7 @@
 # Despliegue en una sola URL en Render
 
-**Estado:** aceptada · **Fecha:** 2026-11-19
+**Estado:** sustituida por el [ADR 0014](0014-despliegue-en-vercel.md) ·
+**Fecha:** 2026-11-19
 
 La aplicación debe estar en línea para la demostración, con pocos usuarios. Se
 despliega como **un solo servicio web en Render**: Express sirve el frontend
