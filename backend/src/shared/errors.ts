@@ -4,6 +4,21 @@ import type { z } from 'zod'
 
 type Campos = NonNullable<ErrorApi['error']['campos']>
 
+/**
+ * Une el mensaje de un error con sus causas, para los scripts y la preparación de
+ * las pruebas. Ejemplo: «Failed query … ← connect ECONNREFUSED».
+ */
+export function describirCausas(error: unknown): string {
+  const partes: string[] = []
+  let actual: unknown = error
+  while (actual instanceof Error) {
+    const codigo = 'code' in actual && typeof actual.code === 'string' ? actual.code : ''
+    partes.push(actual.message.split('\n')[0] || codigo || actual.name)
+    actual = actual.cause
+  }
+  return partes.length > 0 ? partes.join(' ← ') : String(error)
+}
+
 /** Error esperado de la aplicación. El manejador lo convierte en la respuesta común. */
 export class ErrorApp extends Error {
   readonly status: number

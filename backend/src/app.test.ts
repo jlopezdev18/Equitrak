@@ -1,17 +1,17 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
-import { crearApp } from './app.ts'
+import { crearAppDePrueba } from './test/base-de-pruebas.ts'
 
 describe('API de Equitrak', () => {
-  it('responde 200 en GET /api/salud', async () => {
-    const respuesta = await request(crearApp()).get('/api/salud')
+  it('responde 200 en GET /api/salud tras consultar la base de datos', async () => {
+    const respuesta = await request(crearAppDePrueba()).get('/api/salud')
 
     expect(respuesta.status).toBe(200)
     expect(respuesta.body).toEqual({ estado: 'ok' })
   })
 
   it('responde 404 para una ruta inexistente', async () => {
-    const respuesta = await request(crearApp()).get('/ruta-inexistente')
+    const respuesta = await request(crearAppDePrueba()).get('/ruta-inexistente')
 
     expect(respuesta.status).toBe(404)
   })
