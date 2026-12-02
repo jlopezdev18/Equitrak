@@ -1,8 +1,15 @@
-import type { ReactNode } from 'react'
+import { useState } from 'react'
+import { Outlet, useLocation } from 'react-router'
 import heroPhoto from '../../assets/equitrak-hero.jpg'
 import Icon from './components/Icon.tsx'
+import type { AuthOutletContext } from './useFocusAfterNavigation.ts'
+import './auth.css'
 
-export default function AuthLayout({ children }: { children: ReactNode }) {
+export default function AuthLayout() {
+  const location = useLocation()
+  const [initialLocation] = useState(location)
+  const outletContext: AuthOutletContext = { focusFirstField: location !== initialLocation }
+
   return (
     <main className="auth-page">
       <section className="hero" aria-label="Software de alquiler de equipos Equitrak">
@@ -57,7 +64,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <p className="brand-caption">
             Diseñado para el alquiler de equipos, herramientas y maquinaria.
           </p>
-          {children}
+          <Outlet context={outletContext} />
         </div>
         <footer className="auth-footer">© Equitrak · Operaciones de alquiler simplificadas.</footer>
       </section>
