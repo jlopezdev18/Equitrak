@@ -1,7 +1,7 @@
 import express from 'express'
 import { crearRutasSalud } from './modules/salud/index.ts'
 import type { Db } from './shared/db.ts'
-import { manejadorErrores } from './shared/errors.ts'
+import { manejadorErrores, rutaNoEncontrada } from './shared/errors.ts'
 
 /** Lo que la aplicación recibe desde fuera: server.ts en producción, los ayudantes en las pruebas. */
 export interface Dependencias {
@@ -15,6 +15,7 @@ export function crearApp({ db }: Dependencias) {
   const api = express.Router()
   api.use(express.json())
   api.use('/salud', crearRutasSalud(db))
+  api.use(rutaNoEncontrada)
 
   app.use('/api', api)
   app.use(manejadorErrores)
