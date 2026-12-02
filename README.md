@@ -119,6 +119,7 @@ Es un monolito modular (ADR 0001):
 | `backend/src/app.ts`                    | Crea la aplicación Express y monta la API bajo `/api`.                   |
 | `backend/src/shared/`                   | Lo transversal: configuración, errores y conexión a la base de datos.    |
 | `backend/src/scripts/`                  | Scripts de línea de comandos, como `migrar.ts`.                          |
+| `backend/src/test/`                     | Preparación y ayudantes de las pruebas contra PostgreSQL.                |
 | `backend/drizzle/`                      | Migraciones SQL, generadas por Drizzle o escritas a mano.                |
 | `backend/src/modules/<modulo>/`         | Un módulo por área, con `routes`, `service` y `repository`.              |
 | `backend/src/modules/<modulo>/index.ts` | Interfaz pública del módulo: los demás módulos solo importan desde aquí. |
@@ -165,10 +166,25 @@ Para repetir automáticamente las pruebas al guardar cambios, ejecuta
 `npm run test:watch` dentro de `shared/`, `frontend/` o `backend/`.
 
 Las 37 pruebas de React usan React Testing Library y jsdom para verificar los
-formularios, navegación, validaciones, teclado y avisos de vista previa. Las del backend usan
-Supertest en el entorno Node de Vitest para comprobar `GET /api/salud`, el formato
-común de errores y la validación de la configuración. No es necesario iniciar los
-servidores para ejecutar las pruebas.
+formularios, navegación, validaciones, teclado y avisos de vista previa. No es
+necesario iniciar los servidores para ejecutar las pruebas.
+
+### Pruebas del backend con PostgreSQL
+
+Las pruebas del backend usan Supertest y una base PostgreSQL real (ADR 0010).
+Antes de ejecutarlas, inicia la base con `npm run db:up`. Si no está disponible,
+la suite se detiene con un mensaje que lo indica.
+
+- Al empezar, la suite aplica las migraciones a la base `equitrak_test`.
+- Antes de cada prueba se vacían todas las tablas y se reinician sus contadores
+  de id, así el resultado no depende del orden de las pruebas.
+- La app de cada prueba se crea con `crearAppDePrueba()` de
+  `backend/src/test/base-de-pruebas.ts`, que le pasa la conexión de pruebas.
+  Ningún módulo usa una conexión global: `app.ts` les pasa la que recibe.
+
+Por defecto se usa `postgres://equitrak:equitrak@localhost:5433/equitrak_test`.
+Para usar otra base, define `TEST_DATABASE_URL`. Su nombre debe terminar en
+`_test`, porque las pruebas borran sus datos.
 
 Las pruebas de `shared` comprueban sus esquemas Zod.
 
@@ -215,7 +231,7 @@ ejecutan en paralelo:
 | ---------------------------------- | ------------------------------------------------------------------------------------- |
 | `Formato y lint`                   | Prettier y Oxlint en todo el proyecto.                                                |
 | `Frontend: tipos, pruebas y build` | Tipos de `shared` y del frontend, pruebas de ambos con Vitest y compilación con Vite. |
-| `Backend: pruebas`                 | Tipos del backend y pruebas de Vitest y Supertest.                                    |
+| `Backend: pruebas`                 | Tipos del backend y pruebas de Vitest y Supertest contra un PostgreSQL de servicio.   |
 
 El workflow [CodeQL](.github/workflows/codeql.yml) analiza la seguridad del
 código JavaScript y TypeScript en cada pull request, en cada push a `main` y
