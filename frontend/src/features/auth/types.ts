@@ -1,12 +1,3 @@
-import type { MouseEvent } from 'react'
-
-export type AuthMode = 'login' | 'register'
-
-export interface FormNavigationProps {
-  onNavigate: (event: MouseEvent<HTMLAnchorElement>, mode: AuthMode) => void
-  autoFocus?: boolean
-}
-
 export interface PreviewFeedback {
   type: 'success' | 'info' | 'error'
   message: string

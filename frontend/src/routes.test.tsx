@@ -1,11 +1,9 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import App from './App.tsx'
-
-beforeEach(() => {
-  window.history.replaceState(null, '', '/')
-})
+import { createMemoryRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { routes } from './routes.tsx'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -22,11 +20,18 @@ interface RegistrationInput {
   terms: boolean
 }
 
-async function openRegistration() {
+async function renderApp(path = '/login') {
   const user = userEvent.setup()
-  render(<App />)
-  await user.click(screen.getByRole('link', { name: 'Regístrese aquí' }))
-  return user
+  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  render(<RouterProvider router={router} />)
+  await screen.findByRole('form')
+  return { user, router }
+}
+
+async function openRegistration() {
+  const app = await renderApp()
+  await app.user.click(screen.getByRole('link', { name: 'Regístrese aquí' }))
+  return app
 }
 
 async function fillRegistration(user: TestUser, overrides: Partial<RegistrationInput> = {}) {
@@ -55,16 +60,50 @@ async function submitRegistration(user: TestUser) {
   await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
 }
 
+async function expectStatus(message: RegExp) {
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(message))
+}
+
+describe('Rutas de autenticación', () => {
+  it.each(['/', '/ruta-desconocida'])('redirige %s a /login', async (path) => {
+    const { router } = await renderApp(path)
+    expect(router.state.location.pathname).toBe('/login')
+    expect(screen.getByRole('form', { name: 'Iniciar sesión' })).toBeInTheDocument()
+  })
+
+  it('mantiene la vista de registro al abrir o recargar /registro', async () => {
+    await renderApp('/registro')
+    expect(screen.getByRole('form', { name: 'Crear cuenta' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Nombre y apellido')).not.toHaveFocus()
+  })
+
+  it('vuelve a login con el historial y enfoca el primer campo', async () => {
+    const { router } = await openRegistration()
+    await act(() => router.navigate(-1))
+    expect(router.state.location.pathname).toBe('/login')
+    expect(screen.getByRole('form', { name: 'Iniciar sesión' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Correo electrónico')).toHaveFocus()
+  })
+
+  it.each([
+    ['/login', 'Iniciar sesión — Equitrak'],
+    ['/registro', 'Crear cuenta — Equitrak'],
+  ])('pone el título de %s', async (path, title) => {
+    await renderApp(path)
+    await waitFor(() => expect(document.title).toBe(title))
+  })
+})
+
 describe('UI de autenticación', () => {
-  it('UI-01: muestra login con el enlace inferior y los controles iniciales', () => {
-    render(<App />)
+  it('UI-01: muestra login con el enlace inferior y los controles iniciales', async () => {
+    await renderApp('/')
     expect(screen.getByRole('form', { name: 'Iniciar sesión' })).toBeInTheDocument()
     expect(screen.getByLabelText('Correo electrónico')).toHaveAttribute('type', 'email')
     expect(screen.getByLabelText('Contraseña', { exact: true })).toHaveAttribute('type', 'password')
     expect(screen.getByRole('checkbox', { name: 'Recordarme' })).not.toBeChecked()
     expect(screen.getByRole('link', { name: 'Regístrese aquí' })).toHaveAttribute(
       'href',
-      '#registro',
+      '/registro',
     )
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Crear cuenta' })).not.toBeInTheDocument()
@@ -98,14 +137,15 @@ describe('UI de autenticación', () => {
   })
 
   it('UI-03: navega por los enlaces inferiores, limpia errores y enfoca el primer campo', async () => {
-    const user = userEvent.setup()
-    render(<App />)
+    const { user, router } = await renderApp()
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
     await user.click(screen.getByRole('link', { name: 'Regístrese aquí' }))
+    expect(router.state.location.pathname).toBe('/registro')
     expect(screen.getByLabelText('Nombre y apellido')).toHaveFocus()
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
     expect(screen.queryByRole('form', { name: 'Iniciar sesión' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Inicie sesión aquí' }))
+    expect(router.state.location.pathname).toBe('/login')
     expect(screen.getByLabelText('Correo electrónico')).toHaveFocus()
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
@@ -122,8 +162,7 @@ describe('UI de autenticación', () => {
   ])(
     'UI-04: alterna la visibilidad de %s / %s sin perder el valor',
     async (view, label, show, hide) => {
-      const user = view === 'registro' ? await openRegistration() : userEvent.setup()
-      if (view === 'login') render(<App />)
+      const { user } = view === 'registro' ? await openRegistration() : await renderApp()
       const field = screen.getByLabelText(label, { exact: true })
       await user.type(field, 'clave123')
       await user.click(screen.getByRole('button', { name: show }))
@@ -142,8 +181,7 @@ describe('UI de autenticación', () => {
   )
 
   it('UI-05: permite recorrer y enviar login con teclado y enfoca el primer error', async () => {
-    const user = userEvent.setup()
-    render(<App />)
+    const { user } = await renderApp()
     await user.tab()
     const email = screen.getByLabelText('Correo electrónico')
     expect(email).toHaveFocus()
@@ -155,7 +193,7 @@ describe('UI de autenticación', () => {
     await user.tab()
     expect(screen.getByLabelText('Contraseña', { exact: true })).toHaveFocus()
     await user.keyboard('clave123{Enter}')
-    expect(screen.getByRole('status')).toHaveTextContent(/Vista previa/)
+    await expectStatus(/Vista previa/)
   })
 
   it.each([
@@ -167,7 +205,7 @@ describe('UI de autenticación', () => {
     ['password', '', 'Contraseña'],
     ['confirmation', '', 'Confirmar contraseña'],
   ])('UI-06: valida el campo obligatorio %s con valor %j', async (key, value, label) => {
-    const user = await openRegistration()
+    const { user } = await openRegistration()
     await fillRegistration(user, { [key]: value })
     await submitRegistration(user)
     expect(screen.getByLabelText(label, { exact: true })).toHaveAttribute('aria-invalid', 'true')
@@ -176,8 +214,7 @@ describe('UI de autenticación', () => {
   })
 
   it.each(['login', 'registro'])('UI-07: rechaza correo inválido en %s', async (view) => {
-    const user = view === 'registro' ? await openRegistration() : userEvent.setup()
-    if (view === 'login') render(<App />)
+    const { user } = view === 'registro' ? await openRegistration() : await renderApp()
     await user.type(screen.getByLabelText('Correo electrónico'), 'correo-invalido')
     if (view === 'registro')
       await user.type(screen.getByLabelText('Nombre y apellido'), 'Ana López')
@@ -193,12 +230,12 @@ describe('UI de autenticación', () => {
     ['12345678', true],
     [' 123456 ', true],
   ] as const)('UI-08: valida la longitud de contraseña preservando %j', async (password, valid) => {
-    const user = await openRegistration()
+    const { user } = await openRegistration()
     await fillRegistration(user, { password, confirmation: password })
     await submitRegistration(user)
     const field = screen.getByLabelText('Contraseña', { exact: true })
     expect(field).toHaveValue(password)
-    if (valid) expect(screen.getByRole('status')).toHaveTextContent(/Vista previa.*validado/)
+    if (valid) await expectStatus(/Vista previa.*validado/)
     else {
       expect(field).toHaveAttribute('aria-invalid', 'true')
       expect(screen.getByRole('status')).toHaveTextContent(/al menos 8 caracteres/)
@@ -211,7 +248,7 @@ describe('UI de autenticación', () => {
   ] as const)(
     'UI-09: rechaza confirmación o aceptación incorrecta: %j',
     async (overrides, message) => {
-      const user = await openRegistration()
+      const { user } = await openRegistration()
       await fillRegistration(user, overrides)
       await submitRegistration(user)
       expect(screen.getByRole('status')).toHaveTextContent(message)
@@ -224,8 +261,7 @@ describe('UI de autenticación', () => {
     ['', 'clave123', 'Correo electrónico'],
     ['ana@gmail.com', '', 'Contraseña'],
   ])('UI-10: exige correo y contraseña en login (%s / %s)', async (email, password, label) => {
-    const user = userEvent.setup()
-    render(<App />)
+    const { user } = await renderApp()
     if (email) await user.type(screen.getByLabelText('Correo electrónico'), email)
     if (password) await user.type(screen.getByLabelText('Contraseña', { exact: true }), password)
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
@@ -238,43 +274,41 @@ describe('UI de autenticación', () => {
     ['123456', false],
     [' 1234567 ', true],
   ] as const)('UI-11: valida el teléfono %j', async (phone, valid) => {
-    const user = await openRegistration()
+    const { user } = await openRegistration()
     await fillRegistration(user, { phone })
     await submitRegistration(user)
-    if (valid) expect(screen.getByRole('status')).toHaveTextContent(/Vista previa.*validado/)
+    if (valid) await expectStatus(/Vista previa.*validado/)
     else
       expect(screen.getByLabelText('Teléfono de contacto')).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('UI-12: valida login localmente y mantiene la vista y la contraseña', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    const user = userEvent.setup()
-    render(<App />)
+    const { user, router } = await renderApp()
     await user.type(screen.getByLabelText('Correo electrónico'), 'ana@gmail.com')
     await user.type(screen.getByLabelText('Contraseña', { exact: true }), ' clave123 ')
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
-    expect(screen.getByRole('status')).toHaveTextContent(/Vista previa.*inicio de sesión.*validado/)
+    await expectStatus(/Vista previa.*inicio de sesión.*validado/)
     expect(screen.getByRole('form', { name: 'Iniciar sesión' })).toBeInTheDocument()
     expect(screen.getByLabelText('Contraseña', { exact: true })).toHaveValue(' clave123 ')
-    expect(window.location.hash).toBe('')
+    expect(router.state.location.pathname).toBe('/login')
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
   it('UI-13: valida registro localmente con correo personal y conserva la vista', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    const user = await openRegistration()
+    const { user, router } = await openRegistration()
     await fillRegistration(user)
     await submitRegistration(user)
-    expect(screen.getByRole('status')).toHaveTextContent(/Vista previa.*registro validado/)
+    await expectStatus(/Vista previa.*registro validado/)
     expect(screen.getByRole('form', { name: 'Crear cuenta' })).toBeInTheDocument()
     expect(screen.getByLabelText('Correo electrónico')).toHaveValue('ana@gmail.com')
-    expect(window.location.hash).toBe('#registro')
+    expect(router.state.location.pathname).toBe('/registro')
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
   it.each(['login', 'registro'])('UI-14: limpia el feedback al editar %s', async (view) => {
-    const user = view === 'registro' ? await openRegistration() : userEvent.setup()
-    if (view === 'login') render(<App />)
+    const { user } = view === 'registro' ? await openRegistration() : await renderApp()
     await user.click(
       screen.getByRole('button', { name: view === 'registro' ? 'Crear cuenta' : 'Iniciar sesión' }),
     )
@@ -287,9 +321,19 @@ describe('UI de autenticación', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 
+  it('UI-14: limpia el aviso de éxito al editar después de enviar', async () => {
+    const { user } = await renderApp()
+    const email = screen.getByLabelText('Correo electrónico')
+    await user.type(email, 'ana@gmail.com')
+    await user.type(screen.getByLabelText('Contraseña', { exact: true }), 'clave123')
+    await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+    await expectStatus(/validado/)
+    await user.type(email, 'x')
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  })
+
   it('UI-15: permite cambiar Recordarme sin alterar los campos', async () => {
-    const user = userEvent.setup()
-    render(<App />)
+    const { user } = await renderApp()
     await user.type(screen.getByLabelText('Correo electrónico'), 'ana@gmail.com')
     await user.type(screen.getByLabelText('Contraseña', { exact: true }), 'clave123')
     const remember = screen.getByRole('checkbox', { name: 'Recordarme' })
@@ -307,34 +351,11 @@ describe('UI de autenticación', () => {
     ['registro', 'link', 'Términos del servicio', /Vista previa.*Términos/],
     ['registro', 'link', 'Política de privacidad', /Vista previa.*Política/],
   ])('UI-16: muestra el aviso de %s / %s / %s', async (view, role, name, message) => {
-    const user = view === 'registro' ? await openRegistration() : userEvent.setup()
-    if (view === 'login') render(<App />)
+    const { user } = view === 'registro' ? await openRegistration() : await renderApp()
     await user.click(screen.getByRole(role, { name }))
     expect(screen.getByRole('status')).toHaveTextContent(message)
     expect(
       screen.getByRole('form', { name: view === 'registro' ? 'Crear cuenta' : 'Iniciar sesión' }),
     ).toBeInTheDocument()
-  })
-
-  it.each(['#registro', '#register'])('abre directamente el registro con %s', (hash) => {
-    window.history.replaceState(null, '', hash)
-    render(<App />)
-    expect(screen.getByRole('form', { name: 'Crear cuenta' })).toBeInTheDocument()
-  })
-
-  it('sincroniza la vista al cambiar el fragmento de navegación', () => {
-    render(<App />)
-    act(() => {
-      window.history.replaceState(null, '', '#registro')
-      window.dispatchEvent(new HashChangeEvent('hashchange'))
-    })
-    expect(screen.getByRole('form', { name: 'Crear cuenta' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Nombre y apellido')).toHaveFocus()
-    act(() => {
-      window.history.replaceState(null, '', '/')
-      window.dispatchEvent(new PopStateEvent('popstate'))
-    })
-    expect(screen.getByRole('form', { name: 'Iniciar sesión' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Correo electrónico')).toHaveFocus()
   })
 })

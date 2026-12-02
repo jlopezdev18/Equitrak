@@ -55,7 +55,7 @@ npm run dev:frontend
 ```
 
 Abre la dirección que indique Vite (normalmente http://localhost:5173).
-La UI de inicio de sesión está en `/` y el registro en `/#registro`.
+La UI de inicio de sesión está en `/login` y el registro en `/registro`; `/` redirige a `/login`.
 Ambas vistas usan las plantillas HTML de Equitrak y validan los formularios localmente.
 
 ### Base de datos
