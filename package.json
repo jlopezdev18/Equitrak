@@ -21,6 +21,7 @@
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspace @equitrak/frontend",
+    "build:vercel": "npm run build && npm run build:vercel --workspace @equitrak/backend",
     "test": "npm test --workspaces",
     "test:shared": "npm test --workspace @equitrak/shared",
     "test:frontend": "npm test --workspace @equitrak/frontend",

@@ -15,4 +15,13 @@ describe('API de Equitrak', () => {
 
     expect(respuesta.status).toBe(404)
   })
+
+  it('responde 404 con el formato de error común para una ruta inexistente bajo /api', async () => {
+    const respuesta = await request(crearAppDePrueba()).post('/api/no-existe')
+
+    expect(respuesta.status).toBe(404)
+    expect(respuesta.body).toEqual({
+      error: { codigo: 'NO_ENCONTRADO', mensaje: 'El recurso solicitado no existe.' },
+    })
+  })
 })

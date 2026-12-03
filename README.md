@@ -2,8 +2,11 @@
 
 [![CI](https://github.com/jlopezdev18/Equitrak/actions/workflows/ci.yml/badge.svg)](https://github.com/jlopezdev18/Equitrak/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/jlopezdev18/Equitrak/actions/workflows/codeql.yml/badge.svg)](https://github.com/jlopezdev18/Equitrak/actions/workflows/codeql.yml)
+[![Despliegue](https://github.com/jlopezdev18/Equitrak/actions/workflows/despliegue.yml/badge.svg)](https://github.com/jlopezdev18/Equitrak/actions/workflows/despliegue.yml)
 
 Sistema de Gestión de Alquileres y Seguimiento de Equipos y Maquinaria.
+
+**Producción:** https://equitrak-xi.vercel.app
 
 ## Especificaciones
 
@@ -116,6 +119,7 @@ Es un monolito modular (ADR 0001):
 | Ruta                                    | Contenido                                                                |
 | --------------------------------------- | ------------------------------------------------------------------------ |
 | `backend/src/server.ts`                 | Valida la configuración e inicia el servidor.                            |
+| `backend/src/vercel.ts`                 | Punto de entrada de la función de Vercel en producción.                  |
 | `backend/src/app.ts`                    | Crea la aplicación Express y monta la API bajo `/api`.                   |
 | `backend/src/shared/`                   | Lo transversal: configuración, errores y conexión a la base de datos.    |
 | `backend/src/scripts/`                  | Scripts de línea de comandos, como `migrar.ts`.                          |
@@ -210,6 +214,7 @@ Los comandos siguientes se ejecutan desde la raíz:
 | `npm run fix`          | Aplicar las correcciones de lint y después el formato de Prettier. |
 | `npm run typecheck`    | Comprobar los tipos de TypeScript de los tres paquetes.            |
 | `npm run build`        | Compilar el frontend con Vite.                                     |
+| `npm run build:vercel` | Compilar el frontend y generar `.vercel/output` para desplegar.    |
 | `npm run check`        | Reproducir la CI: formato, lint, tipos, pruebas y compilación.     |
 
 Prettier incluye TypeScript, JavaScript, CSS, HTML, JSON, Markdown y YAML.
@@ -240,3 +245,39 @@ del repositorio.
 
 La rama `main` está protegida: solo acepta cambios mediante pull request y
 cuando los cuatro checks anteriores están en verde.
+
+## Despliegue en Vercel
+
+Equitrak se despliega en [Vercel](https://vercel.com/) como un solo proyecto, con
+la base de datos en Neon (ADR 0014). El frontend se sirve desde el CDN y la API
+corre como una función de Node.js 24 bajo `/api`, en el mismo origen. La URL de
+producción es https://equitrak-xi.vercel.app.
+
+Cuando la CI pasa en `main`, el workflow [Despliegue](.github/workflows/despliegue.yml):
+
+1. Ejecuta `npm run build:vercel`, que compila el frontend y genera
+   `.vercel/output` con el frontend, la API empaquetada por esbuild y las rutas.
+2. Aplica las migraciones en Neon con `npm run db:migrate`.
+3. Publica la salida con `vercel deploy --prebuilt --prod`.
+
+Vercel no despliega desde Git: `vercel.json` lo desactiva, para que nada llegue
+a producción sin pasar la CI. Para revisar la salida en local, ejecuta
+`npm run build:vercel` y mira `.vercel/output/`, que Git ignora.
+
+### Configuración inicial
+
+Se hace una sola vez:
+
+1. Crea el proyecto con `npx vercel link` desde la raíz. El comando escribe
+   `orgId` y `projectId` en `.vercel/project.json`.
+2. En Vercel, en **Settings → Environment Variables**, define `DATABASE_URL`
+   para _Production_ con la cadena _pooled_ de Neon (host con `-pooler`).
+3. En GitHub, en **Settings → Secrets and variables → Actions**, crea estos
+   secretos:
+
+| Secreto             | Valor                                                                 |
+| ------------------- | --------------------------------------------------------------------- |
+| `VERCEL_TOKEN`      | Token creado en **Account Settings → Tokens** de Vercel.              |
+| `VERCEL_ORG_ID`     | `orgId` de `.vercel/project.json`.                                    |
+| `VERCEL_PROJECT_ID` | `projectId` de `.vercel/project.json`.                                |
+| `DATABASE_URL`      | Cadena **directa** de Neon (sin `-pooler`), para aplicar migraciones. |

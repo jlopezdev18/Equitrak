@@ -1,5 +1,5 @@
 import type { ErrorApi } from '@equitrak/shared'
-import type { ErrorRequestHandler } from 'express'
+import type { ErrorRequestHandler, RequestHandler } from 'express'
 import type { z } from 'zod'
 
 type Campos = NonNullable<ErrorApi['error']['campos']>
@@ -78,6 +78,11 @@ function aRespuesta(error: unknown): { status: number; cuerpo: ErrorApi } {
     status: 500,
     cuerpo: { error: { codigo: 'INTERNO', mensaje: 'Ocurrió un error inesperado.' } },
   }
+}
+
+/** Última ruta de la API: lo que ningún módulo atendió es un 404 con el formato común. */
+export const rutaNoEncontrada: RequestHandler = (_req, _res, next) => {
+  next(new ErrorApp(404, 'NO_ENCONTRADO', 'El recurso solicitado no existe.'))
 }
 
 /** Convierte cualquier error en el formato común `{ error: { codigo, mensaje, campos? } }`. */

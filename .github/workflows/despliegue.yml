@@ -1,0 +1,67 @@
+name: Despliegue
+
+# Despliega en Vercel cada push a main, solo cuando la CI pasa (ADR 0014).
+# El despliegue automático de Vercel desde Git está desactivado en vercel.json.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Un despliegue a la vez, sin cancelar uno que ya aplicó migraciones.
+concurrency:
+  group: despliegue-produccion
+  cancel-in-progress: false
+
+jobs:
+  produccion:
+    name: Desplegar en producción
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: produccion
+      url: ${{ steps.desplegar.outputs.url }}
+
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+    steps:
+      - name: Descargar el commit que pasó la CI
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Instalar dependencias del proyecto
+        run: npm ci
+
+      - name: Compilar el frontend y la función de la API
+        run: npm run build:vercel
+
+      # Conexión directa de Neon (sin -pooler): las migraciones usan transacciones.
+      - name: Aplicar las migraciones en Neon
+        run: npm run db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - name: Desplegar en Vercel
+        id: desplegar
+        run: |
+          url=$(npx --yes vercel@68.2.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
