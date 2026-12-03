@@ -12,10 +12,15 @@ function useShowPreview() {
   return showPreview
 }
 
-/** Devuelve el mensaje del primer campo inválido, en el orden en que se registraron. */
-function firstErrorMessage(errors: FieldErrors) {
-  for (const error of Object.values(errors)) {
-    if (typeof error?.message === 'string' && error.message) return error.message
+/**
+ * Devuelve el mensaje del primer campo inválido en el orden de los campos, que es
+ * el de los valores por defecto. El esquema puede informar los errores en otro
+ * orden: la coincidencia de contraseñas se valida después que los términos.
+ */
+function firstErrorMessage(errors: FieldErrors, fieldNames: string[]) {
+  for (const name of fieldNames) {
+    const message = errors[name]?.message
+    if (typeof message === 'string' && message) return message
   }
   return undefined
 }
@@ -36,13 +41,13 @@ export default function AuthForm<T extends FieldValues>({
   const {
     handleSubmit,
     clearErrors,
-    formState: { errors },
+    formState: { errors, defaultValues },
   } = form
   const fetcher = useFetcher<PreviewFeedback>()
   const [preview, setPreview] = useState<PreviewFeedback | null>(null)
   const [dismissedResult, setDismissedResult] = useState<PreviewFeedback>()
   const result = fetcher.data === dismissedResult ? undefined : fetcher.data
-  const errorMessage = firstErrorMessage(errors)
+  const errorMessage = firstErrorMessage(errors, Object.keys(defaultValues ?? {}))
   const feedback: PreviewFeedback | null = errorMessage
     ? { type: 'error', message: errorMessage }
     : (preview ?? result ?? null)

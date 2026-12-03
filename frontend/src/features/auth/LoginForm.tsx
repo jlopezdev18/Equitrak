@@ -1,15 +1,16 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { loginSchema, type DatosLogin } from '@equitrak/shared'
 import { useForm } from 'react-hook-form'
 import AuthForm, { AuthSwitch, PreviewButton } from './components/AuthForm.tsx'
 import FormField from './components/FormField.tsx'
 import PasswordField from './components/PasswordField.tsx'
 import Icon from './components/Icon.tsx'
 import { useFocusAfterNavigation } from './useFocusAfterNavigation.ts'
-import { emailRules } from './validation.ts'
-import type { LoginValues } from './types.ts'
 
 export default function LoginForm() {
   const autoFocus = useFocusAfterNavigation()
-  const form = useForm<LoginValues>({
+  const form = useForm<DatosLogin>({
+    resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '', remember: false },
     mode: 'onSubmit',
     reValidateMode: 'onSubmit',
@@ -27,7 +28,7 @@ export default function LoginForm() {
           id="email"
           label="Correo electrónico"
           icon="mail"
-          {...register('email', emailRules)}
+          {...register('email')}
           type="email"
           autoComplete="username"
           inputMode="email"
@@ -39,7 +40,7 @@ export default function LoginForm() {
         <PasswordField
           id="password"
           label="Contraseña"
-          {...register('password', { required: 'Por favor, ingrese su contraseña.' })}
+          {...register('password')}
           autoComplete="current-password"
           placeholder="Ingrese su contraseña"
           required
