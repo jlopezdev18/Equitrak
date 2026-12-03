@@ -32,6 +32,9 @@
   - `fix`: corrección de un error.
   - `refactor`: cambio interno que no altera el comportamiento.
   - `docs`, `test` y `chore`: documentación, pruebas y mantenimiento.
+- Al terminar una rama, proponer también la descripción del pull request lista
+  para copiar, con las secciones de `.github/pull_request_template.md`
+  rellenadas a partir de los commits de la rama y sin comentarios HTML.
 - Se permite gestionar ramas locales: crear, cambiar y renombrar ramas, y usar
   `git stash` para mover cambios sin confirmar. Las ramas nuevas salen de `main`
   salvo que se indique otra cosa. Avisar de cada cambio de rama.
