@@ -1,13 +1,24 @@
-# Despliegue en Vercel
+# ADR 0014: Despliegue en Vercel
 
 **Estado:** aceptada · **Fecha:** 2026-12-01 · Sustituye al
 [ADR 0005](0005-despliegue-en-una-sola-url.md)
 
-La aplicación debe estar en línea para la demostración, con pocos usuarios. Se
-despliega como **un solo proyecto en Vercel**, con la SPA y la API en el mismo
-origen. La base de datos está en Neon ([ADR 0003](0003-postgresql-en-neon.md)).
+## Contexto
+
+La aplicación debe estar en línea para la demostración, con pocos usuarios. El
+despliegue en un servicio web de Render
+([ADR 0005](0005-despliegue-en-una-sola-url.md)) se apaga tras 15 minutos sin
+uso en el plan gratuito, y la primera petición tarda unos segundos.
+
+La sesión usa una cookie que exige el mismo origen para la SPA y la API
+([ADR 0006](0006-sesiones-en-servidor.md)). El backend y el paquete `shared`
+están en TypeScript sin compilar ([ADR 0002](0002-typescript-y-workspaces.md)),
+y la base de datos está en Neon ([ADR 0003](0003-postgresql-en-neon.md)).
 
 ## Decisión
+
+Se despliega como **un solo proyecto en Vercel**, con la SPA y la API en el mismo
+origen.
 
 - **SPA:** Vercel sirve `frontend/dist` desde su CDN. Cualquier ruta que no
   empiece por `/api` devuelve `index.html`, para que funcionen las rutas del
@@ -29,11 +40,10 @@ origen. La base de datos está en Neon ([ADR 0003](0003-postgresql-en-neon.md)).
   ejecuta `vercel deploy --prebuilt --prod`. `vercel.json` desactiva los
   despliegues de Vercel desde Git.
 
-## Opciones consideradas
+### Opciones consideradas
 
 - **Un servicio web en Render** ([ADR 0005](0005-despliegue-en-una-sola-url.md)):
-  en el plan gratuito el servicio se apaga tras 15 minutos sin uso y la primera
-  petición tarda unos segundos.
+  arranque en frío de varios segundos tras 15 minutos sin uso.
 - **Express detectado por Vercel o un `api/index.ts` que Vercel compila:** el
   modo Express envía todas las peticiones a la función, también las del
   frontend, y la documentación no cubre los imports `.ts` ni un paquete del
@@ -47,10 +57,17 @@ origen. La base de datos está en Neon ([ADR 0003](0003-postgresql-en-neon.md)).
 
 ## Consecuencias
 
-- La sesión funciona con una cookie normal, sin CORS
-  ([ADR 0006](0006-sesiones-en-servidor.md)). Como la función no guarda estado
-  entre peticiones, las sesiones deben vivir en PostgreSQL, como ya decide ese
-  ADR.
+**Positivas**
+
+- La sesión funciona con una cookie normal, sin CORS.
+- La SPA se sirve desde el CDN sin pasar por la función.
+- Solo llega a producción un commit que pasó la CI, con sus migraciones ya
+  aplicadas.
+
+**Negativas**
+
+- Como la función no guarda estado entre peticiones, las sesiones deben vivir en
+  PostgreSQL, como ya decide el [ADR 0006](0006-sesiones-en-servidor.md).
 - Express no sirve archivos estáticos en Vercel; `express.static` no se usa.
 - El plan gratuito de Vercel solo ejecuta crons una vez al día, así que las
   tareas programadas siguen en GitHub Actions
