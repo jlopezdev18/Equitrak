@@ -2,8 +2,11 @@
 
 [![CI](https://github.com/jlopezdev18/Equitrak/actions/workflows/ci.yml/badge.svg)](https://github.com/jlopezdev18/Equitrak/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/jlopezdev18/Equitrak/actions/workflows/codeql.yml/badge.svg)](https://github.com/jlopezdev18/Equitrak/actions/workflows/codeql.yml)
+[![Despliegue](https://github.com/jlopezdev18/Equitrak/actions/workflows/despliegue.yml/badge.svg)](https://github.com/jlopezdev18/Equitrak/actions/workflows/despliegue.yml)
 
 Sistema de Gestión de Alquileres y Seguimiento de Equipos y Maquinaria.
+
+**Producción:** https://equitrak-xi.vercel.app
 
 ## Especificaciones
 
@@ -247,7 +250,8 @@ cuando los cuatro checks anteriores están en verde.
 
 Equitrak se despliega en [Vercel](https://vercel.com/) como un solo proyecto, con
 la base de datos en Neon (ADR 0014). El frontend se sirve desde el CDN y la API
-corre como una función de Node.js 24 bajo `/api`, en el mismo origen.
+corre como una función de Node.js 24 bajo `/api`, en el mismo origen. La URL de
+producción es https://equitrak-xi.vercel.app.
 
 Cuando la CI pasa en `main`, el workflow [Despliegue](.github/workflows/despliegue.yml):
 
