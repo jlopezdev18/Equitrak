@@ -8,6 +8,13 @@
       "when": 1796101050986,
       "tag": "0000_extension_btree_gist",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796352060478,
+      "tag": "0001_auth_catalogo_seguimiento_clientes",
+      "breakpoints": true
     }
   ]
 }
