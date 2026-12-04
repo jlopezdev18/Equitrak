@@ -4,6 +4,8 @@ import { alquileres, lineasAlquiler } from '../modules/alquileres/schema.ts'
 import { personal } from '../modules/auth/schema.ts'
 import { categorias, equipos } from '../modules/catalogo/schema.ts'
 import { clientes } from '../modules/clientes/schema.ts'
+import { facturas } from '../modules/facturacion/schema.ts'
+import { ordenesMantenimiento } from '../modules/mantenimiento/schema.ts'
 import { baseDePruebas } from './base-de-pruebas.ts'
 
 let consecutivo = 0
@@ -93,6 +95,44 @@ export async function crearLinea(datos: Partial<typeof lineasAlquiler.$inferInse
       ...datos,
       alquilerId,
       equipoId,
+    })
+    .returning()
+  return fila
+}
+
+/** Factura de L 10,000.00 + 15 % de ISV sobre un alquiler nuevo, salvo que se indique otro. */
+export async function crearFactura(datos: Partial<typeof facturas.$inferInsert> = {}) {
+  const alquiler = await crearAlquiler()
+  const [fila] = await baseDePruebas()
+    .insert(facturas)
+    .values({
+      numero: siguiente(),
+      alquilerId: alquiler.id,
+      clienteId: alquiler.clienteId,
+      emitidaPor: alquiler.registradoPor,
+      fechaEmision: '2027-03-12',
+      subtotal: '10000.00',
+      tasaIsv: '0.1500',
+      isv: '1500.00',
+      total: '11500.00',
+      ...datos,
+    })
+    .returning()
+  return fila
+}
+
+export async function crearOrden(datos: Partial<typeof ordenesMantenimiento.$inferInsert> = {}) {
+  const equipoId = datos.equipoId ?? (await crearEquipo()).id
+  const abiertaPor = datos.abiertaPor ?? (await crearPersonal()).id
+  const [fila] = await baseDePruebas()
+    .insert(ordenesMantenimiento)
+    .values({
+      tipo: 'correctiva',
+      descripcion: 'Cambio de mangueras hidráulicas',
+      fechaApertura: '2027-03-12',
+      ...datos,
+      equipoId,
+      abiertaPor,
     })
     .returning()
   return fila

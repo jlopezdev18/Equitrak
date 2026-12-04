@@ -164,7 +164,7 @@ erDiagram
     integer id PK
     integer linea_alquiler_id FK
     tipo_notificacion tipo
-    timestamptz enviada_en
+    timestamptz creado_en "momento del envío"
   }
 ```
 
@@ -264,9 +264,11 @@ equipo. Se crea al dar de alta el equipo, como `disponible` en la bodega.
 **`facturas`**: una por alquiler, emitida al devolver la última línea.
 
 - `numero` y `alquiler_id` son `UNIQUE`.
-- `CHECK (total = subtotal + isv)` y `CHECK (tasa_isv BETWEEN 0 AND 1)`.
+- `CHECK (numero > 0)`, `CHECK (total = subtotal + isv)`,
+  `CHECK (tasa_isv BETWEEN 0 AND 1)` y subtotal e ISV no negativos.
 - `anulada_en`, `anulada_por` y `motivo_anulacion` son nulos los tres o tienen
   valor los tres.
+- Índice en `cliente_id`, para listar las facturas de un cliente.
 - RLS: `SELECT`, `INSERT` y `UPDATE`; nunca `DELETE`.
 
 **`numeracion_facturas`**: una sola fila con el último número emitido. Se
@@ -282,7 +284,9 @@ RETURNING ultimo_numero;
 **`lineas_factura`**: copia de cada línea del alquiler al emitir la factura.
 
 - `linea_alquiler_id` es `UNIQUE`: una línea se factura una sola vez.
-- `CHECK (dias > 0)` y `CHECK (importe = dias * tarifa_diaria + cargo_por_retraso)`.
+- `CHECK (dias > 0)`, tarifa mayor que 0, cargo no negativo y
+  `CHECK (importe = dias * tarifa_diaria + cargo_por_retraso)`.
+- Índice en `factura_id`.
 - RLS: solo `SELECT` e `INSERT`.
 
 **`pagos`**:
@@ -297,9 +301,11 @@ RETURNING ultimo_numero;
 **`ordenes_mantenimiento`**:
 
 - `CHECK (fecha_cierre >= fecha_apertura)` y `CHECK (costo >= 0)`.
-- `fecha_cierre`, `cerrada_por` y `costo` tienen valor al cerrar la orden.
+- `fecha_cierre`, `cerrada_por` y `costo` tienen valor al cerrar la orden. El
+  coste puede anotarse antes, con la orden abierta.
 - Índice único parcial en `equipo_id` `WHERE fecha_cierre IS NULL`: una sola
   orden abierta por equipo.
+- Índice en `equipo_id`, para mostrar todas las órdenes del equipo.
 
 ### `notificaciones`
 

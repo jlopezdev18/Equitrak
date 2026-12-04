@@ -29,6 +29,13 @@
       "when": 1796352244029,
       "tag": "0003_lineas_alquiler_sin_solapes",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796352452740,
+      "tag": "0004_facturacion_mantenimiento_notificaciones",
+      "breakpoints": true
     }
   ]
 }
