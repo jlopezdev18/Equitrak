@@ -5,11 +5,29 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator'
 const carpetaMigraciones = fileURLToPath(new URL('../../drizzle', import.meta.url))
 
 /**
+ * Rol de PostgreSQL de la API: sin BYPASSRLS, así que se le aplican las políticas
+ * RLS (ADR 0015). Lo crea la migración 0007; en producción la API inicia sesión
+ * con él y las migraciones, con el rol dueño de las tablas.
+ */
+export const ROL_API = 'equitrak_api'
+
+interface OpcionesDb {
+  /**
+   * Rol que asume la conexión al abrirse, con `SET ROLE` como parámetro de inicio.
+   * Solo funciona con conexiones directas: el pooler de Neon no admite `SET`.
+   */
+  rol?: string
+}
+
+/**
  * Crea la conexión a PostgreSQL (un pool de `pg`) a partir de DATABASE_URL.
  * Las columnas se escriben en camelCase en TypeScript y en snake_case en la base (ADR 0015).
  */
-export function crearDb(databaseUrl: string) {
-  return drizzle({ connection: { connectionString: databaseUrl }, casing: 'snake_case' })
+export function crearDb(databaseUrl: string, { rol }: OpcionesDb = {}) {
+  return drizzle({
+    connection: { connectionString: databaseUrl, ...(rol && { options: `-c role=${rol}` }) },
+    casing: 'snake_case',
+  })
 }
 
 export type Db = ReturnType<typeof crearDb>

@@ -191,6 +191,11 @@ El estado mostrado «reservado» de un equipo tampoco se guarda
 Todas las tablas tienen `creado_en timestamptz NOT NULL DEFAULT now()` y todas
 las llaves foráneas usan `ON DELETE RESTRICT`.
 
+Las políticas RLS de `historial_estado`, `facturas`, `lineas_factura` y `pagos`
+están habilitadas y forzadas. Se aplican a la API, que se conecta con el rol
+`equitrak_api`, sin `BYPASSRLS`. Las migraciones usan el rol dueño, que se las
+salta ([ADR 0015](../adr/0015-convenciones-del-esquema.md)).
+
 ### `auth`
 
 **`personal`**: miembros del personal; un registro crea una cuenta pendiente

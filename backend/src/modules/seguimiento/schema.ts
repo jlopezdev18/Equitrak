@@ -3,6 +3,7 @@
 // nunca las consulta (ADR 0001).
 import { index, integer, pgEnum, pgTable, text } from 'drizzle-orm/pg-core'
 import { creadoEn } from '../../shared/columnas.ts'
+import { soloLeerYAgregar } from '../../shared/politicas.ts'
 import { personal } from '../auth/schema.ts'
 import { equipos } from '../catalogo/schema.ts'
 
@@ -41,5 +42,9 @@ export const historialEstado = pgTable(
       .references(() => personal.id, { onDelete: 'restrict' }),
     creadoEn: creadoEn(),
   },
-  (tabla) => [index('historial_estado_equipo_fecha_idx').on(tabla.equipoId, tabla.creadoEn.desc())],
+  (tabla) => [
+    index('historial_estado_equipo_fecha_idx').on(tabla.equipoId, tabla.creadoEn.desc()),
+    // El historial no se edita ni se borra (JOS-45).
+    ...soloLeerYAgregar('historial_estado'),
+  ],
 )

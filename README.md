@@ -273,7 +273,8 @@ Se hace una sola vez:
 1. Crea el proyecto con `npx vercel link` desde la raíz. El comando escribe
    `orgId` y `projectId` en `.vercel/project.json`.
 2. En Vercel, en **Settings → Environment Variables**, define `DATABASE_URL`
-   para _Production_ con la cadena _pooled_ de Neon (host con `-pooler`).
+   para _Production_ con la cadena _pooled_ de Neon (host con `-pooler`) del rol
+   `equitrak_api` (ver [Rol de la API](#rol-de-la-api)).
 3. En GitHub, en **Settings → Secrets and variables → Actions**, crea estos
    secretos:
 
@@ -283,3 +284,33 @@ Se hace una sola vez:
 | `VERCEL_ORG_ID`     | `orgId` de `.vercel/project.json`.                                    |
 | `VERCEL_PROJECT_ID` | `projectId` de `.vercel/project.json`.                                |
 | `DATABASE_URL`      | Cadena **directa** de Neon (sin `-pooler`), para aplicar migraciones. |
+
+El secreto `DATABASE_URL` de GitHub usa el rol dueño de las tablas, porque las
+migraciones crean y cambian tablas. La variable de Vercel usa `equitrak_api`.
+
+### Rol de la API
+
+La API inicia sesión con el rol `equitrak_api`, que no tiene `BYPASSRLS`, así que
+se le aplican las políticas RLS (ADR 0015). La migración `0007_rol_equitrak_api`
+lo crea sin login ni contraseña, para que la contraseña no quede en el
+repositorio. Después de que esa migración llegue a Neon, actívalo una sola vez:
+
+1. En el **SQL Editor** de Neon, con el rol dueño, ejecuta esta instrucción. Usa
+   una contraseña larga y aleatoria:
+
+   ```sql
+   ALTER ROLE equitrak_api WITH LOGIN PASSWORD '<contraseña>';
+   ```
+
+   Hazlo en SQL, no desde **Roles** en la consola: los roles creados desde la
+   consola son miembros de `neon_superuser`, que tiene `BYPASSRLS`.
+
+2. Copia la cadena _pooled_ del proyecto y cambia su usuario y contraseña por
+   `equitrak_api` y la nueva contraseña:
+   `postgresql://equitrak_api:<contraseña>@ep-xxxx-pooler.neon.tech/<base>?sslmode=require`.
+3. En Vercel, reemplaza `DATABASE_URL` de _Production_ con esa cadena y vuelve a
+   desplegar.
+4. Comprueba que `GET /api/salud` responde `{"estado":"ok"}`.
+
+Hasta el paso 3, la API sigue usando el rol dueño y funciona igual, pero las
+políticas no se le aplican.

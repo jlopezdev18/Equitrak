@@ -52,15 +52,32 @@ El esquema completo, con su diagrama, está en
   restricción de exclusión del [ADR 0004](0004-drizzle-y-restriccion-de-solapes.md).
   Las transiciones de estado que dependen de otros módulos quedan en el
   `service`.
-- **Seguridad a nivel de fila (RLS):** con `FORCE ROW LEVEL SECURITY` las
-  políticas también se aplican a la API, que se conecta como dueña de las tablas:
+- **Seguridad a nivel de fila (RLS):** las tablas que no se editan ni se borran
+  tienen RLS habilitada y forzada (`FORCE ROW LEVEL SECURITY`), con una política
+  por operación permitida:
   - `historial_estado`, `pagos` y `lineas_factura` solo admiten `SELECT` e
     `INSERT`. Un `UPDATE` o un `DELETE` no afecta ninguna fila.
   - `facturas` admite `SELECT`, `INSERT` y `UPDATE` (para anularla), nunca
     `DELETE`.
+
+- **Rol de la API:** la API se conecta con el rol `equitrak_api`, que no es
+  superusuario ni tiene `BYPASSRLS`, así que se le aplican las políticas. Tiene
+  `SELECT`, `INSERT`, `UPDATE` y `DELETE` sobre todas las tablas, también las de
+  migraciones futuras (`ALTER DEFAULT PRIVILEGES`), pero no `TRUNCATE`, que se
+  saltaría las políticas. Las migraciones y los scripts usan el rol dueño de las
+  tablas, que sí se salta las políticas: en Neon es miembro de `neon_superuser`,
+  que tiene `BYPASSRLS`.
+  - La migración crea el rol sin login ni contraseña. En producción se le da una
+    sola vez desde el editor SQL de Neon, y el `DATABASE_URL` de Vercel inicia
+    sesión con él.
+  - El pooler de Neon no admite `SET ROLE`, así que la API no puede cambiar de
+    rol después de conectarse: tiene que iniciar sesión como `equitrak_api`.
+  - En las pruebas, la API se conecta con el rol de pruebas y asume
+    `equitrak_api` con `options: '-c role=equitrak_api'`, que sí funciona en una
+    conexión directa.
 - **Migraciones:** Drizzle las genera desde el `schema.ts` de cada módulo. La
-  restricción de exclusión y `FORCE ROW LEVEL SECURITY` van en migraciones SQL
-  escritas a mano (`drizzle-kit generate --custom`).
+  restricción de exclusión, `FORCE ROW LEVEL SECURITY` y el rol de la API van en
+  migraciones SQL escritas a mano (`drizzle-kit generate --custom`).
 
 ### Opciones consideradas
 
@@ -73,9 +90,14 @@ El esquema completo, con su diagrama, está en
   no existen.
 - **Una secuencia para el número de factura:** una transacción fallida consume
   el número y deja huecos.
-- **Un rol de base de datos aparte para la API:** separaría mejor los permisos,
-  pero cambiaría las credenciales de Vercel y de la CI y complicaría las
-  migraciones.
+- **Que la API siga con el rol dueño:** las políticas existirían, pero no se le
+  aplicarían, porque ese rol tiene `BYPASSRLS` en Neon y es superusuario en
+  local y en la CI.
+- **Asumir el rol con `SET ROLE` sin cambiar el `DATABASE_URL`:** el pooler de
+  Neon no admite `SET` fuera de una transacción.
+- **Políticas por miembro del personal** (`current_setting('app.personal_id')`):
+  todo el personal ve los mismos datos, así que no hay filas que separar por
+  usuario; los permisos por rol de la aplicación los aplica la API (ADR 0006).
 
 ## Consecuencias
 
@@ -83,8 +105,12 @@ El esquema completo, con su diagrama, está en
 
 - Todas las tablas siguen las mismas reglas, así que una tarjeta nueva no tiene
   que decidirlas.
-- La base rechaza referencias huérfanas, duplicados, importes negativos y
-  cambios al historial, venga de donde venga la escritura.
+- La base rechaza referencias huérfanas, duplicados e importes negativos, venga
+  de donde venga la escritura.
+- Aunque un error del código lo intente, la API no puede editar el historial ni
+  borrar pagos, líneas de factura o facturas.
+- La API tiene solo los permisos que necesita: no puede cambiar el esquema,
+  crear roles ni vaciar tablas.
 - Las facturas y las líneas conservan los valores con que se emitieron aunque
   cambien la tarifa o la tasa de ISV.
 
@@ -93,6 +119,11 @@ El esquema completo, con su diagrama, está en
 - Quitar un valor de un enum exige recrear el tipo en una migración.
 - Las llaves foráneas entre módulos los acoplan en la base: para separar un
   módulo en otro servicio habría que quitarlas.
+- Producción necesita dos credenciales: `equitrak_api` en Vercel y el rol dueño
+  en GitHub Actions para las migraciones. Activar el rol en Neon es un paso
+  manual, descrito en el README.
+- El servidor de desarrollo local se conecta con el superusuario de Docker, así
+  que allí las políticas no se aplican; las pruebas sí usan `equitrak_api`.
 - Con RLS, un `UPDATE` o un `DELETE` prohibido no da error, solo no afecta
   ninguna fila. Las pruebas deben comprobarlo así.
 - `TRUNCATE` no está sujeto a RLS. Las pruebas lo usan para vaciar la base, así

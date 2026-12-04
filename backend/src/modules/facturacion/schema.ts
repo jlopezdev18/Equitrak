@@ -15,6 +15,7 @@ import {
   timestamp,
 } from 'drizzle-orm/pg-core'
 import { creadoEn, lempiras } from '../../shared/columnas.ts'
+import { sinBorrar, soloLeerYAgregar } from '../../shared/politicas.ts'
 import { alquileres, lineasAlquiler } from '../alquileres/schema.ts'
 import { personal } from '../auth/schema.ts'
 import { clientes } from '../clientes/schema.ts'
@@ -59,6 +60,8 @@ export const facturas = pgTable(
       sql`num_nulls(${tabla.anuladaEn}, ${tabla.anuladaPor}, ${tabla.motivoAnulacion}) in (0, 3)`,
     ),
     index('facturas_cliente_id_idx').on(tabla.clienteId),
+    // Una factura se anula con un UPDATE, pero nunca se borra (ADR 0012).
+    ...sinBorrar('facturas'),
   ],
 )
 
@@ -108,6 +111,7 @@ export const lineasFactura = pgTable(
       sql`${tabla.importe} = ${tabla.dias} * ${tabla.tarifaDiaria} + ${tabla.cargoPorRetraso}`,
     ),
     index('lineas_factura_factura_id_idx').on(tabla.facturaId),
+    ...soloLeerYAgregar('lineas_factura'),
   ],
 )
 
@@ -130,5 +134,7 @@ export const pagos = pgTable(
   (tabla) => [
     check('pagos_monto_positivo', sql`${tabla.monto} > 0`),
     index('pagos_factura_id_idx').on(tabla.facturaId),
+    // Los pagos no se corrigen ni se borran, tampoco los de una factura anulada.
+    ...soloLeerYAgregar('pagos'),
   ],
 )
