@@ -1,5 +1,6 @@
 // Filas mínimas y válidas para las pruebas del esquema. Cada ayudante acepta
 // valores propios para probar una columna concreta.
+import { alquileres, lineasAlquiler } from '../modules/alquileres/schema.ts'
 import { personal } from '../modules/auth/schema.ts'
 import { categorias, equipos } from '../modules/catalogo/schema.ts'
 import { clientes } from '../modules/clientes/schema.ts'
@@ -64,6 +65,34 @@ export async function crearCliente(datos: Partial<typeof clientes.$inferInsert> 
       telefono: '+50499990000',
       direccion: 'Tegucigalpa',
       ...datos,
+    })
+    .returning()
+  return fila
+}
+
+export async function crearAlquiler(datos: Partial<typeof alquileres.$inferInsert> = {}) {
+  const clienteId = datos.clienteId ?? (await crearCliente()).id
+  const registradoPor = datos.registradoPor ?? (await crearPersonal()).id
+  const [fila] = await baseDePruebas()
+    .insert(alquileres)
+    .values({ obra: 'Residencial Los Pinos', ...datos, clienteId, registradoPor })
+    .returning()
+  return fila
+}
+
+/** Línea reservada del 1 al 10 de marzo, con su propio alquiler y equipo si no se indican. */
+export async function crearLinea(datos: Partial<typeof lineasAlquiler.$inferInsert> = {}) {
+  const alquilerId = datos.alquilerId ?? (await crearAlquiler()).id
+  const equipoId = datos.equipoId ?? (await crearEquipo()).id
+  const [fila] = await baseDePruebas()
+    .insert(lineasAlquiler)
+    .values({
+      fechaInicio: '2027-03-01',
+      fechaFin: '2027-03-10',
+      tarifaDiaria: '1500.00',
+      ...datos,
+      alquilerId,
+      equipoId,
     })
     .returning()
   return fila
