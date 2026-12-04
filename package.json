@@ -14,6 +14,7 @@
     "db:generate": "npm run db:generate --workspace @equitrak/backend --",
     "db:migrate": "npm run db:migrate --workspace @equitrak/backend",
     "db:exportar": "npm run db:exportar --workspace @equitrak/backend",
+    "seed:demo": "npm run seed:demo --workspace @equitrak/backend",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "oxlint . --deny-warnings",
