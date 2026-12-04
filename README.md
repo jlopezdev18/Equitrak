@@ -18,6 +18,7 @@ Sistema de Gestión de Alquileres y Seguimiento de Equipos y Maquinaria.
 - [Glosario del dominio](CONTEXT.md).
 - [Diagramas C4: contexto, contenedores y componentes](docs/arquitectura/c4.md).
 - [Diagramas UML: casos de uso, clases, estados y secuencias](docs/arquitectura/uml.md).
+- [Esquema de la base de datos](docs/arquitectura/base-de-datos.md).
 - [Decisiones de arquitectura (ADRs)](docs/adr/).
 
 ## Código de verificación
