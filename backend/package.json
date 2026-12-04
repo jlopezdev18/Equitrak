@@ -8,6 +8,8 @@
     "dev": "node --env-file-if-exists=.env --watch src/server.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env src/scripts/migrar.ts",
+    "db:exportar": "node --env-file-if-exists=.env src/scripts/exportar-esquema.ts",
+    "seed:demo": "node --env-file-if-exists=.env src/scripts/sembrar-demo.ts",
     "build:vercel": "node src/scripts/construir-vercel.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

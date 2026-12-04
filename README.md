@@ -18,6 +18,7 @@ Sistema de Gestión de Alquileres y Seguimiento de Equipos y Maquinaria.
 - [Glosario del dominio](CONTEXT.md).
 - [Diagramas C4: contexto, contenedores y componentes](docs/arquitectura/c4.md).
 - [Diagramas UML: casos de uso, clases, estados y secuencias](docs/arquitectura/uml.md).
+- [Esquema de la base de datos](docs/arquitectura/base-de-datos.md).
 - [Decisiones de arquitectura (ADRs)](docs/adr/).
 
 ## Código de verificación
@@ -87,6 +88,8 @@ npm run db:migrate  # Aplica las migraciones pendientes
 | `npm run db:down`     | Detener el contenedor. Los datos se conservan en un volumen de Docker.     |
 | `npm run db:migrate`  | Aplicar las migraciones de `backend/drizzle/` a la base de `DATABASE_URL`. |
 | `npm run db:generate` | Generar una migración a partir de los `schema.ts` de los módulos.          |
+| `npm run db:exportar` | Escribir en `docs/db-export.json` el esquema real de la base.              |
+| `npm run seed:demo`   | Cargar los datos de demostración. Se puede repetir sin duplicarlos.        |
 
 El contenedor usa el puerto 5433 para no chocar con un PostgreSQL instalado en el
 equipo, que suele ocupar el 5432. Crea dos bases: `equitrak` para desarrollo y
@@ -100,6 +103,16 @@ migración activa la extensión `btree_gist`, que esa restricción necesita.
 
 Para aplicar las migraciones en Neon, ejecuta `npm run db:migrate` con la
 `DATABASE_URL` de Neon (_Connection string_ en el panel del proyecto).
+
+`npm run db:exportar` lee de `pg_catalog` las tablas del esquema `public`, con
+sus filas, columnas, índices, llaves foráneas y políticas RLS, y las escribe en
+`docs/db-export.json`. Al terminar muestra el resumen de esos números. El archivo
+de la entrega se genera con la `DATABASE_URL` de Neon, nunca a mano.
+
+`npm run seed:demo` carga 5 categorías, 20 equipos con su estado e historial y
+10 clientes, con datos inventados. También crea `admin.demo@example.com`, que
+firma el historial y no puede iniciar sesión. Lo que ya existe no se vuelve a
+insertar, así que se puede ejecutar varias veces.
 
 ### Backend
 
@@ -272,7 +285,8 @@ Se hace una sola vez:
 1. Crea el proyecto con `npx vercel link` desde la raíz. El comando escribe
    `orgId` y `projectId` en `.vercel/project.json`.
 2. En Vercel, en **Settings → Environment Variables**, define `DATABASE_URL`
-   para _Production_ con la cadena _pooled_ de Neon (host con `-pooler`).
+   para _Production_ con la cadena _pooled_ de Neon (host con `-pooler`) del rol
+   `equitrak_api` (ver [Rol de la API](#rol-de-la-api)).
 3. En GitHub, en **Settings → Secrets and variables → Actions**, crea estos
    secretos:
 
@@ -282,3 +296,33 @@ Se hace una sola vez:
 | `VERCEL_ORG_ID`     | `orgId` de `.vercel/project.json`.                                    |
 | `VERCEL_PROJECT_ID` | `projectId` de `.vercel/project.json`.                                |
 | `DATABASE_URL`      | Cadena **directa** de Neon (sin `-pooler`), para aplicar migraciones. |
+
+El secreto `DATABASE_URL` de GitHub usa el rol dueño de las tablas, porque las
+migraciones crean y cambian tablas. La variable de Vercel usa `equitrak_api`.
+
+### Rol de la API
+
+La API inicia sesión con el rol `equitrak_api`, que no tiene `BYPASSRLS`, así que
+se le aplican las políticas RLS (ADR 0015). La migración `0007_rol_equitrak_api`
+lo crea sin login ni contraseña, para que la contraseña no quede en el
+repositorio. Después de que esa migración llegue a Neon, actívalo una sola vez:
+
+1. En el **SQL Editor** de Neon, con el rol dueño, ejecuta esta instrucción. Usa
+   una contraseña larga y aleatoria:
+
+   ```sql
+   ALTER ROLE equitrak_api WITH LOGIN PASSWORD '<contraseña>';
+   ```
+
+   Hazlo en SQL, no desde **Roles** en la consola: los roles creados desde la
+   consola son miembros de `neon_superuser`, que tiene `BYPASSRLS`.
+
+2. Copia la cadena _pooled_ del proyecto y cambia su usuario y contraseña por
+   `equitrak_api` y la nueva contraseña:
+   `postgresql://equitrak_api:<contraseña>@ep-xxxx-pooler.neon.tech/<base>?sslmode=require`.
+3. En Vercel, reemplaza `DATABASE_URL` de _Production_ con esa cadena y vuelve a
+   desplegar.
+4. Comprueba que `GET /api/salud` responde `{"estado":"ok"}`.
+
+Hasta el paso 3, la API sigue usando el rol dueño y funciona igual, pero las
+políticas no se le aplican.

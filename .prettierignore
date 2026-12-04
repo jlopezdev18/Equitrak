@@ -6,3 +6,4 @@
 **/.vitest/
 **/*.tsbuildinfo
 **/package-lock.json
+docs/db-export.json

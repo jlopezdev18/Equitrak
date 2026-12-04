@@ -2,7 +2,7 @@
 // setup.ts vacía la base antes de cada prueba y cierra la conexión al terminar.
 import { sql } from 'drizzle-orm'
 import { crearApp } from '../app.ts'
-import { crearDb, type Db } from '../shared/db.ts'
+import { crearDb, ROL_API, type Db } from '../shared/db.ts'
 
 const URL_POR_DEFECTO = 'postgres://equitrak:equitrak@localhost:5433/equitrak_test'
 
@@ -24,18 +24,28 @@ export function urlBaseDePruebas(env: NodeJS.ProcessEnv = process.env): string {
   return url
 }
 
-// Una conexión por archivo de prueba: Vitest aísla los módulos de cada archivo.
+// Conexiones por archivo de prueba: Vitest aísla los módulos de cada archivo.
 let db: Db | undefined
+let dbApi: Db | undefined
 
-/** Conexión a la base de pruebas. Cada prueba la recibe ya vacía. */
+/**
+ * Conexión con el rol dueño de las tablas, como las migraciones y los scripts:
+ * prepara los datos de cada prueba y vacía la base. Se salta las políticas RLS.
+ */
 export function baseDePruebas(): Db {
   db ??= crearDb(urlBaseDePruebas())
   return db
 }
 
-/** Aplicación conectada a la base de pruebas, que cada prueba recibe ya vacía. */
+/** Conexión con el rol de la API, el mismo que usa en producción (ADR 0015). */
+export function baseDeLaApi(): Db {
+  dbApi ??= crearDb(urlBaseDePruebas(), { rol: ROL_API })
+  return dbApi
+}
+
+/** Aplicación conectada a la base de pruebas con el rol de la API. */
 export function crearAppDePrueba() {
-  return crearApp({ db: baseDePruebas() })
+  return crearApp({ db: baseDeLaApi() })
 }
 
 /** Vacía todas las tablas del esquema public y reinicia sus contadores de id. */
@@ -50,8 +60,9 @@ export async function vaciarBaseDePruebas(): Promise<void> {
   await conexion.execute(sql.raw(`truncate table ${tablas} restart identity cascade`))
 }
 
-/** Cierra la conexión del archivo de prueba, si se abrió. */
+/** Cierra las conexiones del archivo de prueba que se hayan abierto. */
 export async function cerrarBaseDePruebas(): Promise<void> {
-  await db?.$client.end()
+  await Promise.all([db?.$client.end(), dbApi?.$client.end()])
   db = undefined
+  dbApi = undefined
 }

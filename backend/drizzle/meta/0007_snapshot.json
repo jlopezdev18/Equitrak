@@ -1,0 +1,1712 @@
+{
+  "id": "8d40fba1-114d-474f-8068-383d42d71c47",
+  "prevId": "99ca2d82-ca03-4bae-ab28-7b59ea141450",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.alquileres": {
+      "name": "alquileres",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "alquileres_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "cliente_id": {
+          "name": "cliente_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "obra": {
+          "name": "obra",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "registrado_por": {
+          "name": "registrado_por",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cancelado_en": {
+          "name": "cancelado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelado_por": {
+          "name": "cancelado_por",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "alquileres_cliente_id_idx": {
+          "name": "alquileres_cliente_id_idx",
+          "columns": [
+            {
+              "expression": "cliente_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "alquileres_cliente_id_clientes_id_fk": {
+          "name": "alquileres_cliente_id_clientes_id_fk",
+          "tableFrom": "alquileres",
+          "columnsFrom": ["cliente_id"],
+          "tableTo": "clientes",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "alquileres_registrado_por_personal_id_fk": {
+          "name": "alquileres_registrado_por_personal_id_fk",
+          "tableFrom": "alquileres",
+          "columnsFrom": ["registrado_por"],
+          "tableTo": "personal",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "alquileres_cancelado_por_personal_id_fk": {
+          "name": "alquileres_cancelado_por_personal_id_fk",
+          "tableFrom": "alquileres",
+          "columnsFrom": ["cancelado_por"],
+          "tableTo": "personal",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "alquileres_cancelacion_completa": {
+          "name": "alquileres_cancelacion_completa",
+          "value": "(\"alquileres\".\"cancelado_en\" is null) = (\"alquileres\".\"cancelado_por\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.lineas_alquiler": {
+      "name": "lineas_alquiler",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "lineas_alquiler_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "alquiler_id": {
+          "name": "alquiler_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "equipo_id": {
+          "name": "equipo_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha_inicio": {
+          "name": "fecha_inicio",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha_fin": {
+          "name": "fecha_fin",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tarifa_diaria": {
+          "name": "tarifa_diaria",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "estado_linea",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'reservada'"
+        },
+        "fecha_entrega": {
+          "name": "fecha_entrega",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_devolucion": {
+          "name": "fecha_devolucion",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cargo_por_retraso": {
+          "name": "cargo_por_retraso",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "devuelta_con_danos": {
+          "name": "devuelta_con_danos",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "lineas_alquiler_alquiler_id_idx": {
+          "name": "lineas_alquiler_alquiler_id_idx",
+          "columns": [
+            {
+              "expression": "alquiler_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "lineas_alquiler_estado_fecha_fin_idx": {
+          "name": "lineas_alquiler_estado_fecha_fin_idx",
+          "columns": [
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "fecha_fin",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "lineas_alquiler_alquiler_id_alquileres_id_fk": {
+          "name": "lineas_alquiler_alquiler_id_alquileres_id_fk",
+          "tableFrom": "lineas_alquiler",
+          "columnsFrom": ["alquiler_id"],
+          "tableTo": "alquileres",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "lineas_alquiler_equipo_id_equipos_id_fk": {
+          "name": "lineas_alquiler_equipo_id_equipos_id_fk",
+          "tableFrom": "lineas_alquiler",
+          "columnsFrom": ["equipo_id"],
+          "tableTo": "equipos",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "lineas_alquiler_fechas_ordenadas": {
+          "name": "lineas_alquiler_fechas_ordenadas",
+          "value": "\"lineas_alquiler\".\"fecha_fin\" >= \"lineas_alquiler\".\"fecha_inicio\""
+        },
+        "lineas_alquiler_tarifa_positiva": {
+          "name": "lineas_alquiler_tarifa_positiva",
+          "value": "\"lineas_alquiler\".\"tarifa_diaria\" > 0"
+        },
+        "lineas_alquiler_entrega_coherente": {
+          "name": "lineas_alquiler_entrega_coherente",
+          "value": "(\"lineas_alquiler\".\"estado\" in ('entregada', 'devuelta')) = (\"lineas_alquiler\".\"fecha_entrega\" is not null)"
+        },
+        "lineas_alquiler_devolucion_coherente": {
+          "name": "lineas_alquiler_devolucion_coherente",
+          "value": "case when \"lineas_alquiler\".\"estado\" = 'devuelta'\n        then \"lineas_alquiler\".\"fecha_devolucion\" is not null and \"lineas_alquiler\".\"cargo_por_retraso\" is not null and \"lineas_alquiler\".\"devuelta_con_danos\" is not null\n        else \"lineas_alquiler\".\"fecha_devolucion\" is null and \"lineas_alquiler\".\"cargo_por_retraso\" is null and \"lineas_alquiler\".\"devuelta_con_danos\" is null\n      end"
+        },
+        "lineas_alquiler_devolucion_posterior": {
+          "name": "lineas_alquiler_devolucion_posterior",
+          "value": "\"lineas_alquiler\".\"fecha_devolucion\" >= \"lineas_alquiler\".\"fecha_entrega\""
+        },
+        "lineas_alquiler_cargo_no_negativo": {
+          "name": "lineas_alquiler_cargo_no_negativo",
+          "value": "\"lineas_alquiler\".\"cargo_por_retraso\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.personal": {
+      "name": "personal",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "personal_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "nombre_completo": {
+          "name": "nombre_completo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "correo": {
+          "name": "correo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "telefono": {
+          "name": "telefono",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rol": {
+          "name": "rol",
+          "type": "rol",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'empleado'"
+        },
+        "estado_cuenta": {
+          "name": "estado_cuenta",
+          "type": "estado_cuenta",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pendiente'"
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "hash_contrasena": {
+          "name": "hash_contrasena",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "debe_cambiar_contrasena": {
+          "name": "debe_cambiar_contrasena",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "personal_correo_unique": {
+          "name": "personal_correo_unique",
+          "columns": ["correo"],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "personal_correo_normalizado": {
+          "name": "personal_correo_normalizado",
+          "value": "\"personal\".\"correo\" = lower(btrim(\"personal\".\"correo\"))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.sesiones": {
+      "name": "sesiones",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bytea",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "personal_id": {
+          "name": "personal_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expira_en": {
+          "name": "expira_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recordarme": {
+          "name": "recordarme",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "sesiones_personal_id_idx": {
+          "name": "sesiones_personal_id_idx",
+          "columns": [
+            {
+              "expression": "personal_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "sesiones_personal_id_personal_id_fk": {
+          "name": "sesiones_personal_id_personal_id_fk",
+          "tableFrom": "sesiones",
+          "columnsFrom": ["personal_id"],
+          "tableTo": "personal",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.categorias": {
+      "name": "categorias",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "categorias_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "categorias_nombre_unico": {
+          "name": "categorias_nombre_unico",
+          "columns": [
+            {
+              "expression": "lower(\"nombre\")",
+              "isExpression": true,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.equipos": {
+      "name": "equipos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "equipos_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "categoria_id": {
+          "name": "categoria_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "codigo_interno": {
+          "name": "codigo_interno",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero_serie": {
+          "name": "numero_serie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tarifa_diaria": {
+          "name": "tarifa_diaria",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "equipos_categoria_id_idx": {
+          "name": "equipos_categoria_id_idx",
+          "columns": [
+            {
+              "expression": "categoria_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "equipos_categoria_id_categorias_id_fk": {
+          "name": "equipos_categoria_id_categorias_id_fk",
+          "tableFrom": "equipos",
+          "columnsFrom": ["categoria_id"],
+          "tableTo": "categorias",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "equipos_codigo_interno_unique": {
+          "name": "equipos_codigo_interno_unique",
+          "columns": ["codigo_interno"],
+          "nullsNotDistinct": false
+        },
+        "equipos_numero_serie_unique": {
+          "name": "equipos_numero_serie_unique",
+          "columns": ["numero_serie"],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "equipos_tarifa_positiva": {
+          "name": "equipos_tarifa_positiva",
+          "value": "\"equipos\".\"tarifa_diaria\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.clientes": {
+      "name": "clientes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "clientes_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "tipo_cliente",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "documento": {
+          "name": "documento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "telefono": {
+          "name": "telefono",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "direccion": {
+          "name": "direccion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "clientes_documento_unique": {
+          "name": "clientes_documento_unique",
+          "columns": ["documento"],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "clientes_telefono_e164": {
+          "name": "clientes_telefono_e164",
+          "value": "\"clientes\".\"telefono\" ~ '^\\+[1-9][0-9]{7,14}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.facturas": {
+      "name": "facturas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "facturas_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "numero": {
+          "name": "numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "alquiler_id": {
+          "name": "alquiler_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cliente_id": {
+          "name": "cliente_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha_emision": {
+          "name": "fecha_emision",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subtotal": {
+          "name": "subtotal",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tasa_isv": {
+          "name": "tasa_isv",
+          "type": "numeric(5, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "isv": {
+          "name": "isv",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total": {
+          "name": "total",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "emitida_por": {
+          "name": "emitida_por",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "anulada_en": {
+          "name": "anulada_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anulada_por": {
+          "name": "anulada_por",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_anulacion": {
+          "name": "motivo_anulacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "facturas_cliente_id_idx": {
+          "name": "facturas_cliente_id_idx",
+          "columns": [
+            {
+              "expression": "cliente_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "facturas_alquiler_id_alquileres_id_fk": {
+          "name": "facturas_alquiler_id_alquileres_id_fk",
+          "tableFrom": "facturas",
+          "columnsFrom": ["alquiler_id"],
+          "tableTo": "alquileres",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "facturas_cliente_id_clientes_id_fk": {
+          "name": "facturas_cliente_id_clientes_id_fk",
+          "tableFrom": "facturas",
+          "columnsFrom": ["cliente_id"],
+          "tableTo": "clientes",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "facturas_emitida_por_personal_id_fk": {
+          "name": "facturas_emitida_por_personal_id_fk",
+          "tableFrom": "facturas",
+          "columnsFrom": ["emitida_por"],
+          "tableTo": "personal",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "facturas_anulada_por_personal_id_fk": {
+          "name": "facturas_anulada_por_personal_id_fk",
+          "tableFrom": "facturas",
+          "columnsFrom": ["anulada_por"],
+          "tableTo": "personal",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "facturas_numero_unique": {
+          "name": "facturas_numero_unique",
+          "columns": ["numero"],
+          "nullsNotDistinct": false
+        },
+        "facturas_alquiler_id_unique": {
+          "name": "facturas_alquiler_id_unique",
+          "columns": ["alquiler_id"],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "facturas_select": {
+          "name": "facturas_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "true"
+        },
+        "facturas_insert": {
+          "name": "facturas_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "true"
+        },
+        "facturas_update": {
+          "name": "facturas_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "true",
+          "withCheck": "true"
+        }
+      },
+      "checkConstraints": {
+        "facturas_numero_positivo": {
+          "name": "facturas_numero_positivo",
+          "value": "\"facturas\".\"numero\" > 0"
+        },
+        "facturas_total_cuadra": {
+          "name": "facturas_total_cuadra",
+          "value": "\"facturas\".\"total\" = \"facturas\".\"subtotal\" + \"facturas\".\"isv\""
+        },
+        "facturas_tasa_isv_valida": {
+          "name": "facturas_tasa_isv_valida",
+          "value": "\"facturas\".\"tasa_isv\" between 0 and 1"
+        },
+        "facturas_importes_no_negativos": {
+          "name": "facturas_importes_no_negativos",
+          "value": "\"facturas\".\"subtotal\" >= 0 and \"facturas\".\"isv\" >= 0"
+        },
+        "facturas_anulacion_completa": {
+          "name": "facturas_anulacion_completa",
+          "value": "num_nulls(\"facturas\".\"anulada_en\", \"facturas\".\"anulada_por\", \"facturas\".\"motivo_anulacion\") in (0, 3)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.lineas_factura": {
+      "name": "lineas_factura",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "lineas_factura_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "factura_id": {
+          "name": "factura_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "linea_alquiler_id": {
+          "name": "linea_alquiler_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descripcion": {
+          "name": "descripcion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dias": {
+          "name": "dias",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tarifa_diaria": {
+          "name": "tarifa_diaria",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cargo_por_retraso": {
+          "name": "cargo_por_retraso",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "importe": {
+          "name": "importe",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "lineas_factura_factura_id_idx": {
+          "name": "lineas_factura_factura_id_idx",
+          "columns": [
+            {
+              "expression": "factura_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "lineas_factura_factura_id_facturas_id_fk": {
+          "name": "lineas_factura_factura_id_facturas_id_fk",
+          "tableFrom": "lineas_factura",
+          "columnsFrom": ["factura_id"],
+          "tableTo": "facturas",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "lineas_factura_linea_alquiler_id_lineas_alquiler_id_fk": {
+          "name": "lineas_factura_linea_alquiler_id_lineas_alquiler_id_fk",
+          "tableFrom": "lineas_factura",
+          "columnsFrom": ["linea_alquiler_id"],
+          "tableTo": "lineas_alquiler",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "lineas_factura_linea_alquiler_id_unique": {
+          "name": "lineas_factura_linea_alquiler_id_unique",
+          "columns": ["linea_alquiler_id"],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "lineas_factura_select": {
+          "name": "lineas_factura_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "true"
+        },
+        "lineas_factura_insert": {
+          "name": "lineas_factura_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "true"
+        }
+      },
+      "checkConstraints": {
+        "lineas_factura_dias_positivos": {
+          "name": "lineas_factura_dias_positivos",
+          "value": "\"lineas_factura\".\"dias\" > 0"
+        },
+        "lineas_factura_importes_no_negativos": {
+          "name": "lineas_factura_importes_no_negativos",
+          "value": "\"lineas_factura\".\"tarifa_diaria\" > 0 and \"lineas_factura\".\"cargo_por_retraso\" >= 0"
+        },
+        "lineas_factura_importe_cuadra": {
+          "name": "lineas_factura_importe_cuadra",
+          "value": "\"lineas_factura\".\"importe\" = \"lineas_factura\".\"dias\" * \"lineas_factura\".\"tarifa_diaria\" + \"lineas_factura\".\"cargo_por_retraso\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.numeracion_facturas": {
+      "name": "numeracion_facturas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "smallint",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "ultimo_numero": {
+          "name": "ultimo_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "numeracion_facturas_fila_unica": {
+          "name": "numeracion_facturas_fila_unica",
+          "value": "\"numeracion_facturas\".\"id\" = 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.pagos": {
+      "name": "pagos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "pagos_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "factura_id": {
+          "name": "factura_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monto": {
+          "name": "monto",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metodo": {
+          "name": "metodo",
+          "type": "metodo_pago",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "registrado_por": {
+          "name": "registrado_por",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "pagos_factura_id_idx": {
+          "name": "pagos_factura_id_idx",
+          "columns": [
+            {
+              "expression": "factura_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "pagos_factura_id_facturas_id_fk": {
+          "name": "pagos_factura_id_facturas_id_fk",
+          "tableFrom": "pagos",
+          "columnsFrom": ["factura_id"],
+          "tableTo": "facturas",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "pagos_registrado_por_personal_id_fk": {
+          "name": "pagos_registrado_por_personal_id_fk",
+          "tableFrom": "pagos",
+          "columnsFrom": ["registrado_por"],
+          "tableTo": "personal",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "pagos_select": {
+          "name": "pagos_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "true"
+        },
+        "pagos_insert": {
+          "name": "pagos_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "true"
+        }
+      },
+      "checkConstraints": {
+        "pagos_monto_positivo": {
+          "name": "pagos_monto_positivo",
+          "value": "\"pagos\".\"monto\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.ordenes_mantenimiento": {
+      "name": "ordenes_mantenimiento",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "ordenes_mantenimiento_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "equipo_id": {
+          "name": "equipo_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "tipo_mantenimiento",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descripcion": {
+          "name": "descripcion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "costo": {
+          "name": "costo",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_apertura": {
+          "name": "fecha_apertura",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha_cierre": {
+          "name": "fecha_cierre",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "abierta_por": {
+          "name": "abierta_por",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cerrada_por": {
+          "name": "cerrada_por",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "ordenes_una_abierta_por_equipo": {
+          "name": "ordenes_una_abierta_por_equipo",
+          "columns": [
+            {
+              "expression": "equipo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"ordenes_mantenimiento\".\"fecha_cierre\" is null",
+          "concurrently": false
+        },
+        "ordenes_equipo_id_idx": {
+          "name": "ordenes_equipo_id_idx",
+          "columns": [
+            {
+              "expression": "equipo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "ordenes_mantenimiento_equipo_id_equipos_id_fk": {
+          "name": "ordenes_mantenimiento_equipo_id_equipos_id_fk",
+          "tableFrom": "ordenes_mantenimiento",
+          "columnsFrom": ["equipo_id"],
+          "tableTo": "equipos",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "ordenes_mantenimiento_abierta_por_personal_id_fk": {
+          "name": "ordenes_mantenimiento_abierta_por_personal_id_fk",
+          "tableFrom": "ordenes_mantenimiento",
+          "columnsFrom": ["abierta_por"],
+          "tableTo": "personal",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "ordenes_mantenimiento_cerrada_por_personal_id_fk": {
+          "name": "ordenes_mantenimiento_cerrada_por_personal_id_fk",
+          "tableFrom": "ordenes_mantenimiento",
+          "columnsFrom": ["cerrada_por"],
+          "tableTo": "personal",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "ordenes_costo_no_negativo": {
+          "name": "ordenes_costo_no_negativo",
+          "value": "\"ordenes_mantenimiento\".\"costo\" >= 0"
+        },
+        "ordenes_cierre_posterior": {
+          "name": "ordenes_cierre_posterior",
+          "value": "\"ordenes_mantenimiento\".\"fecha_cierre\" >= \"ordenes_mantenimiento\".\"fecha_apertura\""
+        },
+        "ordenes_cierre_completo": {
+          "name": "ordenes_cierre_completo",
+          "value": "case when \"ordenes_mantenimiento\".\"fecha_cierre\" is null\n        then \"ordenes_mantenimiento\".\"cerrada_por\" is null\n        else \"ordenes_mantenimiento\".\"cerrada_por\" is not null and \"ordenes_mantenimiento\".\"costo\" is not null\n      end"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.notificaciones_enviadas": {
+      "name": "notificaciones_enviadas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "notificaciones_enviadas_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "linea_alquiler_id": {
+          "name": "linea_alquiler_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "tipo_notificacion",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "notificaciones_enviadas_linea_alquiler_id_lineas_alquiler_id_fk": {
+          "name": "notificaciones_enviadas_linea_alquiler_id_lineas_alquiler_id_fk",
+          "tableFrom": "notificaciones_enviadas",
+          "columnsFrom": ["linea_alquiler_id"],
+          "tableTo": "lineas_alquiler",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "notificaciones_enviadas_linea_tipo_unique": {
+          "name": "notificaciones_enviadas_linea_tipo_unique",
+          "columns": ["linea_alquiler_id", "tipo"],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.estados_equipo": {
+      "name": "estados_equipo",
+      "schema": "",
+      "columns": {
+        "equipo_id": {
+          "name": "equipo_id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "estado_fisico": {
+          "name": "estado_fisico",
+          "type": "estado_fisico",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ubicacion_declarada": {
+          "name": "ubicacion_declarada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "estados_equipo_equipo_id_equipos_id_fk": {
+          "name": "estados_equipo_equipo_id_equipos_id_fk",
+          "tableFrom": "estados_equipo",
+          "columnsFrom": ["equipo_id"],
+          "tableTo": "equipos",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.historial_estado": {
+      "name": "historial_estado",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "historial_estado_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "equipo_id": {
+          "name": "equipo_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado_anterior": {
+          "name": "estado_anterior",
+          "type": "estado_fisico",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estado_nuevo": {
+          "name": "estado_nuevo",
+          "type": "estado_fisico",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ubicacion": {
+          "name": "ubicacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nota": {
+          "name": "nota",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "personal_id": {
+          "name": "personal_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "historial_estado_equipo_fecha_idx": {
+          "name": "historial_estado_equipo_fecha_idx",
+          "columns": [
+            {
+              "expression": "equipo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "creado_en",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "historial_estado_equipo_id_equipos_id_fk": {
+          "name": "historial_estado_equipo_id_equipos_id_fk",
+          "tableFrom": "historial_estado",
+          "columnsFrom": ["equipo_id"],
+          "tableTo": "equipos",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "historial_estado_personal_id_personal_id_fk": {
+          "name": "historial_estado_personal_id_personal_id_fk",
+          "tableFrom": "historial_estado",
+          "columnsFrom": ["personal_id"],
+          "tableTo": "personal",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "historial_estado_select": {
+          "name": "historial_estado_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "true"
+        },
+        "historial_estado_insert": {
+          "name": "historial_estado_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "true"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.estado_linea": {
+      "name": "estado_linea",
+      "schema": "public",
+      "values": ["reservada", "entregada", "devuelta", "cancelada"]
+    },
+    "public.estado_cuenta": {
+      "name": "estado_cuenta",
+      "schema": "public",
+      "values": ["pendiente", "aprobada"]
+    },
+    "public.rol": {
+      "name": "rol",
+      "schema": "public",
+      "values": ["admin", "empleado"]
+    },
+    "public.tipo_cliente": {
+      "name": "tipo_cliente",
+      "schema": "public",
+      "values": ["persona", "empresa"]
+    },
+    "public.metodo_pago": {
+      "name": "metodo_pago",
+      "schema": "public",
+      "values": ["efectivo", "transferencia"]
+    },
+    "public.tipo_mantenimiento": {
+      "name": "tipo_mantenimiento",
+      "schema": "public",
+      "values": ["preventiva", "correctiva"]
+    },
+    "public.tipo_notificacion": {
+      "name": "tipo_notificacion",
+      "schema": "public",
+      "values": ["recordatorio", "aviso_vencimiento"]
+    },
+    "public.estado_fisico": {
+      "name": "estado_fisico",
+      "schema": "public",
+      "values": ["disponible", "alquilado", "en_mantenimiento", "fuera_de_servicio"]
+    }
+  },
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

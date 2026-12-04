@@ -20,6 +20,7 @@ lo que implica. La vista general de la arquitectura está en
 | [0012](0012-fuera-de-alcance.md)                    | Fuera de alcance                                         | Aceptada               |
 | [0013](0013-entrega-y-devolucion-por-linea.md)      | Entrega y devolución por línea de alquiler               | Aceptada               |
 | [0014](0014-despliegue-en-vercel.md)                | Despliegue en Vercel                                     | Aceptada               |
+| [0015](0015-convenciones-del-esquema.md)            | Convenciones del esquema de la base de datos             | Aceptada               |
 
 ## Formato
 

@@ -8,6 +8,55 @@
       "when": 1796101050986,
       "tag": "0000_extension_btree_gist",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796352060478,
+      "tag": "0001_auth_catalogo_seguimiento_clientes",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796352242508,
+      "tag": "0002_alquileres",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796352244029,
+      "tag": "0003_lineas_alquiler_sin_solapes",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796352452740,
+      "tag": "0004_facturacion_mantenimiento_notificaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796352843980,
+      "tag": "0005_politicas_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796352845782,
+      "tag": "0006_forzar_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796353239862,
+      "tag": "0007_rol_equitrak_api",
+      "breakpoints": true
     }
   ]
 }
