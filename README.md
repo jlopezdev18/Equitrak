@@ -88,6 +88,7 @@ npm run db:migrate  # Aplica las migraciones pendientes
 | `npm run db:down`     | Detener el contenedor. Los datos se conservan en un volumen de Docker.     |
 | `npm run db:migrate`  | Aplicar las migraciones de `backend/drizzle/` a la base de `DATABASE_URL`. |
 | `npm run db:generate` | Generar una migración a partir de los `schema.ts` de los módulos.          |
+| `npm run db:exportar` | Escribir en `docs/db-export.json` el esquema real de la base.              |
 
 El contenedor usa el puerto 5433 para no chocar con un PostgreSQL instalado en el
 equipo, que suele ocupar el 5432. Crea dos bases: `equitrak` para desarrollo y
@@ -101,6 +102,11 @@ migración activa la extensión `btree_gist`, que esa restricción necesita.
 
 Para aplicar las migraciones en Neon, ejecuta `npm run db:migrate` con la
 `DATABASE_URL` de Neon (_Connection string_ en el panel del proyecto).
+
+`npm run db:exportar` lee de `pg_catalog` las tablas del esquema `public`, con
+sus filas, columnas, índices, llaves foráneas y políticas RLS, y las escribe en
+`docs/db-export.json`. Al terminar muestra el resumen de esos números. El archivo
+de la entrega se genera con la `DATABASE_URL` de Neon, nunca a mano.
 
 ### Backend
 
