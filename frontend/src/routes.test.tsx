@@ -257,6 +257,15 @@ describe('UI de autenticación', () => {
     },
   )
 
+  it('UI-09: con varios errores, anuncia y enfoca la confirmación antes que los términos', async () => {
+    const { user } = await openRegistration()
+    await fillRegistration(user, { confirmation: 'diferente123', terms: false })
+    await submitRegistration(user)
+    expect(screen.getByRole('status')).toHaveTextContent(/contraseñas no coinciden/)
+    expect(screen.getByLabelText('Confirmar contraseña')).toHaveFocus()
+    expect(screen.getByRole('checkbox', { name: /Acepto/ })).toHaveAttribute('aria-invalid', 'true')
+  })
+
   it.each([
     ['', 'clave123', 'Correo electrónico'],
     ['ana@gmail.com', '', 'Contraseña'],

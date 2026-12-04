@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest'
+import type { z } from 'zod'
+import { loginSchema, registroSchema, type DatosLogin, type DatosRegistro } from './index.ts'
+
+/** Primer mensaje de cada campo, como lo muestra el formulario. */
+function mensajes(schema: z.ZodType, datos: unknown): Record<string, string> {
+  const resultado = schema.safeParse(datos)
+  const porCampo: Record<string, string> = {}
+  for (const issue of resultado.error?.issues ?? []) {
+    porCampo[issue.path.join('.')] ??= issue.message
+  }
+  return porCampo
+}
+
+const loginValido: DatosLogin = {
+  email: 'ana@gmail.com',
+  password: 'clave123',
+  remember: false,
+}
+
+const registroValido: DatosRegistro = {
+  name: 'Ana López',
+  email: 'ana@gmail.com',
+  phone: '9999-0000',
+  password: 'prueba123',
+  passwordConfirm: 'prueba123',
+  terms: true,
+}
+
+const correoInvalido = 'Por favor, ingrese un correo electrónico válido.'
+
+describe('loginSchema', () => {
+  it('acepta el login y conserva los valores tal como se escribieron', () => {
+    const datos = { email: '  ana@gmail.com ', password: ' clave123 ', remember: true }
+
+    expect(loginSchema.parse(datos)).toEqual(datos)
+  })
+
+  it.each(['', 'correo-invalido', 'ana@gmail'])('rechaza el correo %j', (email) => {
+    expect(mensajes(loginSchema, { ...loginValido, email })).toEqual({ email: correoInvalido })
+  })
+
+  it('exige la contraseña sin aplicar la longitud mínima del registro', () => {
+    expect(mensajes(loginSchema, { ...loginValido, password: '' })).toEqual({
+      password: 'Por favor, ingrese su contraseña.',
+    })
+    expect(loginSchema.safeParse({ ...loginValido, password: '1' }).success).toBe(true)
+  })
+})
+
+describe('registroSchema', () => {
+  it('acepta el registro y conserva los valores tal como se escribieron', () => {
+    const datos = { ...registroValido, name: ' Ana ', phone: ' 1234567 ' }
+
+    expect(registroSchema.parse(datos)).toEqual(datos)
+  })
+
+  it.each(['', '   '])('exige el nombre: %j', (name) => {
+    expect(mensajes(registroSchema, { ...registroValido, name })).toEqual({
+      name: 'Por favor, ingrese su nombre y apellido.',
+    })
+  })
+
+  it('rechaza un correo inválido', () => {
+    expect(mensajes(registroSchema, { ...registroValido, email: 'correo-invalido' })).toEqual({
+      email: correoInvalido,
+    })
+  })
+
+  it.each([
+    ['', false],
+    ['   ', false],
+    [' 123456 ', false],
+    [' 1234567 ', true],
+  ] as const)('valida el teléfono %j sin los espacios externos', (phone, valido) => {
+    const resultado = mensajes(registroSchema, { ...registroValido, phone })
+
+    expect(resultado).toEqual(
+      valido ? {} : { phone: 'Por favor, ingrese un número de teléfono válido.' },
+    )
+  })
+
+  it.each([
+    ['', 'Por favor, ingrese su contraseña.'],
+    ['1234567', 'La contraseña debe tener al menos 8 caracteres.'],
+    ['12345678', undefined],
+    [' 123456 ', undefined],
+  ] as const)('valida la contraseña %j, incluidos sus espacios', (password, mensaje) => {
+    const resultado = mensajes(registroSchema, {
+      ...registroValido,
+      password,
+      passwordConfirm: password || 'prueba123',
+    })
+
+    expect(resultado.password).toBe(mensaje)
+  })
+
+  it('exige la confirmación de la contraseña', () => {
+    expect(mensajes(registroSchema, { ...registroValido, passwordConfirm: '' })).toEqual({
+      passwordConfirm: 'Por favor, confirme su contraseña.',
+    })
+  })
+
+  it('rechaza contraseñas que no coinciden exactamente', () => {
+    expect(mensajes(registroSchema, { ...registroValido, passwordConfirm: 'prueba123 ' })).toEqual({
+      passwordConfirm: 'Las contraseñas no coinciden. Por favor, verifíquelas.',
+    })
+  })
+
+  it('informa de la confirmación incorrecta junto con los errores de otros campos', () => {
+    expect(
+      mensajes(registroSchema, {
+        ...registroValido,
+        name: '',
+        passwordConfirm: 'diferente123',
+        terms: false,
+      }),
+    ).toEqual({
+      name: 'Por favor, ingrese su nombre y apellido.',
+      passwordConfirm: 'Las contraseñas no coinciden. Por favor, verifíquelas.',
+      terms: 'Debe aceptar los Términos del servicio y la Política de privacidad para continuar.',
+    })
+  })
+
+  it('exige aceptar los términos', () => {
+    expect(mensajes(registroSchema, { ...registroValido, terms: false })).toEqual({
+      terms: 'Debe aceptar los Términos del servicio y la Política de privacidad para continuar.',
+    })
+  })
+})

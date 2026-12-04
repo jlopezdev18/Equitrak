@@ -47,7 +47,12 @@ claramente que se trata de una vista previa del formulario.
 
 ## 3. Campos y validación local
 
-Las reglas de esta etapa siguen los formularios de las plantillas.
+Las reglas de esta etapa siguen los formularios de las plantillas. Se definen
+una sola vez, como esquemas Zod, en
+[shared/src/autenticacion.ts](../shared/src/autenticacion.ts): `loginSchema` y
+`registroSchema`. Los formularios los aplican con `zodResolver` de
+react-hook-form, y el backend validará con ellos las peticiones (ADR 0002).
+Validan sin transformar los valores: se envían tal como se escribieron.
 
 ### Inicio de sesión
 
@@ -96,9 +101,10 @@ completo. La navegación entre vistas se realiza con los enlaces inferiores.
 ## 4. Casos de prueba a implementar
 
 Los casos UI-01 a UI-16 están automatizados en
-[App.test.tsx](../frontend/src/App.test.tsx) con Vitest, React Testing Library,
-user-event y jsdom. Cada ID aparece en el nombre de su prueba; la suite contiene
-37 pruebas, incluyendo casos parametrizados y navegación mediante fragmentos.
+[routes.test.tsx](../frontend/src/routes.test.tsx) con Vitest, React Testing
+Library, user-event y jsdom. Cada ID aparece en el nombre de su prueba, y varios
+casos están parametrizados. Las reglas de cada campo también tienen pruebas
+unitarias en [autenticacion.test.ts](../shared/src/autenticacion.test.ts).
 
 | ID    | Acción o condición                                                                                        | Resultado observable                                                                                                                                          |
 | ----- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |

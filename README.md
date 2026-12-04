@@ -169,7 +169,7 @@ npm run test:backend
 Para repetir automáticamente las pruebas al guardar cambios, ejecuta
 `npm run test:watch` dentro de `shared/`, `frontend/` o `backend/`.
 
-Las 37 pruebas de React usan React Testing Library y jsdom para verificar los
+Las pruebas de React usan React Testing Library y jsdom para verificar los
 formularios, navegación, validaciones, teclado y avisos de vista previa. No es
 necesario iniciar los servidores para ejecutar las pruebas.
 
@@ -190,7 +190,8 @@ Por defecto se usa `postgres://equitrak:equitrak@localhost:5433/equitrak_test`.
 Para usar otra base, define `TEST_DATABASE_URL`. Su nombre debe terminar en
 `_test`, porque las pruebas borran sus datos.
 
-Las pruebas de `shared` comprueban sus esquemas Zod.
+Las pruebas de `shared` comprueban sus esquemas Zod: el formato de error de la
+API y las reglas de los formularios de login y registro.
 
 Los archivos de prueba usan el sufijo `.test.tsx` en el frontend y `.test.ts` en
 `shared` y en el backend.

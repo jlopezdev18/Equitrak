@@ -1,15 +1,16 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { registroSchema, type DatosRegistro } from '@equitrak/shared'
 import { useForm } from 'react-hook-form'
 import AuthForm, { AuthSwitch, PreviewLink } from './components/AuthForm.tsx'
 import FormField from './components/FormField.tsx'
 import PasswordField from './components/PasswordField.tsx'
 import Icon from './components/Icon.tsx'
 import { useFocusAfterNavigation } from './useFocusAfterNavigation.ts'
-import { emailRules, phoneRules } from './validation.ts'
-import type { RegisterValues } from './types.ts'
 
 export default function RegisterForm() {
   const autoFocus = useFocusAfterNavigation()
-  const form = useForm<RegisterValues>({
+  const form = useForm<DatosRegistro>({
+    resolver: zodResolver(registroSchema),
     defaultValues: {
       name: '',
       email: '',
@@ -23,7 +24,6 @@ export default function RegisterForm() {
   })
   const {
     register,
-    getValues,
     formState: { errors },
   } = form
 
@@ -36,10 +36,7 @@ export default function RegisterForm() {
             id="reg-name"
             label="Nombre y apellido"
             icon="user"
-            {...register('name', {
-              validate: (value) =>
-                Boolean(value.trim()) || 'Por favor, ingrese su nombre y apellido.',
-            })}
+            {...register('name')}
             type="text"
             autoComplete="name"
             placeholder="Ej. Carlos Martínez"
@@ -51,7 +48,7 @@ export default function RegisterForm() {
             id="reg-email"
             label="Correo electrónico"
             icon="mail"
-            {...register('email', emailRules)}
+            {...register('email')}
             type="email"
             autoComplete="email"
             inputMode="email"
@@ -63,7 +60,7 @@ export default function RegisterForm() {
             id="reg-phone"
             label="Teléfono de contacto"
             icon="phone"
-            {...register('phone', phoneRules)}
+            {...register('phone')}
             type="tel"
             autoComplete="tel"
             inputMode="tel"
@@ -74,10 +71,7 @@ export default function RegisterForm() {
           <PasswordField
             id="reg-password"
             label="Contraseña"
-            {...register('password', {
-              required: 'Por favor, ingrese su contraseña.',
-              minLength: { value: 8, message: 'La contraseña debe tener al menos 8 caracteres.' },
-            })}
+            {...register('password')}
             autoComplete="new-password"
             placeholder="Mínimo 8 caracteres"
             required
@@ -86,12 +80,7 @@ export default function RegisterForm() {
           <PasswordField
             id="reg-password-confirm"
             label="Confirmar contraseña"
-            {...register('passwordConfirm', {
-              required: 'Por favor, confirme su contraseña.',
-              validate: (value) =>
-                value === getValues('password') ||
-                'Las contraseñas no coinciden. Por favor, verifíquelas.',
-            })}
+            {...register('passwordConfirm')}
             revealLabel="confirmación de contraseña"
             autoComplete="new-password"
             placeholder="Repita la contraseña"
@@ -103,10 +92,7 @@ export default function RegisterForm() {
           <input
             type="checkbox"
             required
-            {...register('terms', {
-              required:
-                'Debe aceptar los Términos del servicio y la Política de privacidad para continuar.',
-            })}
+            {...register('terms')}
             aria-invalid={Boolean(errors.terms) || undefined}
             aria-describedby={errors.terms ? 'terms-error' : undefined}
           />

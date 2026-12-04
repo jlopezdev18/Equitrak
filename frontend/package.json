@@ -14,10 +14,12 @@
   },
   "dependencies": {
     "@equitrak/shared": "^0.0.0",
+    "@hookform/resolvers": "^7.0.10",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.92.0",
-    "react-router": "^8.5.3"
+    "react-router": "^8.5.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
