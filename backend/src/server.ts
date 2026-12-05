@@ -12,7 +12,9 @@ try {
 
 const db = crearDb(config.DATABASE_URL)
 
-const servidor = crearApp({ db }).listen(config.PORT, () => {
+const cookieSegura = config.NODE_ENV === 'production'
+
+const servidor = crearApp({ db, cookieSegura }).listen(config.PORT, () => {
   // El puerto se toma del servidor, no de la configuración: así nada que venga
   // de las variables de entorno llega a los logs.
   const direccion = servidor.address()
