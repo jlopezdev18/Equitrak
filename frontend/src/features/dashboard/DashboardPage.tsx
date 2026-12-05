@@ -1,4 +1,5 @@
-import { useLoaderData } from 'react-router'
+import { useFetcher, useLoaderData } from 'react-router'
+import type { logoutAction } from '../auth/actions.ts'
 import type { requireAccount } from '../auth/session.ts'
 
 /**
@@ -7,6 +8,8 @@ import type { requireAccount } from '../auth/session.ts'
  */
 export default function DashboardPage() {
   const { nombreCompleto, correo } = useLoaderData<typeof requireAccount>()
+  const logout = useFetcher<typeof logoutAction>()
+  const logoutError = logout.data instanceof Response ? undefined : logout.data?.message
 
   return (
     <main>
@@ -15,6 +18,12 @@ export default function DashboardPage() {
       <p>
         Sesión iniciada como {nombreCompleto} ({correo}).
       </p>
+      <logout.Form method="post" action="/logout">
+        <button type="submit" disabled={logout.state !== 'idle'}>
+          Cerrar sesión
+        </button>
+      </logout.Form>
+      <p role="status">{logoutError}</p>
     </main>
   )
 }

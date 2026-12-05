@@ -28,6 +28,15 @@ async function renderApp(path = '/login') {
   return { user, router }
 }
 
+/** Abre el dashboard; la prueba debe simular antes GET /api/auth/yo. */
+async function renderDashboard() {
+  const user = userEvent.setup()
+  const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
+  render(<RouterProvider router={router} />)
+  await screen.findByRole('heading', { name: 'Panel de Equitrak' })
+  return { user, router }
+}
+
 async function openRegistration() {
   const app = await renderApp()
   await app.user.click(screen.getByRole('link', { name: 'Regístrese aquí' }))
@@ -65,10 +74,8 @@ function respondToRegistration(status: number, body: unknown) {
   return vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(body, { status }))
 }
 
-interface MockResponse {
-  status: number
-  body?: unknown
-}
+/** Respuesta simulada de la API, u «offline» si la petición no llega al servidor. */
+type MockResponse = { status: number; body?: unknown } | 'offline'
 
 /**
  * Sustituye fetch por respuestas de la API según el método y la URL, como
@@ -79,6 +86,7 @@ function mockApi(responses: Record<string, MockResponse>) {
     const key = `${init?.method ?? 'GET'} ${String(input)}`
     const response = responses[key]
     if (!response) throw new Error(`Petición sin respuesta simulada: ${key}`)
+    if (response === 'offline') throw new TypeError('Failed to fetch')
     const { status, body } = response
     return body === undefined ? new Response(null, { status }) : Response.json(body, { status })
   })
@@ -411,6 +419,29 @@ describe('UI de autenticación', () => {
     mockApi({ 'GET /api/auth/yo': { status: 401, body: {} } })
     const { router } = await renderApp('/dashboard')
     expect(router.state.location.pathname).toBe('/login')
+  })
+
+  it('UI-22: cierra la sesión en la API y vuelve al login', async () => {
+    const fetchSpy = mockApi({
+      'GET /api/auth/yo': { status: 200, body: account },
+      'POST /api/auth/logout': { status: 204 },
+    })
+    const { user, router } = await renderDashboard()
+    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+    expect(screen.getByRole('form', { name: 'Iniciar sesión' })).toBeInTheDocument()
+    expect(fetchSpy).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' })
+  })
+
+  it('UI-22: avisa si no hay conexión al cerrar sesión y permanece en el dashboard', async () => {
+    mockApi({
+      'GET /api/auth/yo': { status: 200, body: account },
+      'POST /api/auth/logout': 'offline',
+    })
+    const { user, router } = await renderDashboard()
+    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    await expectStatus(/No se pudo cerrar la sesión/)
+    expect(router.state.location.pathname).toBe('/dashboard')
   })
 
   it('UI-13: envía el registro a la API y avisa que la cuenta queda pendiente', async () => {

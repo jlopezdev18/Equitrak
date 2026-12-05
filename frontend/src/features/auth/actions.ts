@@ -53,3 +53,19 @@ export async function registerAction({ request }: ActionFunctionArgs): Promise<A
       'Su cuenta quedó pendiente de aprobación. Un administrador debe aprobarla antes de que pueda iniciar sesión.',
   }
 }
+
+const logoutError = 'No se pudo cerrar la sesión. Revise su conexión e inténtelo de nuevo.'
+
+/**
+ * Cierra la sesión en la API, que borra la sesión y la cookie, y vuelve al login.
+ * Si la API no responde, la sesión sigue abierta y se avisa en la vista actual.
+ */
+export async function logoutAction(): Promise<AuthActionResult | Response> {
+  try {
+    const response = await fetch('/api/auth/logout', { method: 'POST' })
+    if (response.ok) return redirect('/login')
+  } catch {
+    // Sin conexión: se avisa igual que con una respuesta de error.
+  }
+  return { type: 'error', message: logoutError }
+}
