@@ -1,0 +1,266 @@
+/* Layout de las vistas del personal, con la paleta de las plantillas de login. */
+.app-layout {
+  --header-gutter: max(var(--space-4), env(safe-area-inset-left), env(safe-area-inset-right));
+  --target-size: 2.75rem;
+  --radius: 0.5rem;
+  --motion-duration: 150ms;
+
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+}
+
+.app-layout a,
+.app-layout button {
+  touch-action: manipulation;
+}
+
+.app-layout button {
+  cursor: pointer;
+}
+
+.app-layout :focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.app-layout .skip-link {
+  position: absolute;
+  z-index: 20;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  color: var(--color-primary-dark);
+  font-weight: 600;
+  background: #fff;
+  transform: translateY(-200%);
+}
+
+.app-layout .skip-link:focus-visible {
+  transform: none;
+}
+
+/* Cabecera. */
+.app-layout .app-header {
+  position: sticky;
+  z-index: 10;
+  inset-block-start: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: max(var(--space-3), env(safe-area-inset-top)) var(--space-3);
+  padding-inline: var(--header-gutter);
+  color: #fff;
+  background: var(--color-primary-dark);
+}
+
+.app-layout .app-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.app-layout .app-brand-mark {
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+
+.app-layout .app-menu-toggle,
+.app-layout .logout button {
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-4);
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: var(--radius);
+  color: #fff;
+  font-weight: 600;
+  background: transparent;
+  transition:
+    background-color var(--motion-duration) ease,
+    border-color var(--motion-duration) ease;
+}
+
+.app-layout .app-menu-toggle {
+  margin-inline-start: auto;
+}
+
+.app-layout .app-menu-toggle:hover,
+.app-layout .logout button:hover:enabled {
+  border-color: #fff;
+  background: rgb(255 255 255 / 14%);
+}
+
+.app-layout .app-menu-toggle[aria-expanded='true'] {
+  background: rgb(255 255 255 / 14%);
+}
+
+.app-layout .logout button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* Navegación y cuenta: plegadas tras «Menú» en pantallas estrechas. */
+.app-layout .app-panel {
+  display: none;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-block: var(--space-2) var(--space-3);
+}
+
+.app-layout .app-panel[data-open='true'] {
+  display: flex;
+}
+
+.app-layout .app-nav ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-layout .app-nav a {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+  color: rgb(255 255 255 / 85%);
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background-color var(--motion-duration) ease,
+    color var(--motion-duration) ease;
+}
+
+.app-layout .app-nav a:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 12%);
+}
+
+.app-layout .app-nav a[aria-current='page'] {
+  color: #fff;
+  background: var(--color-primary);
+  box-shadow: inset 0 -3px 0 var(--color-accent);
+}
+
+.app-layout .app-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid rgb(255 255 255 / 20%);
+}
+
+.app-layout .app-account-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.app-layout .logout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.app-layout .logout-error {
+  margin: 0;
+  color: var(--color-accent-light);
+  font-size: 0.875rem;
+}
+
+/* Contenido. */
+.app-layout .app-content {
+  flex: 1;
+  inline-size: 100%;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: var(--space-5) var(--header-gutter);
+  padding-block-end: max(var(--space-5), env(safe-area-inset-bottom));
+}
+
+.app-layout .app-content:focus {
+  outline: none;
+}
+
+.app-layout .app-content h1 {
+  margin-block: 0 var(--space-3);
+  color: var(--color-primary-dark);
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+  text-wrap: balance;
+}
+
+.app-layout .app-content p {
+  margin-block: 0 var(--space-3);
+  color: var(--color-text-soft);
+  overflow-wrap: anywhere;
+}
+
+/* Pantallas anchas: navegación siempre visible en una fila. */
+@media (min-width: 64rem) {
+  .app-layout .app-header {
+    flex-wrap: nowrap;
+    gap: var(--space-5);
+  }
+
+  .app-layout .app-menu-toggle {
+    display: none;
+  }
+
+  .app-layout .app-panel,
+  .app-layout .app-panel[data-open='true'] {
+    display: flex;
+    flex: 1;
+    flex-basis: auto;
+    flex-direction: row;
+    align-items: center;
+    min-inline-size: 0;
+    padding: 0;
+  }
+
+  .app-layout .app-nav ul {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .app-layout .app-account {
+    flex-wrap: nowrap;
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .app-layout .logout-error {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-end: var(--header-gutter);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius);
+    background: var(--color-primary-dark);
+  }
+
+  .app-layout .logout-error:empty {
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-layout .app-menu-toggle,
+  .app-layout .logout button,
+  .app-layout .app-nav a {
+    transition: none;
+  }
+}

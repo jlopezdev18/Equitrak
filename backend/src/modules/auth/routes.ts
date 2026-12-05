@@ -2,7 +2,8 @@ import { loginSchema, registroSchema } from '@equitrak/shared'
 import { Router } from 'express'
 import type { Db } from '../../shared/db.ts'
 import { validar } from '../../shared/errors.ts'
-import { cerrarSesion, cuentaDeLaSesion, iniciarSesion, registrarCuenta } from './service.ts'
+import { cuentaActual, requiereSesion } from './middleware.ts'
+import { cerrarSesion, iniciarSesion, registrarCuenta } from './service.ts'
 import { leerToken, NOMBRE_COOKIE, opcionesCookie } from './sesiones.ts'
 
 export interface OpcionesAuth {
@@ -29,8 +30,8 @@ export function crearRutasAuth(db: Db, { cookieSegura }: OpcionesAuth) {
     res.clearCookie(NOMBRE_COOKIE, opcionesCookie(false, cookieSegura)).status(204).end()
   })
 
-  rutas.get('/yo', async (req, res) => {
-    res.json(await cuentaDeLaSesion(db, leerToken(req.headers.cookie)))
+  rutas.get('/yo', requiereSesion(db), (_req, res) => {
+    res.json(cuentaActual(res))
   })
 
   return rutas

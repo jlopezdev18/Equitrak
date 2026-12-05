@@ -1,7 +1,6 @@
 import { redirect, type RouteObject } from 'react-router'
 import { authRoutes } from './features/auth/routes.tsx'
-import { requireAccount } from './features/auth/session.ts'
-import DashboardPage from './features/dashboard/DashboardPage.tsx'
+import { appRoutes } from './features/layout/routes.tsx'
 
 function redirectToLogin() {
   return redirect('/login')
@@ -10,6 +9,6 @@ function redirectToLogin() {
 export const routes: RouteObject[] = [
   { path: '/', loader: redirectToLogin },
   ...authRoutes,
-  { path: 'dashboard', loader: requireAccount, Component: DashboardPage },
+  ...appRoutes,
   { path: '*', loader: redirectToLogin },
 ]

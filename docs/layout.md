@@ -1,0 +1,76 @@
+# Layout de la aplicación y rutas protegidas
+
+**Card:** JOS-39. **Estado:** implementado con pruebas automatizadas; revisión
+visual pendiente (VIS-02).
+
+## 1. Objetivo
+
+Todas las vistas del personal exigen sesión, y Personal y Reportes son solo para
+el admin (ADR 0006). La protección vive en un solo sitio en cada capa: un
+middleware en la API y un loader en el frontend (ADR 0007).
+
+## 2. API: middleware de sesión y rol
+
+El módulo `auth` exporta desde `auth/index.ts`:
+
+- `requiereSesion(db)`: exige una sesión vigente. Sin ella responde 401
+  `NO_AUTENTICADO`.
+- `requiereRol('admin')`: va después de `requiereSesion` y responde 403
+  `ACCESO_DENEGADO` si el rol no alcanza.
+- `cuentaActual(res)`: la cuenta de la sesión dentro de una ruta protegida.
+
+Cada módulo protege sus rutas al crearlas:
+
+```ts
+const rutas = Router()
+rutas.use(requiereSesion(db))
+rutas.post('/', requiereRol('admin'), async (req, res) => {
+  const cuenta = cuentaActual(res)
+  // …
+})
+```
+
+## 3. Frontend: ruta raíz y layout
+
+- La ruta raíz `raiz` carga la cuenta con `requireAccount` (`GET /api/auth/yo`)
+  una sola vez para todas sus vistas. Sin sesión, lleva a `/login`.
+- Las vistas leen la cuenta con `useCurrentAccount()`, que usa
+  `useRouteLoaderData('raiz')`.
+- La cabecera muestra la marca, la navegación «Principal», el nombre de la
+  cuenta y «Cerrar sesión».
+- Las secciones salen de `features/layout/sections.ts`, que alimenta los
+  enlaces y las rutas: Dashboard, Equipos, Clientes, Alquileres, Facturas,
+  Mantenimiento y, solo para el admin, Personal y Reportes.
+- `RequireAdmin` envuelve las secciones de admin: un empleado que abre su URL ve
+  «Acceso denegado» dentro del layout. La API aplica la misma regla.
+- Las secciones sin módulo muestran una página provisional que su card sustituye
+  en `features/layout/routes.tsx`.
+- Por debajo de 64rem, la navegación y la cuenta se pliegan tras el botón
+  «Menú», que se cierra al elegir una sección o con Escape.
+
+## 4. Casos de prueba
+
+Automatizados en
+[AppLayout.test.tsx](../frontend/src/features/layout/AppLayout.test.tsx) y, los
+del middleware, en
+[middleware.test.ts](../backend/src/modules/auth/middleware.test.ts).
+
+| ID     | Acción o condición                                             | Resultado observable                                                                                  |
+| ------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| APP-01 | Abrir `/dashboard` con sesión de empleado.                     | Cabecera con el nombre y «Cerrar sesión»; navegación con las seis secciones y Dashboard como actual.  |
+| APP-02 | Usar cada enlace de la navegación.                             | Se abre su sección y su enlace queda marcado con `aria-current="page"`.                               |
+| APP-03 | Navegar entre secciones.                                       | `GET /api/auth/yo` se consulta una sola vez.                                                          |
+| APP-04 | Abrir una sección sin sesión.                                  | La vista pasa a `/login`.                                                                             |
+| APP-05 | Abrir el layout con sesión de admin.                           | Aparecen además Personal y Reportes, y se pueden abrir.                                               |
+| APP-06 | Un empleado abre `/personal` o `/reportes`.                    | Aviso «Acceso denegado» sin cambiar la URL ni mostrar los enlaces de admin.                           |
+| APP-07 | Pulsar Tab al abrir una vista y activar «Saltar al contenido». | El enlace es el primer elemento enfocable y el foco pasa al contenido principal.                      |
+| APP-08 | Abrir y cerrar «Menú», elegir una sección o pulsar Escape.     | `aria-expanded` refleja el estado; elegir una sección lo cierra y Escape lo cierra y enfoca el botón. |
+
+### Revisión visual
+
+| ID     | Comprobación                                        | Resultado esperado                                                                                                                          |
+| ------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| VIS-02 | Revisar el layout en escritorio y a 320px de ancho. | Paleta y tipografía de las plantillas de login, navegación en una fila en escritorio y plegada en móvil, foco visible y sin desbordamiento. |
+
+**Estado de VIS-02:** pendiente. jsdom no aplica el CSS, así que las pruebas
+comprueban el comportamiento pero no la apariencia.
