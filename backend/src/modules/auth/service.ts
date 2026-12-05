@@ -1,8 +1,18 @@
-import type { DatosRegistro } from '@equitrak/shared'
+import { randomUUID } from 'node:crypto'
+import type { DatosLogin, DatosRegistro } from '@equitrak/shared'
 import type { Db } from '../../shared/db.ts'
 import { ErrorApp } from '../../shared/errors.ts'
-import { cifrarContrasena } from './contrasenas.ts'
-import { insertarPersonal, type CuentaPersonal } from './repository.ts'
+import { cifrarContrasena, verificarContrasena } from './contrasenas.ts'
+import {
+  borrarSesion,
+  buscarPorCorreo,
+  buscarSesion,
+  insertarPersonal,
+  insertarSesion,
+  type CuentaConCredenciales,
+  type CuentaPersonal,
+} from './repository.ts'
+import { calcularExpiracion, generarToken, hashDelToken } from './sesiones.ts'
 
 /** El correo se compara sin distinguir mayúsculas ni espacios externos. */
 function normalizarCorreo(correo: string): string {
@@ -28,4 +38,99 @@ export async function registrarCuenta(db: Db, datos: DatosRegistro): Promise<Cue
   }
 
   return cuenta
+}
+
+let hashFicticio: Promise<string> | undefined
+
+/**
+ * Si el correo no existe se verifica igualmente contra un hash de relleno, para
+ * que el tiempo de respuesta no revele qué correos están registrados.
+ */
+function hashDeRelleno(): Promise<string> {
+  hashFicticio ??= cifrarContrasena(randomUUID())
+  return hashFicticio
+}
+
+export interface SesionIniciada {
+  cuenta: CuentaPersonal
+  /** Valor de la cookie; solo se guarda su hash. */
+  token: string
+  recordarme: boolean
+}
+
+/**
+ * Solo una cuenta aprobada y activa inicia sesión (ADR 0006). Se comprueba después
+ * de la contraseña, para no revelar el estado de una cuenta a quien no la conoce.
+ */
+function comprobarQuePuedeEntrar({ activo, estadoCuenta }: CuentaConCredenciales): void {
+  if (!activo) {
+    throw new ErrorApp(
+      403,
+      'CUENTA_INACTIVA',
+      'Su cuenta está desactivada. Comuníquese con un administrador.',
+    )
+  }
+  if (estadoCuenta === 'pendiente') {
+    throw new ErrorApp(
+      403,
+      'CUENTA_PENDIENTE',
+      'Su cuenta está pendiente de aprobación. Un administrador debe aprobarla antes de que pueda iniciar sesión.',
+    )
+  }
+}
+
+/** Comprueba las credenciales y crea una sesión. El error no dice si el correo existe. */
+export async function iniciarSesion(db: Db, datos: DatosLogin): Promise<SesionIniciada> {
+  const encontrada = await buscarPorCorreo(db, normalizarCorreo(datos.email))
+  const hash = encontrada?.hashContrasena ?? (await hashDeRelleno())
+  const contrasenaValida = await verificarContrasena(datos.password, hash)
+
+  if (!encontrada || !contrasenaValida) {
+    throw new ErrorApp(
+      401,
+      'CREDENCIALES_INVALIDAS',
+      'Correo electrónico o contraseña incorrectos.',
+    )
+  }
+  comprobarQuePuedeEntrar(encontrada)
+
+  const { activo: _activo, hashContrasena: _hash, ...cuenta } = encontrada
+  const token = generarToken()
+  await insertarSesion(db, {
+    id: hashDelToken(token),
+    personalId: cuenta.id,
+    expiraEn: calcularExpiracion(datos.remember),
+    recordarme: datos.remember,
+  })
+
+  return { cuenta, token, recordarme: datos.remember }
+}
+
+/** Borra la sesión del token en el servidor. Sin token o sin sesión no hace nada. */
+export async function cerrarSesion(db: Db, token: string | undefined): Promise<void> {
+  if (token) await borrarSesion(db, hashDelToken(token))
+}
+
+/**
+ * La cuenta de la sesión del token. Sin token, con una sesión borrada o caducada
+ * responde 401; la caducada se borra al detectarla, sin una tarea aparte.
+ */
+export async function cuentaDeLaSesion(
+  db: Db,
+  token: string | undefined,
+  ahora = new Date(),
+): Promise<CuentaPersonal> {
+  const noAutenticado = new ErrorApp(401, 'NO_AUTENTICADO', 'Inicie sesión para continuar.')
+  if (!token) throw noAutenticado
+
+  const id = hashDelToken(token)
+  const sesion = await buscarSesion(db, id)
+  if (!sesion) throw noAutenticado
+
+  if (sesion.expiraEn <= ahora) {
+    await borrarSesion(db, id)
+    throw noAutenticado
+  }
+
+  return sesion.cuenta
 }

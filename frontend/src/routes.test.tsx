@@ -28,6 +28,15 @@ async function renderApp(path = '/login') {
   return { user, router }
 }
 
+/** Abre el dashboard; la prueba debe simular antes GET /api/auth/yo. */
+async function renderDashboard() {
+  const user = userEvent.setup()
+  const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
+  render(<RouterProvider router={router} />)
+  await screen.findByRole('heading', { name: 'Panel de Equitrak' })
+  return { user, router }
+}
+
 async function openRegistration() {
   const app = await renderApp()
   await app.user.click(screen.getByRole('link', { name: 'Regístrese aquí' }))
@@ -63,6 +72,50 @@ async function submitRegistration(user: TestUser) {
 /** Sustituye fetch por una respuesta JSON de POST /api/auth/registro. */
 function respondToRegistration(status: number, body: unknown) {
   return vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(body, { status }))
+}
+
+/** Respuesta simulada de la API, u «offline» si la petición no llega al servidor. */
+type MockResponse = { status: number; body?: unknown } | 'offline'
+
+/**
+ * Sustituye fetch por respuestas de la API según el método y la URL, como
+ * «POST /api/auth/login». Una petición sin respuesta definida falla la prueba.
+ */
+function mockApi(responses: Record<string, MockResponse>) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const key = `${init?.method ?? 'GET'} ${String(input)}`
+    const response = responses[key]
+    if (!response) throw new Error(`Petición sin respuesta simulada: ${key}`)
+    if (response === 'offline') throw new TypeError('Failed to fetch')
+    const { status, body } = response
+    return body === undefined ? new Response(null, { status }) : Response.json(body, { status })
+  })
+}
+
+const account = {
+  id: 1,
+  nombreCompleto: 'Ana López',
+  correo: 'ana@gmail.com',
+  telefono: '9999-0000',
+  rol: 'empleado',
+  estadoCuenta: 'aprobada',
+}
+
+async function submitLogin(user: TestUser, { remember = false } = {}) {
+  await user.type(screen.getByLabelText('Correo electrónico'), 'ana@gmail.com')
+  await user.type(screen.getByLabelText('Contraseña', { exact: true }), ' clave123 ')
+  if (remember) await user.click(screen.getByRole('checkbox', { name: 'Recordarme' }))
+  await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+}
+
+const invalidCredentials = {
+  status: 401,
+  body: {
+    error: {
+      codigo: 'CREDENCIALES_INVALIDAS',
+      mensaje: 'Correo electrónico o contraseña incorrectos.',
+    },
+  },
 }
 
 async function expectStatus(message: RegExp) {
@@ -186,6 +239,7 @@ describe('UI de autenticación', () => {
   )
 
   it('UI-05: permite recorrer y enviar login con teclado y enfoca el primer error', async () => {
+    mockApi({ 'POST /api/auth/login': invalidCredentials })
     const { user } = await renderApp()
     await user.tab()
     const email = screen.getByLabelText('Correo electrónico')
@@ -198,7 +252,7 @@ describe('UI de autenticación', () => {
     await user.tab()
     expect(screen.getByLabelText('Contraseña', { exact: true })).toHaveFocus()
     await user.keyboard('clave123{Enter}')
-    await expectStatus(/Vista previa/)
+    await expectStatus(/incorrectos/)
   })
 
   it.each([
@@ -298,17 +352,96 @@ describe('UI de autenticación', () => {
       expect(screen.getByLabelText('Teléfono de contacto')).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('UI-12: valida login localmente y mantiene la vista y la contraseña', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+  it.each([false, true])(
+    'UI-12: envía el login a la API con Recordarme=%s y navega al dashboard',
+    async (remember) => {
+      const fetchSpy = mockApi({
+        'POST /api/auth/login': { status: 200, body: account },
+        'GET /api/auth/yo': { status: 200, body: account },
+      })
+      const { user, router } = await renderApp()
+      await submitLogin(user, { remember })
+      expect(await screen.findByRole('heading', { name: 'Panel de Equitrak' })).toBeInTheDocument()
+      expect(screen.getByText(/Sesión iniciada como Ana López/)).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/dashboard')
+      const [url, init] = fetchSpy.mock.calls[0]
+      expect(url).toBe('/api/auth/login')
+      expect(JSON.parse(String(init?.body))).toEqual({
+        email: 'ana@gmail.com',
+        password: ' clave123 ',
+        remember,
+      })
+    },
+  )
+
+  it.each([
+    [
+      'credenciales incorrectas (401)',
+      invalidCredentials,
+      /Correo electrónico o contraseña incorrectos/,
+    ],
+    [
+      'una cuenta pendiente (403)',
+      {
+        status: 403,
+        body: {
+          error: {
+            codigo: 'CUENTA_PENDIENTE',
+            mensaje:
+              'Su cuenta está pendiente de aprobación. Un administrador debe aprobarla antes de que pueda iniciar sesión.',
+          },
+        },
+      },
+      /pendiente de aprobación/,
+    ],
+  ] as const)(
+    'UI-20: avisa de %s y permanece en el login con los datos',
+    async (_case, response, message) => {
+      mockApi({ 'POST /api/auth/login': response })
+      const { user, router } = await renderApp()
+      await submitLogin(user)
+      await expectStatus(message)
+      expect(router.state.location.pathname).toBe('/login')
+      expect(screen.getByLabelText('Correo electrónico')).toHaveValue('ana@gmail.com')
+      expect(screen.getByLabelText('Contraseña', { exact: true })).toHaveValue(' clave123 ')
+    },
+  )
+
+  it('UI-20: avisa si no hay conexión al iniciar sesión', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
     const { user, router } = await renderApp()
-    await user.type(screen.getByLabelText('Correo electrónico'), 'ana@gmail.com')
-    await user.type(screen.getByLabelText('Contraseña', { exact: true }), ' clave123 ')
-    await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
-    await expectStatus(/Vista previa.*inicio de sesión.*validado/)
-    expect(screen.getByRole('form', { name: 'Iniciar sesión' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Contraseña', { exact: true })).toHaveValue(' clave123 ')
+    await submitLogin(user)
+    await expectStatus(/No se pudo conectar con el servidor/)
     expect(router.state.location.pathname).toBe('/login')
-    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('UI-21: el dashboard sin sesión redirige al login', async () => {
+    mockApi({ 'GET /api/auth/yo': { status: 401, body: {} } })
+    const { router } = await renderApp('/dashboard')
+    expect(router.state.location.pathname).toBe('/login')
+  })
+
+  it('UI-22: cierra la sesión en la API y vuelve al login', async () => {
+    const fetchSpy = mockApi({
+      'GET /api/auth/yo': { status: 200, body: account },
+      'POST /api/auth/logout': { status: 204 },
+    })
+    const { user, router } = await renderDashboard()
+    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+    expect(screen.getByRole('form', { name: 'Iniciar sesión' })).toBeInTheDocument()
+    expect(fetchSpy).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' })
+  })
+
+  it('UI-22: avisa si no hay conexión al cerrar sesión y permanece en el dashboard', async () => {
+    mockApi({
+      'GET /api/auth/yo': { status: 200, body: account },
+      'POST /api/auth/logout': 'offline',
+    })
+    const { user, router } = await renderDashboard()
+    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    await expectStatus(/No se pudo cerrar la sesión/)
+    expect(router.state.location.pathname).toBe('/dashboard')
   })
 
   it('UI-13: envía el registro a la API y avisa que la cuenta queda pendiente', async () => {
@@ -414,14 +547,12 @@ describe('UI de autenticación', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 
-  it('UI-14: limpia el aviso de éxito al editar después de enviar', async () => {
+  it('UI-14: limpia el aviso de la API al editar después de enviar', async () => {
+    mockApi({ 'POST /api/auth/login': invalidCredentials })
     const { user } = await renderApp()
-    const email = screen.getByLabelText('Correo electrónico')
-    await user.type(email, 'ana@gmail.com')
-    await user.type(screen.getByLabelText('Contraseña', { exact: true }), 'clave123')
-    await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
-    await expectStatus(/validado/)
-    await user.type(email, 'x')
+    await submitLogin(user)
+    await expectStatus(/incorrectos/)
+    await user.type(screen.getByLabelText('Correo electrónico'), 'x')
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 

@@ -60,7 +60,9 @@ npm run dev:frontend
 
 Abre la dirección que indique Vite (normalmente http://localhost:5173).
 La UI de inicio de sesión está en `/login` y el registro en `/registro`; `/` redirige a `/login`.
-Ambas vistas usan las plantillas HTML de Equitrak y validan los formularios localmente.
+Ambas vistas usan las plantillas HTML de Equitrak, validan los formularios y los
+envían a la API. Para iniciar sesión, la API debe estar en marcha y la cuenta,
+aprobada.
 
 ### Base de datos
 
@@ -183,8 +185,8 @@ Para repetir automáticamente las pruebas al guardar cambios, ejecuta
 `npm run test:watch` dentro de `shared/`, `frontend/` o `backend/`.
 
 Las pruebas de React usan React Testing Library y jsdom para verificar los
-formularios, navegación, validaciones, teclado y avisos de vista previa. No es
-necesario iniciar los servidores para ejecutar las pruebas.
+formularios, navegación, validaciones, teclado, avisos y el envío a la API, con
+`fetch` simulado. No es necesario iniciar los servidores para ejecutar las pruebas.
 
 ### Pruebas del backend con PostgreSQL
 

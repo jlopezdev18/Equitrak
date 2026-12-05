@@ -37,15 +37,16 @@ campo, breakpoints adaptables y soporte para movimiento reducido.
 - Validar los campos y presentar mensajes de ayuda o error.
 - Permitir el uso de los formularios mediante teclado.
 - Reflejar el estado de «Recordarme» y de la aceptación de términos y privacidad.
-- Mostrar avisos de vista previa al validar correctamente el login o usar
-  recuperación, términos y privacidad.
+- Mostrar avisos de vista previa al usar recuperación, términos y privacidad.
 - Enviar el registro a `POST /api/auth/registro`, que crea una cuenta pendiente
   (JOS-36, ADR 0006), y mostrar los errores del servidor junto a su campo.
+- Iniciar sesión con `POST /api/auth/login` y pasar al dashboard; cerrar sesión
+  con `POST /api/auth/logout` (JOS-37, ADR 0006). La sesión se guarda en el
+  servidor y el navegador solo recibe su cookie `httpOnly`.
 - Mantener el diseño legible y utilizable en escritorio y móvil.
 
 Los formularios tendrán estados inicial, edición, validación incorrecta y
-validación local completada. El feedback de validación completada indicará
-claramente que se trata de una vista previa del formulario.
+envío a la API, con el aviso de su resultado.
 
 ## 3. Campos y validación local
 
@@ -58,13 +59,13 @@ Validan sin transformar los valores: se envían tal como se escribieron.
 
 ### Inicio de sesión
 
-| Campo o control              | Comportamiento esperado                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------ |
-| Correo electrónico           | Obligatorio y con formato de correo válido; se ignoran espacios externos al validar. |
-| Contraseña                   | Obligatoria; inicialmente oculta. Se conserva exactamente lo escrito.                |
-| Mostrar u ocultar contraseña | Alterna la visibilidad y actualiza el nombre accesible y `aria-pressed`.             |
-| Recordarme                   | Inicialmente desmarcado; permite cambiar su estado durante la interacción.           |
-| ¿Olvidó su contraseña?       | Muestra un aviso de vista previa.                                                    |
+| Campo o control              | Comportamiento esperado                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
+| Correo electrónico           | Obligatorio y con formato de correo válido; se ignoran espacios externos al validar.        |
+| Contraseña                   | Obligatoria; inicialmente oculta. Se conserva exactamente lo escrito.                       |
+| Mostrar u ocultar contraseña | Alterna la visibilidad y actualiza el nombre accesible y `aria-pressed`.                    |
+| Recordarme                   | Inicialmente desmarcado. Marcado, la sesión dura 30 días; si no, hasta cerrar el navegador. |
+| ¿Olvidó su contraseña?       | Muestra un aviso de vista previa.                                                           |
 
 El login exige una contraseña no vacía. La longitud mínima del registro no se
 aplica a este formulario.
@@ -96,8 +97,13 @@ completo. La navegación entre vistas se realiza con los enlaces inferiores.
 - Al editar los datos se limpia el feedback anterior para permitir la corrección.
 - Al cambiar entre formularios se limpian los errores y el foco pasa al primer
   campo de la vista seleccionada.
-- Un login válido muestra un aviso de validación local en modo vista previa y
-  permanece en su vista, sin recargar la página.
+- Un login válido se envía a la API. Si las credenciales son correctas, la vista
+  pasa a `/dashboard`. Si no, o si la cuenta está pendiente o desactivada, el
+  mensaje del servidor aparece en la región de estado y el formulario conserva
+  los datos escritos. El mensaje de credenciales incorrectas no revela si el
+  correo está registrado.
+- `/dashboard` es provisional hasta JOS-39 y JOS-59: muestra la cuenta de
+  `GET /api/auth/yo` y el botón «Cerrar sesión». Sin sesión, lleva al login.
 - Un registro válido se envía a la API. Si la cuenta se crea, se avisa que quedó
   pendiente de aprobación; si la API rechaza un campo, como un correo ya
   registrado, el error aparece junto a ese campo. En ambos casos el formulario
@@ -106,10 +112,11 @@ completo. La navegación entre vistas se realiza con los enlaces inferiores.
 
 ## 4. Casos de prueba a implementar
 
-Los casos UI-01 a UI-19 están automatizados en
+Los casos UI-01 a UI-22 están automatizados en
 [routes.test.tsx](../frontend/src/routes.test.tsx) con Vitest, React Testing
-Library, user-event y jsdom. Las pruebas del registro sustituyen `fetch` por
-respuestas simuladas de la API. Cada ID aparece en el nombre de su prueba, y varios
+Library, user-event y jsdom. Las pruebas que llegan a la API sustituyen `fetch`
+por respuestas simuladas. Los endpoints tienen pruebas de integración contra
+PostgreSQL en [routes.test.ts](../backend/src/modules/auth/routes.test.ts). Cada ID aparece en el nombre de su prueba, y varios
 casos están parametrizados. Las reglas de cada campo también tienen pruebas
 unitarias en [autenticacion.test.ts](../shared/src/autenticacion.test.ts).
 
@@ -126,7 +133,7 @@ unitarias en [autenticacion.test.ts](../shared/src/autenticacion.test.ts).
 | UI-09 | Enviar contraseñas distintas o términos sin aceptar.                                                      | Mensaje específico para cada condición; no aparece feedback de validación completada.                                                                         |
 | UI-10 | Enviar login sin correo o sin contraseña.                                                                 | Mensaje del campo correspondiente; probar cada ausencia por separado.                                                                                         |
 | UI-11 | Introducir un teléfono vacío, de 6 caracteres y de 7 caracteres después de quitar espacios externos.      | Se rechazan los dos primeros y el último supera la regla de longitud de la plantilla.                                                                         |
-| UI-12 | Enviar login con datos válidos para la validación local.                                                  | Aviso de vista previa, sin recargar la página ni abandonar la vista de login.                                                                                 |
+| UI-12 | Enviar login con datos válidos, con «Recordarme» marcado y desmarcado.                                    | Se envía `POST /api/auth/login` con los datos y la vista pasa a `/dashboard`, que muestra la cuenta de la sesión.                                             |
 | UI-13 | Enviar registro con todos los campos válidos, contraseñas coincidentes y términos aceptados.              | Se envía `POST /api/auth/registro` con los datos y se avisa que la cuenta quedó pendiente de aprobación, sin abandonar la vista de registro.                  |
 | UI-14 | Editar los datos después de un error o aviso.                                                             | Se limpia el feedback anterior y el formulario permite una nueva validación. Probar ambas vistas.                                                             |
 | UI-15 | Marcar y desmarcar «Recordarme».                                                                          | El control refleja el estado elegido y no altera los valores de los campos.                                                                                   |
@@ -134,6 +141,9 @@ unitarias en [autenticacion.test.ts](../shared/src/autenticacion.test.ts).
 | UI-17 | Enviar registro con un correo que la API responde como ya registrado (409).                               | El correo se marca con `aria-invalid` y el mensaje del servidor aparece junto a él; no se avisa de una cuenta creada.                                         |
 | UI-18 | Enviar registro y que la API rechace varios campos (400).                                                 | Cada mensaje del servidor aparece junto a su campo, y solo esos campos se marcan como inválidos.                                                              |
 | UI-19 | Enviar registro cuando la API responde 500 o no hay conexión.                                             | Aviso del error en la región de estado; el formulario permanece visible y conserva los datos escritos.                                                        |
+| UI-20 | Enviar login con credenciales incorrectas (401), una cuenta pendiente (403) o sin conexión.               | Aviso del servidor o de conexión en la región de estado; se permanece en `/login` y se conservan los datos escritos.                                          |
+| UI-21 | Abrir `/dashboard` sin una sesión válida.                                                                 | `GET /api/auth/yo` responde 401 y la vista pasa a `/login`.                                                                                                   |
+| UI-22 | Pulsar «Cerrar sesión» en el dashboard, con y sin conexión.                                               | Se envía `POST /api/auth/logout` y la vista vuelve a `/login`; sin conexión, se avisa y se permanece en el dashboard.                                         |
 
 Las pruebas usarán consultas por etiquetas, roles y nombres accesibles y
 comprobarán resultados visibles. Se evitarán aserciones sobre clases CSS o
@@ -182,6 +192,6 @@ npm run build
 
 El modo `test:watch` se usa durante el desarrollo y se detiene al terminar.
 
-La etapa estará terminada cuando UI-01 a UI-19 estén implementados y pasen,
+La etapa estará terminada cuando UI-01 a UI-22 estén implementados y pasen,
 la comprobación de tipos, el lint y la compilación finalicen correctamente y
 se complete VIS-01 contra ambas plantillas. VIS-01 sigue pendiente.

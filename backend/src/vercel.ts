@@ -5,10 +5,10 @@ import { crearApp } from './app.ts'
 import { cargarConfig } from './shared/config.ts'
 import { crearDb } from './shared/db.ts'
 
-const { DATABASE_URL } = cargarConfig()
+const { DATABASE_URL, NODE_ENV } = cargarConfig()
 const db = crearDb(DATABASE_URL)
 
 // Libera las conexiones inactivas antes de que Vercel suspenda la función.
 attachDatabasePool(db.$client)
 
-export default crearApp({ db })
+export default crearApp({ db, cookieSegura: NODE_ENV === 'production' })
