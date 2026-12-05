@@ -27,6 +27,15 @@ export function hashDelToken(token: string): Buffer {
   return createHash('sha256').update(token).digest()
 }
 
+/** Token de la cookie de sesión en la cabecera Cookie, o undefined si no viene. */
+export function leerToken(cabeceraCookie: string | undefined): string | undefined {
+  for (const cookie of cabeceraCookie?.split(';') ?? []) {
+    const [nombre, valor] = cookie.trim().split('=', 2)
+    if (nombre === NOMBRE_COOKIE && valor) return valor
+  }
+  return undefined
+}
+
 export function calcularExpiracion(recordarme: boolean, ahora = new Date()): Date {
   const duracion = recordarme ? duracionRecordada : duracionSinRecordar
   return new Date(ahora.getTime() + duracion)

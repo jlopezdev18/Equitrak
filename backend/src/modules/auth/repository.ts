@@ -60,3 +60,20 @@ export async function buscarPorCorreo(
 export async function insertarSesion(db: Db, sesion: NuevaSesion): Promise<void> {
   await db.insert(sesiones).values(sesion)
 }
+
+/** La sesión con su cuenta, o null si no existe. No comprueba si caducó. */
+export async function buscarSesion(
+  db: Db,
+  id: Buffer,
+): Promise<{ expiraEn: Date; cuenta: CuentaPersonal } | null> {
+  const [fila] = await db
+    .select({ expiraEn: sesiones.expiraEn, cuenta: columnasCuenta })
+    .from(sesiones)
+    .innerJoin(personal, eq(sesiones.personalId, personal.id))
+    .where(eq(sesiones.id, id))
+  return fila ?? null
+}
+
+export async function borrarSesion(db: Db, id: Buffer): Promise<void> {
+  await db.delete(sesiones).where(eq(sesiones.id, id))
+}

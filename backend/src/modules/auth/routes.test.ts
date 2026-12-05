@@ -39,6 +39,20 @@ function hashDe(token: string): Buffer {
   return createHash('sha256').update(token).digest()
 }
 
+/** Inicia sesión con la cuenta de crearCuentaAprobada y devuelve el token de la cookie. */
+async function tokenDeSesion(): Promise<string> {
+  return tokenDe(cookieDeSesion(await iniciarSesion()))
+}
+
+function consultarYo(token?: string) {
+  const peticion = request(crearAppDePrueba()).get('/api/auth/yo')
+  return token === undefined ? peticion : peticion.set('Cookie', `equitrak_sesion=${token}`)
+}
+
+const noAutenticado = {
+  error: { codigo: 'NO_AUTENTICADO', mensaje: 'Inicie sesión para continuar.' },
+}
+
 function datosRegistro(datos: Partial<DatosRegistro> = {}): DatosRegistro {
   return {
     name: 'Ana López',
@@ -274,5 +288,74 @@ describe('POST /api/auth/login', () => {
       password: 'Por favor, ingrese su contraseña.',
     })
     expect(cookieDeSesion(respuesta)).toBeUndefined()
+  })
+})
+
+describe('GET /api/auth/yo', () => {
+  it('responde 200 con la cuenta de la sesión actual', async () => {
+    const { id } = await crearCuentaAprobada()
+    const token = await tokenDeSesion()
+
+    const respuesta = await consultarYo(token)
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body).toEqual({
+      id,
+      nombreCompleto: 'Ana López',
+      correo: 'ana@gmail.com',
+      telefono: '9999-0000',
+      rol: 'empleado',
+      estadoCuenta: 'aprobada',
+    })
+  })
+
+  it('encuentra la cookie de sesión entre otras cookies', async () => {
+    await crearCuentaAprobada()
+    const token = await tokenDeSesion()
+
+    const respuesta = await request(crearAppDePrueba())
+      .get('/api/auth/yo')
+      .set('Cookie', `tema=oscuro; equitrak_sesion=${token}; idioma=es`)
+
+    expect(respuesta.status).toBe(200)
+  })
+
+  it('responde 401 sin cookie de sesión', async () => {
+    const respuesta = await consultarYo()
+
+    expect(respuesta.status).toBe(401)
+    expect(respuesta.body).toEqual(noAutenticado)
+  })
+
+  it('responde 401 si el token no corresponde a ninguna sesión', async () => {
+    const respuesta = await consultarYo('a'.repeat(43))
+
+    expect(respuesta.status).toBe(401)
+    expect(respuesta.body).toEqual(noAutenticado)
+  })
+
+  it('responde 401 si la sesión se borró en el servidor', async () => {
+    await crearCuentaAprobada()
+    const token = await tokenDeSesion()
+    await baseDePruebas().delete(sesiones)
+
+    const respuesta = await consultarYo(token)
+
+    expect(respuesta.status).toBe(401)
+    expect(respuesta.body).toEqual(noAutenticado)
+  })
+
+  it('responde 401 y borra la sesión si ya caducó', async () => {
+    await crearCuentaAprobada()
+    const token = await tokenDeSesion()
+    await baseDePruebas()
+      .update(sesiones)
+      .set({ expiraEn: new Date(Date.now() - 1000) })
+
+    const respuesta = await consultarYo(token)
+
+    expect(respuesta.status).toBe(401)
+    expect(respuesta.body).toEqual(noAutenticado)
+    expect(await baseDePruebas().select().from(sesiones)).toEqual([])
   })
 })

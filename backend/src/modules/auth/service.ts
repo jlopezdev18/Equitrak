@@ -4,7 +4,9 @@ import type { Db } from '../../shared/db.ts'
 import { ErrorApp } from '../../shared/errors.ts'
 import { cifrarContrasena, verificarContrasena } from './contrasenas.ts'
 import {
+  borrarSesion,
   buscarPorCorreo,
+  buscarSesion,
   insertarPersonal,
   insertarSesion,
   type CuentaConCredenciales,
@@ -102,4 +104,28 @@ export async function iniciarSesion(db: Db, datos: DatosLogin): Promise<SesionIn
   })
 
   return { cuenta, token, recordarme: datos.remember }
+}
+
+/**
+ * La cuenta de la sesión del token. Sin token, con una sesión borrada o caducada
+ * responde 401; la caducada se borra al detectarla, sin una tarea aparte.
+ */
+export async function cuentaDeLaSesion(
+  db: Db,
+  token: string | undefined,
+  ahora = new Date(),
+): Promise<CuentaPersonal> {
+  const noAutenticado = new ErrorApp(401, 'NO_AUTENTICADO', 'Inicie sesión para continuar.')
+  if (!token) throw noAutenticado
+
+  const id = hashDelToken(token)
+  const sesion = await buscarSesion(db, id)
+  if (!sesion) throw noAutenticado
+
+  if (sesion.expiraEn <= ahora) {
+    await borrarSesion(db, id)
+    throw noAutenticado
+  }
+
+  return sesion.cuenta
 }
