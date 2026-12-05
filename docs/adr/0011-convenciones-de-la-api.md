@@ -25,7 +25,10 @@ mismo formato:
 }
 ```
 
-- `campos` solo aparece en errores de validación de Zod.
+- `campos` aparece en los errores que se deben a un campo concreto: los de
+  validación de Zod y los que detecta el servidor, como un correo ya registrado
+  (409 `CORREO_REGISTRADO`). Las claves son los nombres de los campos del
+  formulario.
 - Las listas se paginan con `?pagina=&limite=`.
 - Los importes se expresan en lempiras (HNL) con 2 decimales.
 - Las fechas de alquiler son días completos en la zona horaria
