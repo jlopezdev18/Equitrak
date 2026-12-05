@@ -87,4 +87,46 @@ describe('Layout de la aplicación', () => {
       expect(router.state.location.pathname).toBe(path)
     },
   )
+
+  it('APP-07: «Saltar al contenido» es el primer elemento enfocable y lleva al contenido', async () => {
+    const { user } = await renderWithSession()
+    await user.tab()
+    const skipLink = screen.getByRole('link', { name: 'Saltar al contenido' })
+    expect(skipLink).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('main')).toHaveFocus()
+  })
+
+  it('APP-08: el botón «Menú» muestra y oculta la navegación', async () => {
+    const { user } = await renderWithSession()
+    const menu = screen.getByRole('button', { name: 'Menú' })
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+    const panel = document.getElementById(menu.getAttribute('aria-controls') ?? '')
+    expect(panel).toContainElement(nav)
+    await user.click(menu)
+    expect(menu).toHaveAttribute('aria-expanded', 'true')
+    await user.click(menu)
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('APP-08: elegir una sección cierra el menú', async () => {
+    const { user } = await renderWithSession()
+    const menu = screen.getByRole('button', { name: 'Menú' })
+    await user.click(menu)
+    await user.click(screen.getByRole('link', { name: 'Clientes' }))
+    await screen.findByRole('heading', { level: 1, name: 'Clientes' })
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('APP-08: Escape cierra el menú y devuelve el foco al botón', async () => {
+    const { user } = await renderWithSession()
+    const menu = screen.getByRole('button', { name: 'Menú' })
+    await user.click(menu)
+    await user.tab()
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+    expect(menu).toHaveFocus()
+  })
 })
