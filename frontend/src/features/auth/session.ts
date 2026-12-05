@@ -1,4 +1,4 @@
-import { redirect } from 'react-router'
+import { redirect, useRouteLoaderData } from 'react-router'
 
 /** Cuenta del personal con la sesión iniciada, como la devuelve GET /api/auth/yo. */
 export interface CurrentAccount {
@@ -12,7 +12,7 @@ export interface CurrentAccount {
 
 /**
  * Loader de las vistas que necesitan sesión: devuelve la cuenta actual o lleva
- * al login si la API responde 401. JOS-39 lo extiende con los roles.
+ * al login si la API responde 401. Es el loader de la ruta raíz del personal.
  */
 export async function requireAccount(): Promise<CurrentAccount> {
   const response = await fetch('/api/auth/yo')
@@ -20,4 +20,14 @@ export async function requireAccount(): Promise<CurrentAccount> {
   if (!response.ok) throw response
 
   return (await response.json()) as CurrentAccount
+}
+
+/** Id de la ruta raíz del personal, cuyo loader es requireAccount. */
+export const ROOT_ROUTE_ID = 'raiz'
+
+/** Cuenta de la sesión que cargó la ruta raíz. Solo vale dentro de esa ruta. */
+export function useCurrentAccount(): CurrentAccount {
+  const account = useRouteLoaderData<typeof requireAccount>(ROOT_ROUTE_ID)
+  if (!account) throw new Error('useCurrentAccount debe usarse dentro de la ruta raíz.')
+  return account
 }

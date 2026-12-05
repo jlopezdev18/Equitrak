@@ -34,7 +34,7 @@ async function renderDashboard() {
   const user = userEvent.setup()
   const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
   render(<RouterProvider router={router} />)
-  await screen.findByRole('heading', { name: 'Panel de Equitrak' })
+  await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
   return { user, router }
 }
 
@@ -335,7 +335,9 @@ describe('UI de autenticación', () => {
       })
       const { user, router } = await renderApp()
       await submitLogin(user, { remember })
-      expect(await screen.findByRole('heading', { name: 'Panel de Equitrak' })).toBeInTheDocument()
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Dashboard' }),
+      ).toBeInTheDocument()
       expect(screen.getByText(/Sesión iniciada como Ana López/)).toBeInTheDocument()
       expect(router.state.location.pathname).toBe('/dashboard')
       const [url, init] = fetchSpy.mock.calls[0]
