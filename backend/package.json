@@ -10,6 +10,7 @@
     "db:migrate": "node --env-file-if-exists=.env src/scripts/migrar.ts",
     "db:exportar": "node --env-file-if-exists=.env src/scripts/exportar-esquema.ts",
     "seed:demo": "node --env-file-if-exists=.env src/scripts/sembrar-demo.ts",
+    "seed:admin": "node --env-file-if-exists=.env src/scripts/sembrar-admin.ts",
     "build:vercel": "node src/scripts/construir-vercel.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
