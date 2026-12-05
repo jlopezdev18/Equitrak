@@ -3,7 +3,14 @@ import { requireAccount, ROOT_ROUTE_ID } from '../auth/session.ts'
 import DashboardPage from '../dashboard/DashboardPage.tsx'
 import AppLayout from './AppLayout.tsx'
 import PendingSection from './PendingSection.tsx'
-import { sections } from './sections.ts'
+import RequireAdmin from './RequireAdmin.tsx'
+import { sections, type Section } from './sections.ts'
+
+function pendingRoute({ path, label }: Section): RouteObject {
+  return { path, element: <PendingSection title={label} /> }
+}
+
+const pendingSections = sections.filter(({ path }) => path !== 'dashboard')
 
 /**
  * Ruta raíz del personal (ADR 0007): su loader exige sesión una sola vez para
@@ -16,9 +23,11 @@ export const appRoutes: RouteObject[] = [
     Component: AppLayout,
     children: [
       { path: 'dashboard', Component: DashboardPage },
-      ...sections
-        .filter(({ path }) => path !== 'dashboard')
-        .map(({ path, label }) => ({ path, element: <PendingSection title={label} /> })),
+      ...pendingSections.filter(({ adminOnly }) => !adminOnly).map(pendingRoute),
+      {
+        Component: RequireAdmin,
+        children: pendingSections.filter(({ adminOnly }) => adminOnly).map(pendingRoute),
+      },
     ],
   },
 ]

@@ -5,7 +5,8 @@ import { sections } from './sections.ts'
 
 /** Estructura de las vistas del personal: cabecera, navegación y contenido. */
 export default function AppLayout() {
-  const { nombreCompleto } = useCurrentAccount()
+  const { nombreCompleto, rol } = useCurrentAccount()
+  const visibleSections = sections.filter(({ adminOnly }) => !adminOnly || rol === 'admin')
 
   return (
     <div className="app-layout">
@@ -13,7 +14,7 @@ export default function AppLayout() {
         <span className="app-brand">Equitrak</span>
         <nav className="app-nav" aria-label="Principal">
           <ul>
-            {sections.map(({ path, label }) => (
+            {visibleSections.map(({ path, label }) => (
               <li key={path}>
                 <NavLink to={`/${path}`}>{label}</NavLink>
               </li>

@@ -12,9 +12,11 @@ afterEach(() => {
 
 const sections = ['Dashboard', 'Equipos', 'Clientes', 'Alquileres', 'Facturas', 'Mantenimiento']
 
-/** Abre una ruta del personal con la sesión de `account`. */
-async function renderWithSession(path = '/dashboard') {
-  const fetchSpy = mockApi({ 'GET /api/auth/yo': { status: 200, body: account } })
+const admin = { ...account, rol: 'admin' }
+
+/** Abre una ruta del personal con la sesión de la cuenta dada, un empleado por defecto. */
+async function renderWithSession(path = '/dashboard', sessionAccount: object = account) {
+  const fetchSpy = mockApi({ 'GET /api/auth/yo': { status: 200, body: sessionAccount } })
   const user = userEvent.setup()
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   render(<RouterProvider router={router} />)
@@ -62,6 +64,27 @@ describe('Layout de la aplicación', () => {
       render(<RouterProvider router={router} />)
       await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
       expect(await screen.findByRole('form', { name: 'Iniciar sesión' })).toBeInTheDocument()
+    },
+  )
+
+  it('APP-05: un admin ve además Personal y Reportes, y puede abrirlos', async () => {
+    const { user } = await renderWithSession('/dashboard', admin)
+    const links = within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual([...sections, 'Personal', 'Reportes'])
+    await user.click(screen.getByRole('link', { name: 'Personal' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Personal' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Reportes' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Reportes' })).toBeInTheDocument()
+  })
+
+  it.each(['/personal', '/reportes'])(
+    'APP-06: un empleado que abre %s ve un aviso de acceso denegado',
+    async (path) => {
+      const { router } = await renderWithSession(path)
+      expect(screen.getByRole('heading', { level: 1, name: 'Acceso denegado' })).toBeInTheDocument()
+      expect(screen.getByText('Esta sección es solo para administradores.')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Personal' })).not.toBeInTheDocument()
+      expect(router.state.location.pathname).toBe(path)
     },
   )
 })
