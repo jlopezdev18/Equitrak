@@ -1,0 +1,970 @@
+{
+  "generado_at": "2026-12-05T03:38:12.875Z",
+  "motor": "postgres",
+  "tablas": [
+    {
+      "nombre": "alquileres",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "cliente_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "obra",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "registrado_por",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "cancelado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "cancelado_por",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "alquileres_cliente_id_idx",
+        "alquileres_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "cancelado_por",
+          "referencia": "personal.id"
+        },
+        {
+          "columna": "cliente_id",
+          "referencia": "clientes.id"
+        },
+        {
+          "columna": "registrado_por",
+          "referencia": "personal.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "categorias",
+      "filas": 5,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "nombre",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "categorias_nombre_unico",
+        "categorias_pkey"
+      ],
+      "relaciones": [],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "clientes",
+      "filas": 10,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "nombre",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "tipo",
+          "tipo": "tipo_cliente",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "documento",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "telefono",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "direccion",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "activo",
+          "tipo": "boolean",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "clientes_documento_unique",
+        "clientes_pkey"
+      ],
+      "relaciones": [],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "equipos",
+      "filas": 20,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "categoria_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "codigo_interno",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "numero_serie",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "nombre",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "tarifa_diaria",
+          "tipo": "numeric(12,2)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "equipos_categoria_id_idx",
+        "equipos_codigo_interno_unique",
+        "equipos_numero_serie_unique",
+        "equipos_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "categoria_id",
+          "referencia": "categorias.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "estados_equipo",
+      "filas": 20,
+      "columnas": [
+        {
+          "nombre": "equipo_id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "estado_fisico",
+          "tipo": "estado_fisico",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "ubicacion_declarada",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "estados_equipo_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "equipo_id",
+          "referencia": "equipos.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "facturas",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "numero",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "alquiler_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "cliente_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "fecha_emision",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "subtotal",
+          "tipo": "numeric(12,2)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "tasa_isv",
+          "tipo": "numeric(5,4)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "isv",
+          "tipo": "numeric(12,2)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "total",
+          "tipo": "numeric(12,2)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "emitida_por",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "anulada_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "anulada_por",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "motivo_anulacion",
+          "tipo": "text",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "facturas_alquiler_id_unique",
+        "facturas_cliente_id_idx",
+        "facturas_numero_unique",
+        "facturas_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "alquiler_id",
+          "referencia": "alquileres.id"
+        },
+        {
+          "columna": "anulada_por",
+          "referencia": "personal.id"
+        },
+        {
+          "columna": "cliente_id",
+          "referencia": "clientes.id"
+        },
+        {
+          "columna": "emitida_por",
+          "referencia": "personal.id"
+        }
+      ],
+      "politicas_rls": [
+        "facturas_insert",
+        "facturas_select",
+        "facturas_update"
+      ]
+    },
+    {
+      "nombre": "historial_estado",
+      "filas": 22,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "equipo_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "estado_anterior",
+          "tipo": "estado_fisico",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "estado_nuevo",
+          "tipo": "estado_fisico",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "ubicacion",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "nota",
+          "tipo": "text",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "personal_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "historial_estado_equipo_fecha_idx",
+        "historial_estado_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "equipo_id",
+          "referencia": "equipos.id"
+        },
+        {
+          "columna": "personal_id",
+          "referencia": "personal.id"
+        }
+      ],
+      "politicas_rls": [
+        "historial_estado_insert",
+        "historial_estado_select"
+      ]
+    },
+    {
+      "nombre": "lineas_alquiler",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "alquiler_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "equipo_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "fecha_inicio",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "fecha_fin",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "tarifa_diaria",
+          "tipo": "numeric(12,2)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "estado",
+          "tipo": "estado_linea",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "fecha_entrega",
+          "tipo": "date",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "fecha_devolucion",
+          "tipo": "date",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "cargo_por_retraso",
+          "tipo": "numeric(12,2)",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "devuelta_con_danos",
+          "tipo": "boolean",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "lineas_alquiler_alquiler_id_idx",
+        "lineas_alquiler_estado_fecha_fin_idx",
+        "lineas_alquiler_pkey",
+        "lineas_alquiler_sin_solapes"
+      ],
+      "relaciones": [
+        {
+          "columna": "alquiler_id",
+          "referencia": "alquileres.id"
+        },
+        {
+          "columna": "equipo_id",
+          "referencia": "equipos.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "lineas_factura",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "factura_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "linea_alquiler_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "descripcion",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "dias",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "tarifa_diaria",
+          "tipo": "numeric(12,2)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "cargo_por_retraso",
+          "tipo": "numeric(12,2)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "importe",
+          "tipo": "numeric(12,2)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "lineas_factura_factura_id_idx",
+        "lineas_factura_linea_alquiler_id_unique",
+        "lineas_factura_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "factura_id",
+          "referencia": "facturas.id"
+        },
+        {
+          "columna": "linea_alquiler_id",
+          "referencia": "lineas_alquiler.id"
+        }
+      ],
+      "politicas_rls": [
+        "lineas_factura_insert",
+        "lineas_factura_select"
+      ]
+    },
+    {
+      "nombre": "notificaciones_enviadas",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "linea_alquiler_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "tipo",
+          "tipo": "tipo_notificacion",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "notificaciones_enviadas_linea_tipo_unique",
+        "notificaciones_enviadas_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "linea_alquiler_id",
+          "referencia": "lineas_alquiler.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "numeracion_facturas",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "smallint",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "ultimo_numero",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "numeracion_facturas_pkey"
+      ],
+      "relaciones": [],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "ordenes_mantenimiento",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "equipo_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "tipo",
+          "tipo": "tipo_mantenimiento",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "descripcion",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "costo",
+          "tipo": "numeric(12,2)",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "fecha_apertura",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "fecha_cierre",
+          "tipo": "date",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "abierta_por",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "cerrada_por",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": true
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "ordenes_equipo_id_idx",
+        "ordenes_mantenimiento_pkey",
+        "ordenes_una_abierta_por_equipo"
+      ],
+      "relaciones": [
+        {
+          "columna": "abierta_por",
+          "referencia": "personal.id"
+        },
+        {
+          "columna": "cerrada_por",
+          "referencia": "personal.id"
+        },
+        {
+          "columna": "equipo_id",
+          "referencia": "equipos.id"
+        }
+      ],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "pagos",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "factura_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "fecha",
+          "tipo": "date",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "monto",
+          "tipo": "numeric(12,2)",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "metodo",
+          "tipo": "metodo_pago",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "registrado_por",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "pagos_factura_id_idx",
+        "pagos_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "factura_id",
+          "referencia": "facturas.id"
+        },
+        {
+          "columna": "registrado_por",
+          "referencia": "personal.id"
+        }
+      ],
+      "politicas_rls": [
+        "pagos_insert",
+        "pagos_select"
+      ]
+    },
+    {
+      "nombre": "personal",
+      "filas": 1,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "integer",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "nombre_completo",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "correo",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "telefono",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "rol",
+          "tipo": "rol",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "estado_cuenta",
+          "tipo": "estado_cuenta",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "activo",
+          "tipo": "boolean",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "hash_contrasena",
+          "tipo": "text",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "debe_cambiar_contrasena",
+          "tipo": "boolean",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "personal_correo_unique",
+        "personal_pkey"
+      ],
+      "relaciones": [],
+      "politicas_rls": []
+    },
+    {
+      "nombre": "sesiones",
+      "filas": 0,
+      "columnas": [
+        {
+          "nombre": "id",
+          "tipo": "bytea",
+          "pk": true,
+          "nulo": false
+        },
+        {
+          "nombre": "personal_id",
+          "tipo": "integer",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "expira_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "recordarme",
+          "tipo": "boolean",
+          "pk": false,
+          "nulo": false
+        },
+        {
+          "nombre": "creado_en",
+          "tipo": "timestamp with time zone",
+          "pk": false,
+          "nulo": false
+        }
+      ],
+      "indices": [
+        "sesiones_personal_id_idx",
+        "sesiones_pkey"
+      ],
+      "relaciones": [
+        {
+          "columna": "personal_id",
+          "referencia": "personal.id"
+        }
+      ],
+      "politicas_rls": []
+    }
+  ]
+}
