@@ -4,7 +4,7 @@ import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { routes } from './routes.tsx'
-import { account, mockApi } from './test/api.ts'
+import { account, mockApi, noSession, requestsTo } from './test/api.ts'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -72,7 +72,7 @@ async function submitRegistration(user: TestUser) {
 
 /** Sustituye fetch por una respuesta JSON de POST /api/auth/registro. */
 function respondToRegistration(status: number, body: unknown) {
-  return vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(body, { status }))
+  return mockApi({ 'POST /api/auth/registro': { status, body } })
 }
 
 async function submitLogin(user: TestUser, { remember = false } = {}) {
@@ -331,7 +331,8 @@ describe('UI de autenticación', () => {
     async (remember) => {
       const fetchSpy = mockApi({
         'POST /api/auth/login': { status: 200, body: account },
-        'GET /api/auth/yo': { status: 200, body: account },
+        // Sin sesión al abrir el login; con sesión al cargar el dashboard.
+        'GET /api/auth/yo': [noSession, { status: 200, body: account }],
       })
       const { user, router } = await renderApp()
       await submitLogin(user, { remember })
@@ -340,8 +341,7 @@ describe('UI de autenticación', () => {
       ).toBeInTheDocument()
       expect(screen.getByText(/Sesión iniciada como Ana López/)).toBeInTheDocument()
       expect(router.state.location.pathname).toBe('/dashboard')
-      const [url, init] = fetchSpy.mock.calls[0]
-      expect(url).toBe('/api/auth/login')
+      const [init] = requestsTo(fetchSpy, '/api/auth/login')
       expect(JSON.parse(String(init?.body))).toEqual({
         email: 'ana@gmail.com',
         password: ' clave123 ',
@@ -391,6 +391,20 @@ describe('UI de autenticación', () => {
     expect(router.state.location.pathname).toBe('/login')
   })
 
+  it.each(['/login', '/registro'])('UI-23: con sesión, %s redirige al dashboard', async (path) => {
+    mockApi({ 'GET /api/auth/yo': { status: 200, body: account } })
+    const router = createMemoryRouter(routes, { initialEntries: [path] })
+    render(<RouterProvider router={router} />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/dashboard')
+  })
+
+  it('UI-23: sin conexión, /login se muestra igualmente', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
+    const { router } = await renderApp('/login')
+    expect(router.state.location.pathname).toBe('/login')
+  })
+
   it('UI-21: el dashboard sin sesión redirige al login', async () => {
     mockApi({ 'GET /api/auth/yo': { status: 401, body: {} } })
     const { router } = await renderApp('/dashboard')
@@ -399,7 +413,8 @@ describe('UI de autenticación', () => {
 
   it('UI-22: cierra la sesión en la API y vuelve al login', async () => {
     const fetchSpy = mockApi({
-      'GET /api/auth/yo': { status: 200, body: account },
+      // Con sesión en el dashboard; sin ella al volver al login.
+      'GET /api/auth/yo': [{ status: 200, body: account }, noSession],
       'POST /api/auth/logout': { status: 204 },
     })
     const { user, router } = await renderDashboard()
@@ -426,9 +441,9 @@ describe('UI de autenticación', () => {
     await fillRegistration(user)
     await submitRegistration(user)
     await expectStatus(/cuenta quedó pendiente de aprobación/)
-    expect(fetchSpy).toHaveBeenCalledOnce()
-    const [url, init] = fetchSpy.mock.calls[0]
-    expect(url).toBe('/api/auth/registro')
+    const requests = requestsTo(fetchSpy, '/api/auth/registro')
+    expect(requests).toHaveLength(1)
+    const [init] = requests
     expect(init?.method).toBe('POST')
     expect(JSON.parse(String(init?.body))).toEqual({
       name: 'Ana López',

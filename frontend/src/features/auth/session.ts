@@ -31,3 +31,13 @@ export function useCurrentAccount(): CurrentAccount {
   if (!account) throw new Error('useCurrentAccount debe usarse dentro de la ruta raíz.')
   return account
 }
+
+/**
+ * Loader del login y el registro: con una sesión vigente lleva al dashboard. Si
+ * no hay sesión o la API no responde, muestra el formulario.
+ */
+export async function redirectIfSignedIn(): Promise<null> {
+  const response = await fetch('/api/auth/yo').catch(() => null)
+  if (response?.ok) throw redirect('/dashboard')
+  return null
+}
