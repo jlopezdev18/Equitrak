@@ -7,6 +7,7 @@ import {
   buscarPorCorreo,
   insertarPersonal,
   insertarSesion,
+  type CuentaConCredenciales,
   type CuentaPersonal,
 } from './repository.ts'
 import { calcularExpiracion, generarToken, hashDelToken } from './sesiones.ts'
@@ -55,6 +56,27 @@ export interface SesionIniciada {
   recordarme: boolean
 }
 
+/**
+ * Solo una cuenta aprobada y activa inicia sesión (ADR 0006). Se comprueba después
+ * de la contraseña, para no revelar el estado de una cuenta a quien no la conoce.
+ */
+function comprobarQuePuedeEntrar({ activo, estadoCuenta }: CuentaConCredenciales): void {
+  if (!activo) {
+    throw new ErrorApp(
+      403,
+      'CUENTA_INACTIVA',
+      'Su cuenta está desactivada. Comuníquese con un administrador.',
+    )
+  }
+  if (estadoCuenta === 'pendiente') {
+    throw new ErrorApp(
+      403,
+      'CUENTA_PENDIENTE',
+      'Su cuenta está pendiente de aprobación. Un administrador debe aprobarla antes de que pueda iniciar sesión.',
+    )
+  }
+}
+
 /** Comprueba las credenciales y crea una sesión. El error no dice si el correo existe. */
 export async function iniciarSesion(db: Db, datos: DatosLogin): Promise<SesionIniciada> {
   const encontrada = await buscarPorCorreo(db, normalizarCorreo(datos.email))
@@ -68,6 +90,7 @@ export async function iniciarSesion(db: Db, datos: DatosLogin): Promise<SesionIn
       'Correo electrónico o contraseña incorrectos.',
     )
   }
+  comprobarQuePuedeEntrar(encontrada)
 
   const { activo: _activo, hashContrasena: _hash, ...cuenta } = encontrada
   const token = generarToken()

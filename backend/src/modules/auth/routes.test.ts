@@ -223,6 +223,48 @@ describe('POST /api/auth/login', () => {
     },
   )
 
+  it.each([
+    [
+      'pendiente de aprobación',
+      { estadoCuenta: 'pendiente' as const },
+      'CUENTA_PENDIENTE',
+      'Su cuenta está pendiente de aprobación. Un administrador debe aprobarla antes de que pueda iniciar sesión.',
+    ],
+    [
+      'desactivada',
+      { activo: false },
+      'CUENTA_INACTIVA',
+      'Su cuenta está desactivada. Comuníquese con un administrador.',
+    ],
+    [
+      'pendiente y desactivada',
+      { estadoCuenta: 'pendiente' as const, activo: false },
+      'CUENTA_INACTIVA',
+      'Su cuenta está desactivada. Comuníquese con un administrador.',
+    ],
+  ])(
+    'responde 403 con un mensaje claro y sin sesión si la cuenta está %s',
+    async (_caso, cuenta, codigo, mensaje) => {
+      await crearCuentaAprobada(cuenta)
+
+      const respuesta = await iniciarSesion()
+
+      expect(respuesta.status).toBe(403)
+      expect(respuesta.body).toEqual({ error: { codigo, mensaje } })
+      expect(cookieDeSesion(respuesta)).toBeUndefined()
+      expect(await baseDePruebas().select().from(sesiones)).toEqual([])
+    },
+  )
+
+  it('no revela el estado de la cuenta si la contraseña es incorrecta', async () => {
+    await crearCuentaAprobada({ estadoCuenta: 'pendiente', activo: false })
+
+    const respuesta = await iniciarSesion({ password: 'otra1234' })
+
+    expect(respuesta.status).toBe(401)
+    expect(respuesta.body.error.codigo).toBe('CREDENCIALES_INVALIDAS')
+  })
+
   it('responde 400 con un mensaje por campo y no crea la sesión si los datos no son válidos', async () => {
     const respuesta = await iniciarSesion({ email: 'ana@', password: '' })
 
