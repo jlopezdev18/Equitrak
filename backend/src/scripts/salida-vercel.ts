@@ -14,9 +14,23 @@ export interface OpcionesSalidaVercel {
   salida: string
 }
 
+/**
+ * Headers de seguridad de todas las respuestas: frontend, index.html de respaldo y /api.
+ * Este es el archivo de configuración que los define: con `vercel deploy --prebuilt`,
+ * Vercel no aplica los `headers` de vercel.json, solo el config.json que se genera aquí.
+ */
+const headersSeguridad = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
+}
+
 const config = {
   version: 3,
   routes: [
+    // Primera regla, para que se aplique a cualquier ruta; `continue` sigue con las demás.
+    { src: '^/.*$', headers: headersSeguridad, continue: true },
     // Vite pone un hash en el nombre de cada asset, así que nunca cambian.
     {
       src: '^/assets/(.*)$',
