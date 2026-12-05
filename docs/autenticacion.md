@@ -37,8 +37,10 @@ campo, breakpoints adaptables y soporte para movimiento reducido.
 - Validar los campos y presentar mensajes de ayuda o error.
 - Permitir el uso de los formularios mediante teclado.
 - Reflejar el estado de «Recordarme» y de la aceptación de términos y privacidad.
-- Mostrar avisos de vista previa al validar correctamente un formulario o usar
+- Mostrar avisos de vista previa al validar correctamente el login o usar
   recuperación, términos y privacidad.
+- Enviar el registro a `POST /api/auth/registro`, que crea una cuenta pendiente
+  (JOS-36, ADR 0006), y mostrar los errores del servidor junto a su campo.
 - Mantener el diseño legible y utilizable en escritorio y móvil.
 
 Los formularios tendrán estados inicial, edición, validación incorrecta y
@@ -51,7 +53,7 @@ Las reglas de esta etapa siguen los formularios de las plantillas. Se definen
 una sola vez, como esquemas Zod, en
 [shared/src/autenticacion.ts](../shared/src/autenticacion.ts): `loginSchema` y
 `registroSchema`. Los formularios los aplican con `zodResolver` de
-react-hook-form, y el backend validará con ellos las peticiones (ADR 0002).
+react-hook-form, y el backend valida con ellos las peticiones (ADR 0002).
 Validan sin transformar los valores: se envían tal como se escribieron.
 
 ### Inicio de sesión
@@ -94,15 +96,20 @@ completo. La navegación entre vistas se realiza con los enlaces inferiores.
 - Al editar los datos se limpia el feedback anterior para permitir la corrección.
 - Al cambiar entre formularios se limpian los errores y el foco pasa al primer
   campo de la vista seleccionada.
-- Un formulario válido muestra un aviso de validación local en modo vista previa
-  y permanece en su vista, sin recargar la página.
+- Un login válido muestra un aviso de validación local en modo vista previa y
+  permanece en su vista, sin recargar la página.
+- Un registro válido se envía a la API. Si la cuenta se crea, se avisa que quedó
+  pendiente de aprobación; si la API rechaza un campo, como un correo ya
+  registrado, el error aparece junto a ese campo. En ambos casos el formulario
+  permanece en su vista.
 - Los botones para mostrar contraseñas y cambiar de vista no envían el formulario.
 
 ## 4. Casos de prueba a implementar
 
-Los casos UI-01 a UI-16 están automatizados en
+Los casos UI-01 a UI-19 están automatizados en
 [routes.test.tsx](../frontend/src/routes.test.tsx) con Vitest, React Testing
-Library, user-event y jsdom. Cada ID aparece en el nombre de su prueba, y varios
+Library, user-event y jsdom. Las pruebas del registro sustituyen `fetch` por
+respuestas simuladas de la API. Cada ID aparece en el nombre de su prueba, y varios
 casos están parametrizados. Las reglas de cada campo también tienen pruebas
 unitarias en [autenticacion.test.ts](../shared/src/autenticacion.test.ts).
 
@@ -120,10 +127,13 @@ unitarias en [autenticacion.test.ts](../shared/src/autenticacion.test.ts).
 | UI-10 | Enviar login sin correo o sin contraseña.                                                                 | Mensaje del campo correspondiente; probar cada ausencia por separado.                                                                                         |
 | UI-11 | Introducir un teléfono vacío, de 6 caracteres y de 7 caracteres después de quitar espacios externos.      | Se rechazan los dos primeros y el último supera la regla de longitud de la plantilla.                                                                         |
 | UI-12 | Enviar login con datos válidos para la validación local.                                                  | Aviso de vista previa, sin recargar la página ni abandonar la vista de login.                                                                                 |
-| UI-13 | Enviar registro con todos los campos válidos, contraseñas coincidentes y términos aceptados.              | Aviso de vista previa, sin recargar la página ni abandonar la vista de registro.                                                                              |
+| UI-13 | Enviar registro con todos los campos válidos, contraseñas coincidentes y términos aceptados.              | Se envía `POST /api/auth/registro` con los datos y se avisa que la cuenta quedó pendiente de aprobación, sin abandonar la vista de registro.                  |
 | UI-14 | Editar los datos después de un error o aviso.                                                             | Se limpia el feedback anterior y el formulario permite una nueva validación. Probar ambas vistas.                                                             |
 | UI-15 | Marcar y desmarcar «Recordarme».                                                                          | El control refleja el estado elegido y no altera los valores de los campos.                                                                                   |
 | UI-16 | Usar recuperación de contraseña, términos y privacidad.                                                   | Cada control muestra su aviso de vista previa correspondiente y mantiene el formulario visible.                                                               |
+| UI-17 | Enviar registro con un correo que la API responde como ya registrado (409).                               | El correo se marca con `aria-invalid` y el mensaje del servidor aparece junto a él; no se avisa de una cuenta creada.                                         |
+| UI-18 | Enviar registro y que la API rechace varios campos (400).                                                 | Cada mensaje del servidor aparece junto a su campo, y solo esos campos se marcan como inválidos.                                                              |
+| UI-19 | Enviar registro cuando la API responde 500 o no hay conexión.                                             | Aviso del error en la región de estado; el formulario permanece visible y conserva los datos escritos.                                                        |
 
 Las pruebas usarán consultas por etiquetas, roles y nombres accesibles y
 comprobarán resultados visibles. Se evitarán aserciones sobre clases CSS o
@@ -172,6 +182,6 @@ npm run build
 
 El modo `test:watch` se usa durante el desarrollo y se detiene al terminar.
 
-La etapa estará terminada cuando UI-01 a UI-16 estén implementados y pasen,
+La etapa estará terminada cuando UI-01 a UI-19 estén implementados y pasen,
 la comprobación de tipos, el lint y la compilación finalicen correctamente y
 se complete VIS-01 contra ambas plantillas. VIS-01 sigue pendiente.
