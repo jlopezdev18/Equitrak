@@ -40,6 +40,39 @@ export async function registrarCuenta(db: Db, datos: DatosRegistro): Promise<Cue
   return cuenta
 }
 
+export interface DatosAdmin {
+  nombreCompleto: string
+  correo: string
+  telefono: string
+  contrasena: string
+}
+
+/**
+ * Crea una cuenta de admin aprobada, como el primer admin de `npm run seed:admin`
+ * (ADR 0006). Si el correo ya está registrado no cambia nada y devuelve la cuenta
+ * que existe, con `creada: false`.
+ */
+export async function crearAdmin(
+  db: Db,
+  datos: DatosAdmin,
+): Promise<{ cuenta: CuentaPersonal; creada: boolean }> {
+  const correo = normalizarCorreo(datos.correo)
+  const nueva = await insertarPersonal(db, {
+    nombreCompleto: datos.nombreCompleto.trim(),
+    correo,
+    telefono: datos.telefono.trim(),
+    hashContrasena: await cifrarContrasena(datos.contrasena),
+    rol: 'admin',
+    estadoCuenta: 'aprobada',
+  })
+  if (nueva) return { cuenta: nueva, creada: true }
+
+  const existente = await buscarPorCorreo(db, correo)
+  if (!existente) throw new Error(`No se pudo crear ni encontrar la cuenta ${correo}.`)
+  const { activo: _activo, hashContrasena: _hash, ...cuenta } = existente
+  return { cuenta, creada: false }
+}
+
 let hashFicticio: Promise<string> | undefined
 
 /**

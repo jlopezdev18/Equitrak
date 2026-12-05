@@ -1,13 +1,11 @@
 // Aplica las migraciones pendientes: `npm run db:migrate`.
-import { cargarConfig } from '../shared/config.ts'
+import { ejecutarTarea } from '../shared/arranque.ts'
+import type { Config } from '../shared/config.ts'
 import { aplicarMigraciones } from '../shared/db.ts'
-import { describirCausas } from '../shared/errors.ts'
 
-try {
-  const { DATABASE_URL } = cargarConfig()
+async function migrar({ DATABASE_URL }: Config): Promise<void> {
   await aplicarMigraciones(DATABASE_URL)
   console.log('Migraciones aplicadas.')
-} catch (error) {
-  console.error(`No se pudieron aplicar las migraciones: ${describirCausas(error)}`)
-  process.exit(1)
 }
+
+process.exit(await ejecutarTarea(migrar, { fallo: 'No se pudieron aplicar las migraciones' }))
