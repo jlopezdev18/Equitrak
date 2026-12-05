@@ -102,8 +102,11 @@ completo. La navegación entre vistas se realiza con los enlaces inferiores.
   mensaje del servidor aparece en la región de estado y el formulario conserva
   los datos escritos. El mensaje de credenciales incorrectas no revela si el
   correo está registrado.
-- `/dashboard` es provisional hasta JOS-39 y JOS-59: muestra la cuenta de
-  `GET /api/auth/yo` y el botón «Cerrar sesión». Sin sesión, lleva al login.
+- `/dashboard` y las demás vistas del personal están dentro del layout de la
+  aplicación ([layout.md](layout.md)), cuya cabecera tiene el botón «Cerrar
+  sesión». Sin sesión, llevan al login.
+- Con una sesión vigente, `/login` y `/registro` llevan a `/dashboard`. Si la API
+  no responde, se muestra el formulario.
 - Un registro válido se envía a la API. Si la cuenta se crea, se avisa que quedó
   pendiente de aprobación; si la API rechaza un campo, como un correo ya
   registrado, el error aparece junto a ese campo. En ambos casos el formulario
@@ -112,7 +115,7 @@ completo. La navegación entre vistas se realiza con los enlaces inferiores.
 
 ## 4. Casos de prueba a implementar
 
-Los casos UI-01 a UI-22 están automatizados en
+Los casos UI-01 a UI-23 están automatizados en
 [routes.test.tsx](../frontend/src/routes.test.tsx) con Vitest, React Testing
 Library, user-event y jsdom. Las pruebas que llegan a la API sustituyen `fetch`
 por respuestas simuladas. Los endpoints tienen pruebas de integración contra
@@ -143,7 +146,8 @@ unitarias en [autenticacion.test.ts](../shared/src/autenticacion.test.ts).
 | UI-19 | Enviar registro cuando la API responde 500 o no hay conexión.                                             | Aviso del error en la región de estado; el formulario permanece visible y conserva los datos escritos.                                                        |
 | UI-20 | Enviar login con credenciales incorrectas (401), una cuenta pendiente (403) o sin conexión.               | Aviso del servidor o de conexión en la región de estado; se permanece en `/login` y se conservan los datos escritos.                                          |
 | UI-21 | Abrir `/dashboard` sin una sesión válida.                                                                 | `GET /api/auth/yo` responde 401 y la vista pasa a `/login`.                                                                                                   |
-| UI-22 | Pulsar «Cerrar sesión» en el dashboard, con y sin conexión.                                               | Se envía `POST /api/auth/logout` y la vista vuelve a `/login`; sin conexión, se avisa y se permanece en el dashboard.                                         |
+| UI-22 | Pulsar «Cerrar sesión» en la cabecera, con y sin conexión.                                                | Se envía `POST /api/auth/logout` y la vista vuelve a `/login`; sin conexión, se avisa y se permanece en el dashboard.                                         |
+| UI-23 | Abrir `/login` o `/registro` con una sesión vigente, y `/login` sin conexión.                             | Con sesión, la vista pasa a `/dashboard`; sin conexión, se muestra el formulario de login.                                                                    |
 
 Las pruebas usarán consultas por etiquetas, roles y nombres accesibles y
 comprobarán resultados visibles. Se evitarán aserciones sobre clases CSS o
@@ -192,6 +196,6 @@ npm run build
 
 El modo `test:watch` se usa durante el desarrollo y se detiene al terminar.
 
-La etapa estará terminada cuando UI-01 a UI-22 estén implementados y pasen,
+La etapa estará terminada cuando UI-01 a UI-23 estén implementados y pasen,
 la comprobación de tipos, el lint y la compilación finalicen correctamente y
 se complete VIS-01 contra ambas plantillas. VIS-01 sigue pendiente.

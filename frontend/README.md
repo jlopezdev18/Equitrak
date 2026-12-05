@@ -10,8 +10,9 @@ npm install
 npm run dev
 ```
 
-Login: `/login`. Registro: `/registro`. Después de iniciar sesión, `/dashboard`
-(provisional hasta JOS-39). `/` y las rutas desconocidas redirigen a `/login`. Las vistas parten de las plantillas HTML
+Login: `/login`. Registro: `/registro`. Las vistas del personal (`/dashboard`,
+`/equipos`, `/clientes`…) comparten un layout que exige sesión; Personal y
+Reportes son solo para el admin. `/` y las rutas desconocidas redirigen a `/login`. Las vistas parten de las plantillas HTML
 del proyecto y usan Vercel React Best Practices.
 
 ## Comandos
@@ -30,11 +31,16 @@ del proyecto y usan Vercel React Best Practices.
 - `src/routes.tsx`: rutas de la aplicación; reúne las de cada módulo.
 - `src/features/<modulo>/`: un módulo por carpeta, con sus rutas en `routes.tsx`.
 - `src/features/auth/`: vistas, actions, `AuthForm`, componentes de formulario, tipos, reglas y CSS.
-  `session.ts` tiene el loader `requireAccount`, que exige una sesión.
-- `src/features/dashboard/`: página provisional tras iniciar sesión, con «Cerrar sesión».
+  `session.ts` tiene los loaders de sesión y `useCurrentAccount`; `LogoutButton` cierra la sesión.
+- `src/features/layout/`: layout del personal, sus rutas, la lista de secciones, `RequireAdmin`,
+  las páginas provisionales y su CSS ([layout.md](../docs/layout.md)).
+- `src/features/dashboard/`: dashboard provisional hasta JOS-59.
 - `src/index.css`: estilos globales y variables de colores y espaciado.
-- `src/routes.test.tsx`: casos UI-01 a UI-22 y navegación entre rutas.
-- `src/test/setup.ts`: configuración de las pruebas.
+- `src/routes.test.tsx`: casos UI-01 a UI-23 y navegación entre rutas.
+- `src/features/layout/AppLayout.test.tsx`: casos APP-01 a APP-08 del layout.
+- `src/test/setup.ts`: configuración de las pruebas. Ninguna llega a la red: por defecto
+  no hay sesión.
+- `src/test/api.ts`: `mockApi` simula las respuestas de la API por método y URL.
 
 El alcance y los criterios están en [autenticacion.md](../docs/autenticacion.md).
 La revisión visual final de ambas vistas sigue pendiente.
