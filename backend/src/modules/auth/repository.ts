@@ -14,7 +14,7 @@ export type CuentaConCredenciales = CuentaPersonal &
 
 type NuevaCuenta = Pick<
   typeof personal.$inferInsert,
-  'nombreCompleto' | 'correo' | 'telefono' | 'hashContrasena'
+  'nombreCompleto' | 'correo' | 'telefono' | 'hashContrasena' | 'rol' | 'estadoCuenta'
 >
 
 type NuevaSesion = Pick<
