@@ -43,10 +43,36 @@ describe('construirSalidaVercel', () => {
     expect(await readFile(join(salida, 'static/assets/app.js'), 'utf8')).toContain('app')
   })
 
+  it('envía los headers de seguridad en todas las respuestas, antes de las demás reglas', async () => {
+    const { routes } = (await leerJson(join(salida, 'config.json'))) as { routes: unknown[] }
+
+    // La primera regla cubre los archivos estáticos, el index.html de respaldo y /api.
+    expect(routes[0]).toEqual({
+      src: '^/.*$',
+      headers: {
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
+      },
+      continue: true,
+    })
+  })
+
   it('sirve primero los archivos, envía /api a la función y el resto a index.html', async () => {
     expect(await leerJson(join(salida, 'config.json'))).toEqual({
       version: 3,
       routes: [
+        {
+          src: '^/.*$',
+          headers: {
+            'X-Content-Type-Options': 'nosniff',
+            'X-Frame-Options': 'DENY',
+            'Referrer-Policy': 'strict-origin-when-cross-origin',
+            'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
+          },
+          continue: true,
+        },
         {
           src: '^/assets/(.*)$',
           headers: { 'cache-control': 'public, max-age=31536000, immutable' },
@@ -80,5 +106,14 @@ describe('construirSalidaVercel', () => {
 
     expect(respuesta.status).toBe(404)
     expect(respuesta.body.error.codigo).toBe('NO_ENCONTRADO')
+  })
+
+  it('empaqueta una función cuya ruta privada responde 401 sin datos si no hay sesión', async () => {
+    const respuesta = await request(await cargarFuncion()).get('/api/auth/yo')
+
+    expect(respuesta.status).toBe(401)
+    expect(respuesta.body).toEqual({
+      error: { codigo: 'NO_AUTENTICADO', mensaje: 'Inicie sesión para continuar.' },
+    })
   })
 })
