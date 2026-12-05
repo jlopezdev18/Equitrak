@@ -1,8 +1,8 @@
 import { createContext, use, useState, type ReactNode } from 'react'
 import type { FieldErrors, FieldValues, UseFormReturn } from 'react-hook-form'
-import { Link, useFetcher } from 'react-router'
+import { Link, type FetcherWithComponents } from 'react-router'
 import FormFeedback from './FormFeedback.tsx'
-import type { PreviewFeedback } from '../types.ts'
+import type { AuthActionResult, PreviewFeedback } from '../types.ts'
 
 const ShowPreviewContext = createContext<((message: string) => void) | null>(null)
 
@@ -27,6 +27,7 @@ function firstErrorMessage(errors: FieldErrors, fieldNames: string[]) {
 
 interface AuthFormProps<T extends FieldValues> {
   form: UseFormReturn<T>
+  fetcher: FetcherWithComponents<AuthActionResult>
   id: string
   label: string
   children: ReactNode
@@ -34,6 +35,7 @@ interface AuthFormProps<T extends FieldValues> {
 
 export default function AuthForm<T extends FieldValues>({
   form,
+  fetcher,
   id,
   label,
   children,
@@ -43,9 +45,8 @@ export default function AuthForm<T extends FieldValues>({
     clearErrors,
     formState: { errors, defaultValues },
   } = form
-  const fetcher = useFetcher<PreviewFeedback>()
   const [preview, setPreview] = useState<PreviewFeedback | null>(null)
-  const [dismissedResult, setDismissedResult] = useState<PreviewFeedback>()
+  const [dismissedResult, setDismissedResult] = useState<AuthActionResult>()
   const result = fetcher.data === dismissedResult ? undefined : fetcher.data
   const errorMessage = firstErrorMessage(errors, Object.keys(defaultValues ?? {}))
   const feedback: PreviewFeedback | null = errorMessage

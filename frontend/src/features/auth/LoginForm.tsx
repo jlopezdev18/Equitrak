@@ -1,15 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { loginSchema, type DatosLogin } from '@equitrak/shared'
-import { useForm } from 'react-hook-form'
 import AuthForm, { AuthSwitch, PreviewButton } from './components/AuthForm.tsx'
 import FormField from './components/FormField.tsx'
 import PasswordField from './components/PasswordField.tsx'
 import Icon from './components/Icon.tsx'
+import { useAuthForm } from './useAuthForm.ts'
 import { useFocusAfterNavigation } from './useFocusAfterNavigation.ts'
 
 export default function LoginForm() {
   const autoFocus = useFocusAfterNavigation()
-  const form = useForm<DatosLogin>({
+  const { form, fetcher } = useAuthForm<DatosLogin>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '', remember: false },
     mode: 'onSubmit',
@@ -23,7 +23,7 @@ export default function LoginForm() {
   return (
     <>
       <title>Iniciar sesión — Equitrak</title>
-      <AuthForm form={form} id="sign-in" label="Iniciar sesión">
+      <AuthForm form={form} fetcher={fetcher} id="sign-in" label="Iniciar sesión">
         <FormField
           id="email"
           label="Correo electrónico"
