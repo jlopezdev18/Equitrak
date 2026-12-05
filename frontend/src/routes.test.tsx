@@ -60,6 +60,11 @@ async function submitRegistration(user: TestUser) {
   await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
 }
 
+/** Sustituye fetch por una respuesta JSON de POST /api/auth/registro. */
+function respondToRegistration(status: number, body: unknown) {
+  return vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(body, { status }))
+}
+
 async function expectStatus(message: RegExp) {
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(message))
 }
@@ -230,12 +235,13 @@ describe('UI de autenticación', () => {
     ['12345678', true],
     [' 123456 ', true],
   ] as const)('UI-08: valida la longitud de contraseña preservando %j', async (password, valid) => {
+    respondToRegistration(201, {})
     const { user } = await openRegistration()
     await fillRegistration(user, { password, confirmation: password })
     await submitRegistration(user)
     const field = screen.getByLabelText('Contraseña', { exact: true })
     expect(field).toHaveValue(password)
-    if (valid) await expectStatus(/Vista previa.*validado/)
+    if (valid) await expectStatus(/pendiente de aprobación/)
     else {
       expect(field).toHaveAttribute('aria-invalid', 'true')
       expect(screen.getByRole('status')).toHaveTextContent(/al menos 8 caracteres/)
@@ -283,10 +289,11 @@ describe('UI de autenticación', () => {
     ['123456', false],
     [' 1234567 ', true],
   ] as const)('UI-11: valida el teléfono %j', async (phone, valid) => {
+    respondToRegistration(201, {})
     const { user } = await openRegistration()
     await fillRegistration(user, { phone })
     await submitRegistration(user)
-    if (valid) await expectStatus(/Vista previa.*validado/)
+    if (valid) await expectStatus(/pendiente de aprobación/)
     else
       expect(screen.getByLabelText('Teléfono de contacto')).toHaveAttribute('aria-invalid', 'true')
   })
@@ -304,17 +311,94 @@ describe('UI de autenticación', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  it('UI-13: valida registro localmente con correo personal y conserva la vista', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+  it('UI-13: envía el registro a la API y avisa que la cuenta queda pendiente', async () => {
+    const fetchSpy = respondToRegistration(201, { id: 1, estadoCuenta: 'pendiente' })
     const { user, router } = await openRegistration()
     await fillRegistration(user)
     await submitRegistration(user)
-    await expectStatus(/Vista previa.*registro validado/)
+    await expectStatus(/cuenta quedó pendiente de aprobación/)
+    expect(fetchSpy).toHaveBeenCalledOnce()
+    const [url, init] = fetchSpy.mock.calls[0]
+    expect(url).toBe('/api/auth/registro')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(String(init?.body))).toEqual({
+      name: 'Ana López',
+      email: 'ana@gmail.com',
+      phone: '9999-0000',
+      password: 'prueba123',
+      passwordConfirm: 'prueba123',
+      terms: true,
+    })
     expect(screen.getByRole('form', { name: 'Crear cuenta' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Correo electrónico')).toHaveValue('ana@gmail.com')
     expect(router.state.location.pathname).toBe('/registro')
-    expect(fetchSpy).not.toHaveBeenCalled()
   })
+
+  it('UI-17: muestra junto al correo el error de un correo ya registrado', async () => {
+    respondToRegistration(409, {
+      error: {
+        codigo: 'CORREO_REGISTRADO',
+        mensaje: 'Revise los campos marcados.',
+        campos: { email: 'Ya existe una cuenta con este correo electrónico.' },
+      },
+    })
+    const { user } = await openRegistration()
+    await fillRegistration(user)
+    await submitRegistration(user)
+    const email = screen.getByLabelText('Correo electrónico')
+    await waitFor(() => expect(email).toHaveAttribute('aria-invalid', 'true'))
+    expect(email).toHaveAccessibleDescription('Ya existe una cuenta con este correo electrónico.')
+    expect(screen.getByRole('status')).not.toHaveTextContent(/pendiente de aprobación/)
+  })
+
+  it('UI-18: muestra cada error de validación del servidor junto a su campo', async () => {
+    respondToRegistration(400, {
+      error: {
+        codigo: 'VALIDACION',
+        mensaje: 'Revise los campos marcados.',
+        campos: {
+          name: 'Por favor, ingrese su nombre y apellido.',
+          phone: 'Por favor, ingrese un número de teléfono válido.',
+        },
+      },
+    })
+    const { user } = await openRegistration()
+    await fillRegistration(user)
+    await submitRegistration(user)
+    const name = screen.getByLabelText('Nombre y apellido')
+    await waitFor(() => expect(name).toHaveAttribute('aria-invalid', 'true'))
+    expect(name).toHaveAccessibleDescription('Por favor, ingrese su nombre y apellido.')
+    expect(screen.getByLabelText('Teléfono de contacto')).toHaveAccessibleDescription(
+      'Por favor, ingrese un número de teléfono válido.',
+    )
+    expect(screen.getByLabelText('Correo electrónico')).not.toHaveAttribute('aria-invalid')
+  })
+
+  it.each([
+    [
+      'la API responde 500',
+      () =>
+        respondToRegistration(500, {
+          error: { codigo: 'INTERNO', mensaje: 'Ocurrió un error inesperado.' },
+        }),
+      /Ocurrió un error inesperado/,
+    ],
+    [
+      'no hay conexión',
+      () => vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch')),
+      /No se pudo conectar con el servidor/,
+    ],
+  ] as const)(
+    'UI-19: avisa del error y conserva los datos si %s',
+    async (_case, respond, message) => {
+      respond()
+      const { user } = await openRegistration()
+      await fillRegistration(user)
+      await submitRegistration(user)
+      await expectStatus(message)
+      expect(screen.getByRole('form', { name: 'Crear cuenta' })).toBeInTheDocument()
+      expect(screen.getByLabelText('Correo electrónico')).toHaveValue('ana@gmail.com')
+    },
+  )
 
   it.each(['login', 'registro'])('UI-14: limpia el feedback al editar %s', async (view) => {
     const { user } = view === 'registro' ? await openRegistration() : await renderApp()

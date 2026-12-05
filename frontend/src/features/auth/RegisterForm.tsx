@@ -1,15 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { registroSchema, type DatosRegistro } from '@equitrak/shared'
-import { useForm } from 'react-hook-form'
 import AuthForm, { AuthSwitch, PreviewLink } from './components/AuthForm.tsx'
 import FormField from './components/FormField.tsx'
 import PasswordField from './components/PasswordField.tsx'
 import Icon from './components/Icon.tsx'
+import { useAuthForm } from './useAuthForm.ts'
 import { useFocusAfterNavigation } from './useFocusAfterNavigation.ts'
 
 export default function RegisterForm() {
   const autoFocus = useFocusAfterNavigation()
-  const form = useForm<DatosRegistro>({
+  const { form, fetcher } = useAuthForm<DatosRegistro>({
     resolver: zodResolver(registroSchema),
     defaultValues: {
       name: '',
@@ -30,7 +30,7 @@ export default function RegisterForm() {
   return (
     <>
       <title>Crear cuenta — Equitrak</title>
-      <AuthForm form={form} id="sign-up" label="Crear cuenta">
+      <AuthForm form={form} fetcher={fetcher} id="sign-up" label="Crear cuenta">
         <div className="fields-grid">
           <FormField
             id="reg-name"
