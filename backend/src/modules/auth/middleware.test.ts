@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { manejadorErrores } from '../../shared/errors.ts'
 import { baseDeLaApi, baseDePruebas } from '../../test/base-de-pruebas.ts'
 import { crearPersonal } from '../../test/datos-de-prueba.ts'
-import { cuentaActual, requiereSesion } from './middleware.ts'
+import { cuentaActual, requiereRol, requiereSesion } from './middleware.ts'
 import { sesiones } from './schema.ts'
 import { generarToken, hashDelToken } from './sesiones.ts'
 
@@ -13,6 +13,9 @@ function crearAppProtegida() {
   const app = express()
   app.get('/privada', requiereSesion(baseDeLaApi()), (_req, res) => {
     res.json(cuentaActual(res))
+  })
+  app.get('/solo-admin', requiereSesion(baseDeLaApi()), requiereRol('admin'), (_req, res) => {
+    res.json({ ok: true })
   })
   app.use(manejadorErrores)
   return app
@@ -53,5 +56,38 @@ describe('requiereSesion', () => {
     expect(respuesta.body).toEqual({
       error: { codigo: 'NO_AUTENTICADO', mensaje: 'Inicie sesión para continuar.' },
     })
+  })
+})
+
+describe('requiereRol', () => {
+  function pedirSoloAdmin(token?: string) {
+    const peticion = request(crearAppProtegida()).get('/solo-admin')
+    return token === undefined ? peticion : peticion.set('Cookie', `equitrak_sesion=${token}`)
+  }
+
+  it('deja pasar a una cuenta con el rol pedido', async () => {
+    const { id } = await crearPersonal({ estadoCuenta: 'aprobada', rol: 'admin' })
+
+    const respuesta = await pedirSoloAdmin(await crearSesion(id))
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body).toEqual({ ok: true })
+  })
+
+  it('responde 403 si el rol no alcanza', async () => {
+    const { id } = await crearPersonal({ estadoCuenta: 'aprobada', rol: 'empleado' })
+
+    const respuesta = await pedirSoloAdmin(await crearSesion(id))
+
+    expect(respuesta.status).toBe(403)
+    expect(respuesta.body).toEqual({
+      error: { codigo: 'ACCESO_DENEGADO', mensaje: 'No tiene permiso para realizar esta acción.' },
+    })
+  })
+
+  it('sin sesión responde 401 antes de comprobar el rol', async () => {
+    const respuesta = await pedirSoloAdmin()
+
+    expect(respuesta.status).toBe(401)
   })
 })
