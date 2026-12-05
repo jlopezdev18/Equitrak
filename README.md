@@ -62,7 +62,8 @@ Abre la dirección que indique Vite (normalmente http://localhost:5173).
 La UI de inicio de sesión está en `/login` y el registro en `/registro`; `/` redirige a `/login`.
 Ambas vistas usan las plantillas HTML de Equitrak, validan los formularios y los
 envían a la API. Para iniciar sesión, la API debe estar en marcha y la cuenta,
-aprobada.
+aprobada. El primer admin se crea con `npm run seed:admin` (ver
+[Primer admin](#primer-admin)).
 
 ### Base de datos
 
@@ -92,6 +93,7 @@ npm run db:migrate  # Aplica las migraciones pendientes
 | `npm run db:generate` | Generar una migración a partir de los `schema.ts` de los módulos.          |
 | `npm run db:exportar` | Escribir en `docs/db-export.json` el esquema real de la base.              |
 | `npm run seed:demo`   | Cargar los datos de demostración. Se puede repetir sin duplicarlos.        |
+| `npm run seed:admin`  | Crear el primer admin con las variables `ADMIN_*`. Se puede repetir.       |
 
 El contenedor usa el puerto 5433 para no chocar con un PostgreSQL instalado en el
 equipo, que suele ocupar el 5432. Crea dos bases: `equitrak` para desarrollo y
@@ -116,6 +118,37 @@ de la entrega se genera con la `DATABASE_URL` de Neon, nunca a mano.
 firma el historial y no puede iniciar sesión. Lo que ya existe no se vuelve a
 insertar, así que se puede ejecutar varias veces.
 
+### Primer admin
+
+Las cuentas creadas desde el registro quedan pendientes hasta que un admin las
+apruebe, así que el primer admin se crea con un script (ADR 0006). Define estas
+variables en `backend/.env` o en el entorno; `backend/.env.example` trae un
+ejemplo comentado:
+
+| Variable           | Descripción                                                       |
+| ------------------ | ----------------------------------------------------------------- |
+| `ADMIN_NOMBRE`     | Nombre y apellido.                                                |
+| `ADMIN_CORREO`     | Correo con el que inicia sesión. Se guarda en minúsculas.         |
+| `ADMIN_TELEFONO`   | Teléfono, con 7 caracteres como mínimo.                           |
+| `ADMIN_CONTRASENA` | Contraseña, con 8 caracteres como mínimo. Se guarda con argon2id. |
+
+Después, desde la raíz:
+
+```bash
+npm run seed:admin
+```
+
+El script crea la cuenta con rol `admin` y estado `aprobada`, lista para
+iniciar sesión. Si una variable falta o no es válida, dice cuál y termina con
+código 1 sin tocar la base. Si el correo ya es de un admin aprobado, no cambia
+nada, ni siquiera la contraseña, así que se puede repetir. Si es de otra cuenta,
+como una pendiente creada desde el registro, termina con un error y no la
+modifica.
+
+En producción, ejecútalo una vez con la `DATABASE_URL` de Neon del rol dueño de
+las tablas, la misma que usan las migraciones, y con las variables `ADMIN_*`
+definidas solo en esa terminal. No hace falta configurarlas en Vercel.
+
 ### Backend
 
 Con la base de datos iniciada, desde la raíz, en otra terminal:
@@ -136,14 +169,20 @@ Es un monolito modular (ADR 0001):
 | `backend/src/server.ts`                 | Valida la configuración e inicia el servidor.                            |
 | `backend/src/vercel.ts`                 | Punto de entrada de la función de Vercel en producción.                  |
 | `backend/src/app.ts`                    | Crea la aplicación Express y monta la API bajo `/api`.                   |
-| `backend/src/shared/`                   | Lo transversal: configuración, errores y conexión a la base de datos.    |
-| `backend/src/scripts/`                  | Scripts de línea de comandos, como `migrar.ts`.                          |
+| `backend/src/shared/`                   | Lo transversal: configuración, arranque, errores y base de datos.        |
+| `backend/src/scripts/`                  | Scripts de línea de comandos, como `migrar.ts` y `sembrar-admin.ts`.     |
 | `backend/src/test/`                     | Preparación y ayudantes de las pruebas contra PostgreSQL.                |
 | `backend/drizzle/`                      | Migraciones SQL, generadas por Drizzle o escritas a mano.                |
 | `backend/src/modules/<modulo>/`         | Un módulo por área, con `routes`, `service` y `repository`.              |
 | `backend/src/modules/<modulo>/index.ts` | Interfaz pública del módulo: los demás módulos solo importan desde aquí. |
 
 Oxlint impide importar el `repository` de otro módulo.
+
+`server.ts`, `migrar.ts` y `sembrar-admin.ts` arrancan con `ejecutarTarea` de
+`backend/src/shared/arranque.ts`: valida la configuración, ejecuta la tarea y
+devuelve el código de salida, que el archivo de entrada pasa a `process.exit`.
+Si algo falla, muestra el error en una línea con su cadena de causas, sin la pila
+ni los valores de las variables, y el proceso termina con código 1.
 
 La configuración se lee de variables de entorno, o de `backend/.env` si existe, y
 se valida con Zod al arrancar. Si una variable falta o no es válida, el servidor
@@ -279,6 +318,60 @@ Cuando la CI pasa en `main`, el workflow [Despliegue](.github/workflows/desplieg
 Vercel no despliega desde Git: `vercel.json` lo desactiva, para que nada llegue
 a producción sin pasar la CI. Para revisar la salida en local, ejecuta
 `npm run build:vercel` y mira `.vercel/output/`, que Git ignora.
+
+### Headers de seguridad
+
+Todas las respuestas de producción, del frontend y de la API, llevan estos
+headers:
+
+| Header                      | Valor                                 |
+| --------------------------- | ------------------------------------- |
+| `X-Content-Type-Options`    | `nosniff`                             |
+| `X-Frame-Options`           | `DENY`                                |
+| `Referrer-Policy`           | `strict-origin-when-cross-origin`     |
+| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains` |
+
+El header declarado para la entrega es **`X-Content-Type-Options: nosniff`**.
+
+El archivo de configuración que los define es
+[`backend/src/scripts/salida-vercel.ts`](backend/src/scripts/salida-vercel.ts),
+en la constante `headersSeguridad`, **no `vercel.json`**. Como el despliegue usa
+`vercel deploy --prebuilt`, Vercel no aplica los `headers` de `vercel.json`: solo
+lee el `.vercel/output/config.json` que genera ese script. Allí los headers son
+la primera regla de `routes` (`src: '^/.*$'` con `continue: true`), así que
+cubren los archivos estáticos, el `index.html` de las rutas del frontend y
+`/api`. La prueba `salida-vercel.test.ts` comprueba esa regla.
+
+Express no los envía: con una sola fuente no hay valores repetidos ni
+divergentes. Por eso no aparecen en `npm run dev:backend` ni en
+`npm run dev:frontend`; para verlos en local, genera la salida con
+`npm run build:vercel` y abre `.vercel/output/config.json`.
+
+### Ruta privada
+
+La ruta privada para la prueba de control de acceso es **`GET /api/auth/yo`**.
+Está protegida con `requiereSesion`: sin cookie de sesión responde `401` con el
+cuerpo de error común y sin datos de ninguna cuenta:
+
+```json
+{ "error": { "codigo": "NO_AUTENTICADO", "mensaje": "Inicie sesión para continuar." } }
+```
+
+Las rutas solo para el admin añaden `requiereRol('admin')`: con una sesión de
+otro rol responden `403` con `{ "error": { "codigo": "ACCESO_DENEGADO", ... } }`
+y sin datos. No se entrega una ruta del frontend, como `/dashboard`, porque la
+SPA responde `200` con `index.html` a cualquier ruta.
+
+Para comprobarlo en producción:
+
+```bash
+curl -sI https://equitrak-xi.vercel.app/
+curl -sI https://equitrak-xi.vercel.app/api/salud
+curl -i https://equitrak-xi.vercel.app/api/auth/yo
+```
+
+Los dos primeros muestran `x-content-type-options: nosniff` y el resto de
+headers; el tercero, `HTTP/2 401` y el cuerpo `NO_AUTENTICADO`.
 
 ### Configuración inicial
 
