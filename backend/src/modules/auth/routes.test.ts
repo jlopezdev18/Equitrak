@@ -359,3 +359,49 @@ describe('GET /api/auth/yo', () => {
     expect(await baseDePruebas().select().from(sesiones)).toEqual([])
   })
 })
+
+describe('POST /api/auth/logout', () => {
+  function cerrarSesion(token?: string) {
+    const peticion = request(crearAppDePrueba()).post('/api/auth/logout')
+    return token === undefined ? peticion : peticion.set('Cookie', `equitrak_sesion=${token}`)
+  }
+
+  it('responde 204, borra la sesión en el servidor y expira la cookie', async () => {
+    await crearCuentaAprobada()
+    const token = await tokenDeSesion()
+
+    const respuesta = await cerrarSesion(token)
+
+    expect(respuesta.status).toBe(204)
+    expect(cookieDeSesion(respuesta)).toMatch(
+      /^equitrak_sesion=; Path=\/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax$/,
+    )
+    expect(await baseDePruebas().select().from(sesiones)).toEqual([])
+  })
+
+  it('invalida la sesión: el mismo token ya no autentica', async () => {
+    await crearCuentaAprobada()
+    const token = await tokenDeSesion()
+
+    await cerrarSesion(token)
+
+    expect((await consultarYo(token)).status).toBe(401)
+  })
+
+  it('solo cierra la sesión de la cookie, no las otras de la misma cuenta', async () => {
+    await crearCuentaAprobada()
+    const token = await tokenDeSesion()
+    const otroToken = await tokenDeSesion()
+
+    await cerrarSesion(token)
+
+    expect((await consultarYo(otroToken)).status).toBe(200)
+  })
+
+  it('responde 204 y expira la cookie aunque no haya sesión', async () => {
+    const respuesta = await cerrarSesion()
+
+    expect(respuesta.status).toBe(204)
+    expect(cookieDeSesion(respuesta)).toContain('Expires=Thu, 01 Jan 1970 00:00:00 GMT')
+  })
+})

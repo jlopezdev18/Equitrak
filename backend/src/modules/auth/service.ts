@@ -106,6 +106,11 @@ export async function iniciarSesion(db: Db, datos: DatosLogin): Promise<SesionIn
   return { cuenta, token, recordarme: datos.remember }
 }
 
+/** Borra la sesión del token en el servidor. Sin token o sin sesión no hace nada. */
+export async function cerrarSesion(db: Db, token: string | undefined): Promise<void> {
+  if (token) await borrarSesion(db, hashDelToken(token))
+}
+
 /**
  * La cuenta de la sesión del token. Sin token, con una sesión borrada o caducada
  * responde 401; la caducada se borra al detectarla, sin una tarea aparte.
