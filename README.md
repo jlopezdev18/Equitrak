@@ -280,6 +280,60 @@ Vercel no despliega desde Git: `vercel.json` lo desactiva, para que nada llegue
 a producción sin pasar la CI. Para revisar la salida en local, ejecuta
 `npm run build:vercel` y mira `.vercel/output/`, que Git ignora.
 
+### Headers de seguridad
+
+Todas las respuestas de producción, del frontend y de la API, llevan estos
+headers:
+
+| Header                      | Valor                                 |
+| --------------------------- | ------------------------------------- |
+| `X-Content-Type-Options`    | `nosniff`                             |
+| `X-Frame-Options`           | `DENY`                                |
+| `Referrer-Policy`           | `strict-origin-when-cross-origin`     |
+| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains` |
+
+El header declarado para la entrega es **`X-Content-Type-Options: nosniff`**.
+
+El archivo de configuración que los define es
+[`backend/src/scripts/salida-vercel.ts`](backend/src/scripts/salida-vercel.ts),
+en la constante `headersSeguridad`, **no `vercel.json`**. Como el despliegue usa
+`vercel deploy --prebuilt`, Vercel no aplica los `headers` de `vercel.json`: solo
+lee el `.vercel/output/config.json` que genera ese script. Allí los headers son
+la primera regla de `routes` (`src: '^/.*$'` con `continue: true`), así que
+cubren los archivos estáticos, el `index.html` de las rutas del frontend y
+`/api`. La prueba `salida-vercel.test.ts` comprueba esa regla.
+
+Express no los envía: con una sola fuente no hay valores repetidos ni
+divergentes. Por eso no aparecen en `npm run dev:backend` ni en
+`npm run dev:frontend`; para verlos en local, genera la salida con
+`npm run build:vercel` y abre `.vercel/output/config.json`.
+
+### Ruta privada
+
+La ruta privada para la prueba de control de acceso es **`GET /api/auth/yo`**.
+Está protegida con `requiereSesion`: sin cookie de sesión responde `401` con el
+cuerpo de error común y sin datos de ninguna cuenta:
+
+```json
+{ "error": { "codigo": "NO_AUTENTICADO", "mensaje": "Inicie sesión para continuar." } }
+```
+
+Las rutas solo para el admin añaden `requiereRol('admin')`: con una sesión de
+otro rol responden `403` con `{ "error": { "codigo": "ACCESO_DENEGADO", ... } }`
+y sin datos. No se entrega una ruta del frontend, como `/dashboard`, porque la
+SPA responde `200` con `index.html` a cualquier ruta.
+
+Para comprobarlo en producción:
+
+```bash
+curl -sI https://equitrak-xi.vercel.app/
+curl -sI https://equitrak-xi.vercel.app/api/salud
+curl -i https://equitrak-xi.vercel.app/api/auth/yo
+```
+
+Los dos primeros muestran `x-content-type-options: nosniff` y el resto de
+headers; el tercero, `HTTP/2 401` y el cuerpo `NO_AUTENTICADO`.
+
 ### Configuración inicial
 
 Se hace una sola vez:
