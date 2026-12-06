@@ -1,0 +1,118 @@
+import {
+  errorApiSchema,
+  type MiembroPersonal,
+  type PaginaPersonal,
+  type Rol,
+} from '@equitrak/shared'
+import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router'
+
+/**
+ * Lo que la vista envía a la action: la acción sobre un miembro y su id. Una
+ * acción nueva, como la contraseña temporal, añade aquí su `intent`.
+ */
+export type PersonalSubmission =
+  | { intent: 'aprobar' | 'rechazar' | 'desactivar' | 'reactivar'; id: number }
+  | { intent: 'cambiarRol'; id: number; rol: Rol }
+
+/** Resultado de la action: el aviso que muestra la vista. */
+export interface PersonalActionResult {
+  type: 'success' | 'error'
+  message: string
+}
+
+const unexpectedError = 'Ocurrió un error inesperado. Inténtelo de nuevo.'
+const connectionError =
+  'No se pudo conectar con el servidor. Revise su conexión e inténtelo de nuevo.'
+
+/** Parámetros de la URL de la vista que se envían a la API, en este orden. */
+const listParams = ['estado', 'pagina'] as const
+
+/** Lleva al login si la sesión caducó o la borró un admin (ADR 0006). */
+function redirectIfSignedOut(response: Response) {
+  if (response.status === 401) throw redirect('/login')
+}
+
+/**
+ * Loader de la vista: la página del personal con el filtro y la página de la URL.
+ * Un error se lanza como respuesta para que lo muestre el ErrorBoundary.
+ */
+export async function personalLoader({ request }: LoaderFunctionArgs): Promise<PaginaPersonal> {
+  const search = new URL(request.url).searchParams
+  const query = new URLSearchParams()
+  for (const name of listParams) {
+    const value = search.get(name)?.trim()
+    if (value) query.set(name, value)
+  }
+
+  const response = await fetch(`/api/personal${query.size > 0 ? `?${query}` : ''}`)
+  redirectIfSignedOut(response)
+  if (!response.ok) throw response
+  return (await response.json()) as PaginaPersonal
+}
+
+/** Petición a la API que corresponde a cada acción. */
+function requestFor(submission: PersonalSubmission): { url: string; init: RequestInit } {
+  const json = (method: string, body: object) => ({
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const miembro = `/api/personal/${submission.id}`
+
+  switch (submission.intent) {
+    case 'aprobar':
+    case 'rechazar':
+      return { url: `${miembro}/aprobacion`, init: json('POST', { decision: submission.intent }) }
+    case 'cambiarRol':
+      return { url: miembro, init: json('PATCH', { rol: submission.rol }) }
+    case 'desactivar':
+      return { url: miembro, init: json('PATCH', { activo: false }) }
+    case 'reactivar':
+      return { url: miembro, init: json('PATCH', { activo: true }) }
+  }
+}
+
+/** Aviso tras una acción correcta, con el miembro que devolvió la API. */
+function successMessage(
+  { intent }: PersonalSubmission,
+  { nombreCompleto, rol }: MiembroPersonal,
+): string {
+  switch (intent) {
+    case 'aprobar':
+      return `Se aprobó la cuenta de ${nombreCompleto}. Ya puede iniciar sesión.`
+    case 'rechazar':
+      return `Se rechazó la cuenta de ${nombreCompleto}.`
+    case 'cambiarRol':
+      return `${nombreCompleto} ahora es ${rol}. Se cerraron sus sesiones y deberá iniciar sesión de nuevo.`
+    case 'desactivar':
+      return `Se desactivó a ${nombreCompleto} y se cerraron sus sesiones.`
+    case 'reactivar':
+      return `Se reactivó a ${nombreCompleto}.`
+  }
+}
+
+/** El mensaje de una respuesta de error de la API (ADR 0011). */
+async function errorMessage(response: Response): Promise<string> {
+  const body = errorApiSchema.safeParse(await response.json().catch(() => null))
+  return body.success ? body.data.error.mensaje : unexpectedError
+}
+
+/** Aprueba, rechaza, cambia el rol, desactiva o reactiva a un miembro del personal. */
+export async function personalAction({
+  request,
+}: ActionFunctionArgs): Promise<PersonalActionResult> {
+  const submission = (await request.json()) as PersonalSubmission
+  const { url, init } = requestFor(submission)
+
+  let response: Response
+  try {
+    response = await fetch(url, init)
+  } catch {
+    return { type: 'error', message: connectionError }
+  }
+
+  redirectIfSignedOut(response)
+  if (!response.ok) return { type: 'error', message: await errorMessage(response) }
+  const miembro = (await response.json()) as MiembroPersonal
+  return { type: 'success', message: successMessage(submission, miembro) }
+}

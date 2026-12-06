@@ -1,6 +1,9 @@
 import type { RouteObject } from 'react-router'
 import { requireAccount, ROOT_ROUTE_ID } from '../auth/session.ts'
+import { catalogoRoutes } from '../catalogo/routes.tsx'
+import { clientRoutes } from '../clientes/routes.tsx'
 import DashboardPage from '../dashboard/DashboardPage.tsx'
+import { personalRoute } from '../personal/routes.tsx'
 import AppLayout from './AppLayout.tsx'
 import PendingSection from './PendingSection.tsx'
 import RequireAdmin from './RequireAdmin.tsx'
@@ -10,7 +13,10 @@ function pendingRoute({ path, label }: Section): RouteObject {
   return { path, element: <PendingSection title={label} /> }
 }
 
-const pendingSections = sections.filter(({ path }) => path !== 'dashboard')
+/** Secciones con rutas propias, que no usan la página provisional. */
+const ownRoutes = new Set(['dashboard', 'equipos', 'clientes', 'personal'])
+
+const pendingSections = sections.filter(({ path }) => !ownRoutes.has(path))
 
 /**
  * Ruta raíz del personal (ADR 0007): su loader exige sesión una sola vez para
@@ -23,10 +29,15 @@ export const appRoutes: RouteObject[] = [
     Component: AppLayout,
     children: [
       { path: 'dashboard', Component: DashboardPage },
+      ...catalogoRoutes,
+      clientRoutes,
       ...pendingSections.filter(({ adminOnly }) => !adminOnly).map(pendingRoute),
       {
         Component: RequireAdmin,
-        children: pendingSections.filter(({ adminOnly }) => adminOnly).map(pendingRoute),
+        children: [
+          personalRoute,
+          ...pendingSections.filter(({ adminOnly }) => adminOnly).map(pendingRoute),
+        ],
       },
     ],
   },
