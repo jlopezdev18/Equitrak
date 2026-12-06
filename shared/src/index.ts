@@ -1,6 +1,8 @@
 export {
+  cambioContrasenaSchema,
   loginSchema,
   registroSchema,
+  type DatosCambioContrasena,
   type DatosLogin,
   type DatosRegistro,
 } from './autenticacion.ts'
@@ -20,6 +22,7 @@ export {
   aprobacionSchema,
   cambioPersonalSchema,
   type CambioPersonal,
+  type ContrasenaTemporalGenerada,
   type DatosAprobacion,
   type EstadoCuenta,
   type MiembroPersonal,

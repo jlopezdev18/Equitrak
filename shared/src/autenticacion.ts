@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-// Reglas de los formularios de login y registro (docs/autenticacion.md, sección 3).
+// Reglas de los formularios de login, registro y cambio de contraseña
+// (docs/autenticacion.md, sección 3).
 // El frontend las usa con react-hook-form y el backend con `validar()` (ADR 0002).
 // Validan sin transformar: los valores se envían tal como se escribieron.
 
@@ -28,26 +29,45 @@ export const loginSchema = z.object({
 
 export type DatosLogin = z.infer<typeof loginSchema>
 
+/** Contraseña nueva: obligatoria y con un mínimo de 8 caracteres, como indica la plantilla. */
+const contrasenaNueva = z.string().min(1, mensajes.contrasena).min(8, mensajes.longitudContrasena)
+
 /** Lo mínimo para comparar las contraseñas aunque otros campos tengan errores. */
 const contrasenasComparables = z.object({
   password: z.string(),
   passwordConfirm: z.string().min(1),
 })
 
+/** La confirmación debe coincidir exactamente con la contraseña. */
+const confirmacionCoincide = {
+  message: mensajes.noCoinciden,
+  path: ['passwordConfirm'],
+  // Zod omite las reglas del objeto si algún campo falla; esta debe mostrarse igual.
+  when: ({ value }: { value: unknown }) => contrasenasComparables.safeParse(value).success,
+}
+
 export const registroSchema = z
   .object({
     name: z.string().refine((valor) => valor.trim() !== '', mensajes.nombre),
     email: correo,
     phone: z.string().refine((valor) => valor.trim().length >= 7, mensajes.telefono),
-    password: z.string().min(1, mensajes.contrasena).min(8, mensajes.longitudContrasena),
+    password: contrasenaNueva,
     passwordConfirm: z.string().min(1, mensajes.confirmacion),
     terms: z.boolean().refine(Boolean, mensajes.terminos),
   })
-  .refine((datos) => datos.passwordConfirm === datos.password, {
-    message: mensajes.noCoinciden,
-    path: ['passwordConfirm'],
-    // Zod omite las reglas del objeto si algún campo falla; esta debe mostrarse igual.
-    when: ({ value }) => contrasenasComparables.safeParse(value).success,
-  })
+  .refine((datos) => datos.passwordConfirm === datos.password, confirmacionCoincide)
 
 export type DatosRegistro = z.infer<typeof registroSchema>
+
+/**
+ * Cambio obligatorio de una contraseña temporal (ADR 0006, docs/autenticacion.md):
+ * `POST /api/auth/contrasena`. Usa los nombres y las reglas del registro.
+ */
+export const cambioContrasenaSchema = z
+  .object({
+    password: contrasenaNueva,
+    passwordConfirm: z.string().min(1, mensajes.confirmacion),
+  })
+  .refine((datos) => datos.passwordConfirm === datos.password, confirmacionCoincide)
+
+export type DatosCambioContrasena = z.infer<typeof cambioContrasenaSchema>
