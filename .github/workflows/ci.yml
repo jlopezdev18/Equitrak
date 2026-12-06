@@ -86,7 +86,8 @@ jobs:
         image: postgres:17-alpine
         env:
           POSTGRES_USER: equitrak
-          POSTGRES_PASSWORD: equitrak
+          # Sin contraseña: el contenedor es efímero y solo lo usa este job.
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: equitrak_test
         ports:
           - 5432:5432
@@ -97,7 +98,7 @@ jobs:
           --health-retries 10
 
     env:
-      TEST_DATABASE_URL: postgres://equitrak:equitrak@localhost:5432/equitrak_test
+      TEST_DATABASE_URL: postgres://equitrak@localhost:5432/equitrak_test
 
     steps:
       - name: Descargar el repositorio

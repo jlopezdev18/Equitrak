@@ -8,3 +8,9 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Cobertura de las pruebas (npm run coverage): solo se suben los reportes que
+# leen los evaluadores y SonarCloud.
+coverage/*
+!coverage/lcov.info
+!coverage/coverage-summary.json
