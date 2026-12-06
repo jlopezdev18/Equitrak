@@ -1,0 +1,82 @@
+/* Página no encontrada: una columna centrada con la paleta de las plantillas. */
+
+/* Layout. */
+.not-found-page {
+  --radius: 0.5rem;
+  --target-size: 2.75rem;
+  --motion-duration: 150ms;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  padding: var(--space-5) max(var(--space-5), env(safe-area-inset-left));
+  text-align: center;
+}
+
+.not-found-page .not-found-mark {
+  inline-size: 4rem;
+  block-size: 4rem;
+}
+
+.not-found-page .not-found-code {
+  margin-block: var(--space-4) var(--space-1);
+  color: var(--color-accent);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.not-found-page h1 {
+  margin-block: 0 var(--space-3);
+  color: var(--color-primary-dark);
+  font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem);
+  text-wrap: balance;
+}
+
+.not-found-page p {
+  max-inline-size: 32rem;
+  margin-block: 0 var(--space-5);
+  color: var(--color-text-soft);
+  line-height: 1.5;
+}
+
+/* Enlace y sus estados. */
+.not-found-page .not-found-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  padding-inline: var(--space-5);
+  border-radius: var(--radius);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--color-primary);
+  transition: background-color var(--motion-duration) ease;
+  touch-action: manipulation;
+}
+
+.not-found-page .not-found-link:hover {
+  background: var(--color-primary-dark);
+}
+
+.not-found-page .not-found-link:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* Breakpoints. */
+@media (max-width: 23.75rem) {
+  .not-found-page .not-found-link {
+    align-self: stretch;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .not-found-page .not-found-link {
+    transition: none;
+  }
+}

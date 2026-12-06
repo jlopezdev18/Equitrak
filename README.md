@@ -3,6 +3,14 @@
 [![CI](https://github.com/jlopezdev18/Equitrak/actions/workflows/ci.yml/badge.svg)](https://github.com/jlopezdev18/Equitrak/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/jlopezdev18/Equitrak/actions/workflows/codeql.yml/badge.svg)](https://github.com/jlopezdev18/Equitrak/actions/workflows/codeql.yml)
 [![Despliegue](https://github.com/jlopezdev18/Equitrak/actions/workflows/despliegue.yml/badge.svg)](https://github.com/jlopezdev18/Equitrak/actions/workflows/despliegue.yml)
+[![SonarCloud](https://github.com/jlopezdev18/Equitrak/actions/workflows/sonarcloud.yml/badge.svg)](https://github.com/jlopezdev18/Equitrak/actions/workflows/sonarcloud.yml)
+
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=jlopezdev18_Equitrak&metric=alert_status)](https://sonarcloud.io/summary/overall?id=jlopezdev18_Equitrak)
+[![Cobertura](https://sonarcloud.io/api/project_badges/measure?project=jlopezdev18_Equitrak&metric=coverage)](https://sonarcloud.io/component_measures?id=jlopezdev18_Equitrak&metric=coverage)
+[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=jlopezdev18_Equitrak&metric=bugs)](https://sonarcloud.io/project/issues?id=jlopezdev18_Equitrak&types=BUG)
+[![Vulnerabilidades](https://sonarcloud.io/api/project_badges/measure?project=jlopezdev18_Equitrak&metric=vulnerabilities)](https://sonarcloud.io/project/issues?id=jlopezdev18_Equitrak&types=VULNERABILITY)
+[![Code smells](https://sonarcloud.io/api/project_badges/measure?project=jlopezdev18_Equitrak&metric=code_smells)](https://sonarcloud.io/project/issues?id=jlopezdev18_Equitrak&types=CODE_SMELL)
+[![Duplicación](https://sonarcloud.io/api/project_badges/measure?project=jlopezdev18_Equitrak&metric=duplicated_lines_density)](https://sonarcloud.io/component_measures?id=jlopezdev18_Equitrak&metric=duplicated_lines_density)
 
 Sistema de Gestión de Alquileres y Seguimiento de Equipos y Maquinaria.
 
@@ -256,6 +264,33 @@ Documentación: [Vitest](https://vitest.dev/guide/) y
 `npm run typecheck` verifica los tipos de los tres paquetes. `npm run build`
 comprueba los tipos del frontend antes de compilar.
 
+### Cobertura
+
+Para medir la cobertura de las pruebas de los tres paquetes, inicia la base de
+pruebas (`npm run db:up`) y ejecuta desde la raíz:
+
+```bash
+npm run coverage
+```
+
+[`vitest.config.ts`](vitest.config.ts) de la raíz ejecuta las suites de `shared`,
+`backend` y `frontend` como proyectos de Vitest, cada una con su propia
+configuración (jsdom en el frontend; PostgreSQL y archivos en serie en el
+backend), y mide la cobertura con `@vitest/coverage-v8`. El resultado se reúne
+en `coverage/`:
+
+- `coverage/lcov.info`: cobertura por línea, la que importa SonarCloud.
+- `coverage/coverage-summary.json`: porcentajes totales y por archivo.
+
+Ambos archivos se suben al repositorio, con rutas relativas a la raíz; el resto
+de `coverage/` se ignora. Regenéralos con `npm run coverage` antes de una
+entrega. La terminal muestra la tabla por archivo, y el comando falla si la
+cobertura de líneas baja del 60 %.
+
+Se mide `src/` de cada paquete, sin las pruebas, los ayudantes de
+`backend/src/test/` y `frontend/src/test/`, ni los scripts de
+`backend/src/scripts/`.
+
 ## Formato, lint e integración continua
 
 Los comandos siguientes se ejecutan desde la raíz:
@@ -271,6 +306,7 @@ Los comandos siguientes se ejecutan desde la raíz:
 | `npm run build`        | Compilar el frontend con Vite.                                     |
 | `npm run build:vercel` | Compilar el frontend y generar `.vercel/output` para desplegar.    |
 | `npm run check`        | Reproducir la CI: formato, lint, tipos, pruebas y compilación.     |
+| `npm run coverage`     | Medir la cobertura de las pruebas de los tres paquetes.            |
 
 Prettier incluye TypeScript, JavaScript, CSS, HTML, JSON, Markdown y YAML.
 Se excluyen dependencias, archivos generados, lockfiles y las skills de `.agents/`.
@@ -300,6 +336,35 @@ del repositorio.
 
 La rama `main` está protegida: solo acepta cambios mediante pull request y
 cuando los cuatro checks anteriores están en verde.
+
+### SonarCloud
+
+El workflow [SonarCloud](.github/workflows/sonarcloud.yml) analiza la calidad
+del código en cada pull request y en cada push a `main`. Ejecuta
+`npm run coverage` contra un PostgreSQL de servicio y envía el análisis a
+SonarCloud con la cobertura de `coverage/lcov.info`. Los resultados están en
+[SonarCloud](https://sonarcloud.io/summary/overall?id=jlopezdev18_Equitrak) y
+en los badges del inicio.
+
+| Dato          | Valor                                                  |
+| ------------- | ------------------------------------------------------ |
+| Organización  | `jlopezdev18`                                          |
+| Project key   | `jlopezdev18_Equitrak`                                 |
+| Configuración | [`sonar-project.properties`](sonar-project.properties) |
+
+- Se analizan `frontend/src`, `backend/src` y `shared/src`. Los archivos
+  `*.test.ts` y `*.test.tsx` y los ayudantes de `src/test/` se analizan como
+  pruebas. Quedan fuera los compilados, la salida de Vercel, las migraciones de
+  `backend/drizzle/` y las plantillas `equitrak-login.html` y
+  `equitrak-register.html`.
+- La cobertura excluye lo mismo que `npm run coverage`: los scripts de
+  `backend/src/scripts/` no cuentan.
+- El análisis automático de SonarCloud está desactivado, porque no importa la
+  cobertura: el análisis se hace solo desde GitHub Actions.
+- El escaneo usa el secreto `SONAR_TOKEN` del repositorio. Si no existe, como en
+  los pull requests desde forks, el workflow genera la cobertura, omite el
+  escaneo y termina en verde.
+- No es uno de los checks obligatorios de `main`.
 
 ## Despliegue en Vercel
 
@@ -360,7 +425,7 @@ cuerpo de error común y sin datos de ninguna cuenta:
 Las rutas solo para el admin añaden `requiereRol('admin')`: con una sesión de
 otro rol responden `403` con `{ "error": { "codigo": "ACCESO_DENEGADO", ... } }`
 y sin datos. No se entrega una ruta del frontend, como `/dashboard`, porque la
-SPA responde `200` con `index.html` a cualquier ruta.
+SPA responde `200` con `index.html` en todas sus rutas.
 
 Para comprobarlo en producción:
 
@@ -372,6 +437,61 @@ curl -i https://equitrak-xi.vercel.app/api/auth/yo
 
 Los dos primeros muestran `x-content-type-options: nosniff` y el resto de
 headers; el tercero, `HTTP/2 401` y el cuerpo `NO_AUTENTICADO`.
+
+### PWA, SEO, login y página no encontrada
+
+El sitio se puede instalar como app y compartir con vista previa. Los archivos
+estáticos están en `frontend/public/` y Vite los copia tal cual a la raíz:
+
+| Archivo                               | Contenido                                                                                |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `manifest.webmanifest`                | Nombre, colores, `display: standalone` e íconos de 192 y 512 px, uno `maskable`.         |
+| `icon-*.png` y `apple-touch-icon.png` | Íconos PNG de 192, 512 y 512 `maskable`, y el de iOS de 180 px, dibujados desde el logo. |
+| `sw.js` y `offline.html`              | Service worker y la página que muestra sin conexión.                                     |
+| `og-image.jpg`                        | Imagen de 1200 × 630 para Open Graph y `twitter:card`.                                   |
+| `robots.txt`                          | Permite rastrear el sitio y excluye `/api/`.                                             |
+| `verificacion.txt`                    | El código de verificación, que también está en la meta `verificacion` de `index.html`.   |
+
+`frontend/index.html` enlaza el manifest, el `apple-touch-icon` y el
+`theme-color`, y trae las etiquetas Open Graph y de Twitter con URLs absolutas
+de producción.
+
+El service worker solo se registra en producción
+(`frontend/src/registerServiceWorker.ts`). Carga las páginas primero de la red y
+guarda una copia; sin conexión, abre la copia de una página ya visitada o, si no
+hay, `offline.html`. Los archivos de `/assets/` salen de la caché. Nunca responde
+ni guarda nada de `/api`, porque son datos privados de la sesión. Para invalidar
+lo que guardó, cambia la constante `CACHE` de `sw.js`.
+
+Las rutas que no existen muestran «Página no encontrada» con estado `404`. El
+`config.json` sirve `index.html` con `200` en las rutas del frontend, y
+`404.html` con `404` en cualquier otra. Vite genera `404.html` al compilar: es
+`index.html` con la página ya escrita, para quien no ejecuta JavaScript, y React
+la sustituye al cargar. Las rutas del frontend están en
+`shared/src/rutas-del-frontend.ts`; al añadir una ruta de primer nivel en
+`frontend/src/routes.tsx`, añádela también ahí. La prueba
+`frontend/src/routes.vercel.test.ts` falla si no coinciden.
+
+`/` y `/login` reciben `login.html`, con el formulario de inicio de sesión ya en
+el HTML. Al compilar, `vite.config.ts` compila
+`frontend/src/features/auth/renderLogin.tsx` para Node, lo renderiza con los
+mismos componentes de la app y escribe el resultado dentro de `#root`. React lo
+sustituye al cargar. `renderLogin.test.tsx` comprueba que coincide con lo que
+React muestra en `/login`.
+
+Al minificar el CSS, Lightning CSS conserva `min-width` y `max-width` en las media
+queries, en lugar de reescribirlas como `width<=40rem` (`css.lightningcss` en
+`vite.config.ts`).
+
+Para comprobarlo en producción:
+
+```bash
+curl -s https://equitrak-xi.vercel.app/manifest.webmanifest
+curl -sI https://equitrak-xi.vercel.app/robots.txt
+curl -s https://equitrak-xi.vercel.app/verificacion.txt
+curl -s -o /dev/null -w '%{http_code}\n' https://equitrak-xi.vercel.app/no-existe
+curl -s https://equitrak-xi.vercel.app/login | grep -o 'type="password"'
+```
 
 ### Configuración inicial
 

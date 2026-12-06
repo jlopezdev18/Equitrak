@@ -1,8 +1,13 @@
 import express from 'express'
 import { crearRutasAuth, crearRutasPersonal } from './modules/auth/index.ts'
-import { crearRutasCategorias } from './modules/catalogo/index.ts'
+import { crearRutasCategorias, crearRutasEquipos } from './modules/catalogo/index.ts'
 import { crearRutasClientes } from './modules/clientes/index.ts'
 import { crearRutasSalud } from './modules/salud/index.ts'
+import {
+  equiposConEstado,
+  obtenerEstadosFisicos,
+  registrarAlta,
+} from './modules/seguimiento/index.ts'
 import type { Db } from './shared/db.ts'
 import { manejadorErrores, rutaNoEncontrada } from './shared/errors.ts'
 
@@ -24,6 +29,12 @@ export function crearApp({ db, cookieSegura }: Dependencias) {
   api.use('/personal', crearRutasPersonal(db))
   api.use('/salud', crearRutasSalud(db))
   api.use('/clientes', crearRutasClientes(db))
+  // Catálogo recibe aquí las funciones de seguimiento para no importarlo: seguimiento
+  // depende de catálogo (docs/arquitectura/c4.md) y así no hay ciclo entre ellos.
+  api.use(
+    '/equipos',
+    crearRutasEquipos(db, { registrarAlta, obtenerEstadosFisicos, equiposConEstado }),
+  )
   api.use(rutaNoEncontrada)
 
   app.use('/api', api)
