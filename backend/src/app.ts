@@ -1,5 +1,6 @@
 import express from 'express'
 import { crearRutasAuth } from './modules/auth/index.ts'
+import { crearRutasCategorias } from './modules/catalogo/index.ts'
 import { crearRutasSalud } from './modules/salud/index.ts'
 import type { Db } from './shared/db.ts'
 import { manejadorErrores, rutaNoEncontrada } from './shared/errors.ts'
@@ -18,6 +19,7 @@ export function crearApp({ db, cookieSegura }: Dependencias) {
   const api = express.Router()
   api.use(express.json())
   api.use('/auth', crearRutasAuth(db, { cookieSegura }))
+  api.use('/categorias', crearRutasCategorias(db))
   api.use('/salud', crearRutasSalud(db))
   api.use(rutaNoEncontrada)
 
