@@ -360,7 +360,7 @@ cuerpo de error común y sin datos de ninguna cuenta:
 Las rutas solo para el admin añaden `requiereRol('admin')`: con una sesión de
 otro rol responden `403` con `{ "error": { "codigo": "ACCESO_DENEGADO", ... } }`
 y sin datos. No se entrega una ruta del frontend, como `/dashboard`, porque la
-SPA responde `200` con `index.html` a cualquier ruta.
+SPA responde `200` con `index.html` en todas sus rutas.
 
 Para comprobarlo en producción:
 
@@ -372,6 +372,49 @@ curl -i https://equitrak-xi.vercel.app/api/auth/yo
 
 Los dos primeros muestran `x-content-type-options: nosniff` y el resto de
 headers; el tercero, `HTTP/2 401` y el cuerpo `NO_AUTENTICADO`.
+
+### PWA, SEO y página no encontrada
+
+El sitio se puede instalar como app y compartir con vista previa. Los archivos
+estáticos están en `frontend/public/` y Vite los copia tal cual a la raíz:
+
+| Archivo                               | Contenido                                                                                |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `manifest.webmanifest`                | Nombre, colores, `display: standalone` e íconos de 192 y 512 px, uno `maskable`.         |
+| `icon-*.png` y `apple-touch-icon.png` | Íconos PNG de 192, 512 y 512 `maskable`, y el de iOS de 180 px, dibujados desde el logo. |
+| `sw.js` y `offline.html`              | Service worker y la página que muestra sin conexión.                                     |
+| `og-image.jpg`                        | Imagen de 1200 × 630 para Open Graph y `twitter:card`.                                   |
+| `robots.txt`                          | Permite rastrear el sitio y excluye `/api/`.                                             |
+| `verificacion.txt`                    | El código de verificación, que también está en la meta `verificacion` de `index.html`.   |
+
+`frontend/index.html` enlaza el manifest, el `apple-touch-icon` y el
+`theme-color`, y trae las etiquetas Open Graph y de Twitter con URLs absolutas
+de producción.
+
+El service worker solo se registra en producción
+(`frontend/src/registerServiceWorker.ts`). Carga las páginas primero de la red y
+guarda una copia; sin conexión, abre la copia de una página ya visitada o, si no
+hay, `offline.html`. Los archivos de `/assets/` salen de la caché. Nunca responde
+ni guarda nada de `/api`, porque son datos privados de la sesión. Para invalidar
+lo que guardó, cambia la constante `CACHE` de `sw.js`.
+
+Las rutas que no existen muestran «Página no encontrada» con estado `404`. El
+`config.json` sirve `index.html` con `200` en `/` y en las rutas del frontend, y
+`404.html` con `404` en cualquier otra. Vite genera `404.html` al compilar: es
+`index.html` con la página ya escrita, para quien no ejecuta JavaScript, y React
+la sustituye al cargar. Las rutas del frontend están en
+`shared/src/rutas-del-frontend.ts`; al añadir una ruta de primer nivel en
+`frontend/src/routes.tsx`, añádela también ahí. La prueba
+`frontend/src/routes.vercel.test.ts` falla si no coinciden.
+
+Para comprobarlo en producción:
+
+```bash
+curl -s https://equitrak-xi.vercel.app/manifest.webmanifest
+curl -sI https://equitrak-xi.vercel.app/robots.txt
+curl -s https://equitrak-xi.vercel.app/verificacion.txt
+curl -s -o /dev/null -w '%{http_code}\n' https://equitrak-xi.vercel.app/no-existe
+```
 
 ### Configuración inicial
 
