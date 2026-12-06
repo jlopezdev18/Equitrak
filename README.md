@@ -373,7 +373,7 @@ curl -i https://equitrak-xi.vercel.app/api/auth/yo
 Los dos primeros muestran `x-content-type-options: nosniff` y el resto de
 headers; el tercero, `HTTP/2 401` y el cuerpo `NO_AUTENTICADO`.
 
-### PWA, SEO y página no encontrada
+### PWA, SEO, login y página no encontrada
 
 El sitio se puede instalar como app y compartir con vista previa. Los archivos
 estáticos están en `frontend/public/` y Vite los copia tal cual a la raíz:
@@ -399,13 +399,24 @@ ni guarda nada de `/api`, porque son datos privados de la sesión. Para invalida
 lo que guardó, cambia la constante `CACHE` de `sw.js`.
 
 Las rutas que no existen muestran «Página no encontrada» con estado `404`. El
-`config.json` sirve `index.html` con `200` en `/` y en las rutas del frontend, y
+`config.json` sirve `index.html` con `200` en las rutas del frontend, y
 `404.html` con `404` en cualquier otra. Vite genera `404.html` al compilar: es
 `index.html` con la página ya escrita, para quien no ejecuta JavaScript, y React
 la sustituye al cargar. Las rutas del frontend están en
 `shared/src/rutas-del-frontend.ts`; al añadir una ruta de primer nivel en
 `frontend/src/routes.tsx`, añádela también ahí. La prueba
 `frontend/src/routes.vercel.test.ts` falla si no coinciden.
+
+`/` y `/login` reciben `login.html`, con el formulario de inicio de sesión ya en
+el HTML. Al compilar, `vite.config.ts` compila
+`frontend/src/features/auth/renderLogin.tsx` para Node, lo renderiza con los
+mismos componentes de la app y escribe el resultado dentro de `#root`. React lo
+sustituye al cargar. `renderLogin.test.tsx` comprueba que coincide con lo que
+React muestra en `/login`.
+
+Al minificar el CSS, Lightning CSS conserva `min-width` y `max-width` en las media
+queries, en lugar de reescribirlas como `width<=40rem` (`css.lightningcss` en
+`vite.config.ts`).
 
 Para comprobarlo en producción:
 
@@ -414,6 +425,7 @@ curl -s https://equitrak-xi.vercel.app/manifest.webmanifest
 curl -sI https://equitrak-xi.vercel.app/robots.txt
 curl -s https://equitrak-xi.vercel.app/verificacion.txt
 curl -s -o /dev/null -w '%{http_code}\n' https://equitrak-xi.vercel.app/no-existe
+curl -s https://equitrak-xi.vercel.app/login | grep -o 'type="password"'
 ```
 
 ### Configuración inicial
