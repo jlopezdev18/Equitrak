@@ -53,6 +53,9 @@ const config = {
     // Primero los archivos de static/; lo que no exista sigue con las reglas siguientes.
     { handle: 'filesystem' },
     { src: '^/api(?:/.*)?$', dest: '/api' },
+    // El login, con el formulario ya escrito en el HTML para quien no ejecuta JavaScript.
+    // `/` también: React Router lleva de ahí a /login.
+    { src: '^/(?:login/?)?$', dest: '/login.html' },
     // Rutas del frontend, como /registro: React Router las resuelve en el navegador.
     { src: rutaDelFrontend, dest: '/index.html' },
     // Cualquier otra: la página no encontrada, ya escrita en el HTML y con estado 404.
@@ -99,12 +102,15 @@ export async function construirSalidaVercel({
   frontendDist,
   salida,
 }: OpcionesSalidaVercel): Promise<void> {
-  // Sin 404.html, las rutas que no existen recibirían la página 404 genérica de Vercel.
-  await access(join(frontendDist, '404.html')).catch((causa: unknown) => {
-    throw new Error(`Falta 404.html en ${frontendDist}; lo genera vite.config.ts.`, {
-      cause: causa,
+  // Sin 404.html, las rutas que no existen recibirían la página 404 genérica de Vercel;
+  // sin login.html, / y /login también.
+  for (const pagina of ['404.html', 'login.html']) {
+    await access(join(frontendDist, pagina)).catch((causa: unknown) => {
+      throw new Error(`Falta ${pagina} en ${frontendDist}; lo genera vite.config.ts.`, {
+        cause: causa,
+      })
     })
-  })
+  }
 
   await rm(salida, { recursive: true, force: true })
   await mkdir(salida, { recursive: true })

@@ -1,3 +1,5 @@
+import { withRootContent } from '../../staticHtml.ts'
+
 /**
  * Contenido estático de NotFoundPage.tsx, para quien recibe el 404 sin ejecutar
  * JavaScript (buscadores, curl). Al cargar, React lo sustituye por la misma página.
@@ -15,19 +17,13 @@ const staticPage = `<main class="not-found-page">
         <a class="not-found-link" href="/">Volver al inicio</a>
       </main>`
 
-const root = '<div id="root"></div>'
-
 /**
  * Crea el 404.html a partir del index.html compilado: el mismo documento, con la
  * página no encontrada dentro de #root, su título y `noindex`. Vercel lo sirve con
  * estado 404 en las rutas que no son del frontend (backend/src/scripts/salida-vercel.ts).
  */
 export function notFoundHtml(indexHtml: string): string {
-  if (!indexHtml.includes(root)) {
-    throw new Error(`index.html no tiene el contenedor de React ${root}`)
-  }
-  return indexHtml
+  return withRootContent(indexHtml, staticPage)
     .replace(/<title>[^<]*<\/title>/, '<title>Página no encontrada — Equitrak</title>')
     .replace('</head>', '  <meta name="robots" content="noindex" />\n  </head>')
-    .replace(root, `<div id="root">\n      ${staticPage}\n    </div>`)
 }

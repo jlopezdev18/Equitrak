@@ -52,6 +52,7 @@ beforeAll(async () => {
   await mkdir(join(frontendDist, 'assets'), { recursive: true })
   await writeFile(join(frontendDist, 'index.html'), '<!doctype html><title>Equitrak</title>')
   await writeFile(join(frontendDist, '404.html'), '<!doctype html><h1>Página no encontrada</h1>')
+  await writeFile(join(frontendDist, 'login.html'), '<!doctype html><input type="password" />')
   await writeFile(join(frontendDist, 'assets/app.js'), 'console.log("app")')
 
   salida = join(carpeta, 'output')
@@ -84,7 +85,7 @@ describe('construirSalidaVercel', () => {
     })
   })
 
-  it('sirve primero los archivos, envía /api a la función, las rutas del frontend a index.html y el resto a 404.html', async () => {
+  it('sirve primero los archivos, envía /api a la función, / y /login a login.html, las rutas del frontend a index.html y el resto a 404.html', async () => {
     expect(await leerJson(join(salida, 'config.json'))).toEqual({
       version: 3,
       routes: [
@@ -110,13 +111,21 @@ describe('construirSalidaVercel', () => {
         },
         { handle: 'filesystem' },
         { src: '^/api(?:/.*)?$', dest: '/api' },
+        { src: '^/(?:login/?)?$', dest: '/login.html' },
         { src: rutaDelFrontend, dest: '/index.html' },
         { src: '^/.*$', dest: '/404.html', status: 404 },
       ],
     })
   })
 
-  it.each(['/', '/login', '/registro', '/dashboard', '/equipos', '/equipos/12', '/login/'])(
+  it.each(['/', '/login', '/login/'])(
+    'sirve login.html, con el formulario ya escrito, en %s',
+    async (ruta) => {
+      expect(await reglaDeRuta(ruta)).toEqual({ src: '^/(?:login/?)?$', dest: '/login.html' })
+    },
+  )
+
+  it.each(['/registro', '/dashboard', '/equipos', '/equipos/12', '/login/x'])(
     'sirve index.html con estado 200 en la ruta del frontend %s',
     async (ruta) => {
       expect(await reglaDeRuta(ruta)).toEqual({ src: rutaDelFrontend, dest: '/index.html' })
@@ -155,6 +164,17 @@ describe('construirSalidaVercel', () => {
     await expect(
       construirSalidaVercel({ frontendDist: sin404, salida: join(carpeta, 'salida-sin-404') }),
     ).rejects.toThrow(/404\.html/)
+  })
+
+  it('falla si el frontend compilado no trae login.html', async () => {
+    const sinLogin = join(carpeta, 'dist-sin-login')
+    await mkdir(sinLogin, { recursive: true })
+    await writeFile(join(sinLogin, 'index.html'), '<!doctype html>')
+    await writeFile(join(sinLogin, '404.html'), '<!doctype html>')
+
+    await expect(
+      construirSalidaVercel({ frontendDist: sinLogin, salida: join(carpeta, 'salida-sin-login') }),
+    ).rejects.toThrow(/login\.html/)
   })
 
   it('declara la función de la API para Node.js 24', async () => {
