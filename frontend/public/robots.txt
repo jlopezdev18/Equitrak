@@ -1,0 +1,4 @@
+# Equitrak: el sitio se puede rastrear; la API no.
+User-agent: *
+Allow: /
+Disallow: /api/

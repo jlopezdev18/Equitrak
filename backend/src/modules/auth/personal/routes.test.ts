@@ -1,0 +1,391 @@
+import { eq } from 'drizzle-orm'
+import request from 'supertest'
+import { describe, expect, it } from 'vitest'
+import { baseDePruebas, crearAppDePrueba } from '../../../test/base-de-pruebas.ts'
+import { crearPersonal } from '../../../test/datos-de-prueba.ts'
+import { cifrarContrasena } from '../contrasenas.ts'
+import { personal, sesiones } from '../schema.ts'
+import { generarToken, hashDelToken } from '../sesiones.ts'
+
+type DatosPersonal = Partial<typeof personal.$inferInsert>
+
+/** Guarda una sesión vigente del miembro y devuelve su cabecera Cookie. */
+async function cookieDe(personalId: number): Promise<string> {
+  const token = generarToken()
+  await baseDePruebas()
+    .insert(sesiones)
+    .values({
+      id: hashDelToken(token),
+      personalId,
+      expiraEn: new Date(Date.now() + 60_000),
+      recordarme: false,
+    })
+  return `equitrak_sesion=${token}`
+}
+
+/** Miembro aprobado con una sesión abierta. */
+async function conSesion(datos: DatosPersonal = {}) {
+  const miembro = await crearPersonal({ estadoCuenta: 'aprobada', ...datos })
+  return { miembro, cookie: await cookieDe(miembro.id) }
+}
+
+/** Peticiones a /api/personal con la cookie dada, o sin sesión. */
+function api(cookie?: string) {
+  const app = request(crearAppDePrueba())
+  const firmar = <T extends request.Test>(peticion: T) =>
+    cookie ? peticion.set('Cookie', cookie) : peticion
+
+  return {
+    listar: (consulta = '') => firmar(app.get(`/api/personal${consulta}`)),
+    decidir: (id: number | string, datos: object) =>
+      firmar(app.post(`/api/personal/${id}/aprobacion`).send(datos)),
+    cambiar: (id: number | string, datos: object) =>
+      firmar(app.patch(`/api/personal/${id}`).send(datos)),
+  }
+}
+
+async function comoAdmin() {
+  const { miembro: admin, cookie } = await conSesion({ rol: 'admin', nombreCompleto: 'Admin' })
+  return { admin, ...api(cookie) }
+}
+
+/** Lo que responde GET /api/auth/yo con la cookie: 200 si la sesión sigue viva. */
+async function estadoDeLaSesion(cookie: string): Promise<number> {
+  const respuesta = await request(crearAppDePrueba()).get('/api/auth/yo').set('Cookie', cookie)
+  return respuesta.status
+}
+
+/** Cuenta con la contraseña «prueba123» que inicia sesión con su correo. */
+async function crearConContrasena(datos: DatosPersonal) {
+  return crearPersonal({ hashContrasena: await cifrarContrasena('prueba123'), ...datos })
+}
+
+function iniciarSesion(correo: string) {
+  return request(crearAppDePrueba())
+    .post('/api/auth/login')
+    .send({ email: correo, password: 'prueba123', remember: false })
+}
+
+async function sesionesDe(personalId: number) {
+  return baseDePruebas().select().from(sesiones).where(eq(sesiones.personalId, personalId))
+}
+
+const accesoDenegado = {
+  error: { codigo: 'ACCESO_DENEGADO', mensaje: 'No tiene permiso para realizar esta acción.' },
+}
+
+const noEncontrado = {
+  error: { codigo: 'NO_ENCONTRADO', mensaje: 'El miembro del personal no existe.' },
+}
+
+describe('protección de /api/personal', () => {
+  it('responde 401 sin sesión', async () => {
+    const respuesta = await api().listar()
+
+    expect(respuesta.status).toBe(401)
+  })
+
+  it.each([
+    ['GET /api/personal', (cliente: ReturnType<typeof api>) => cliente.listar()],
+    [
+      'POST /api/personal/:id/aprobacion',
+      (cliente: ReturnType<typeof api>, id: number) => cliente.decidir(id, { decision: 'aprobar' }),
+    ],
+    [
+      'PATCH /api/personal/:id',
+      (cliente: ReturnType<typeof api>, id: number) => cliente.cambiar(id, { activo: false }),
+    ],
+  ])('un empleado recibe 403 en %s y no cambia nada', async (_ruta, pedir) => {
+    const { cookie } = await conSesion({ rol: 'empleado' })
+    const pendiente = await crearPersonal()
+
+    const respuesta = await pedir(api(cookie), pendiente.id)
+
+    expect(respuesta.status).toBe(403)
+    expect(respuesta.body).toEqual(accesoDenegado)
+    const [guardado] = await baseDePruebas()
+      .select()
+      .from(personal)
+      .where(eq(personal.id, pendiente.id))
+    expect(guardado).toMatchObject({ estadoCuenta: 'pendiente', activo: true })
+  })
+})
+
+describe('GET /api/personal', () => {
+  it('lista al personal ordenado por nombre, sin la contraseña, con los datos para paginar', async () => {
+    const { admin, listar } = await comoAdmin()
+    const pendiente = await crearPersonal({
+      nombreCompleto: 'Carla Mejía',
+      correo: 'carla@gmail.com',
+    })
+
+    const respuesta = await listar()
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body).toEqual({
+      datos: [
+        {
+          id: admin.id,
+          nombreCompleto: 'Admin',
+          correo: admin.correo,
+          telefono: '9999-0000',
+          rol: 'admin',
+          estadoCuenta: 'aprobada',
+          activo: true,
+        },
+        {
+          id: pendiente.id,
+          nombreCompleto: 'Carla Mejía',
+          correo: 'carla@gmail.com',
+          telefono: '9999-0000',
+          rol: 'empleado',
+          estadoCuenta: 'pendiente',
+          activo: true,
+        },
+      ],
+      pagina: 1,
+      limite: 20,
+      total: 2,
+    })
+  })
+
+  it('con ?estado=pendiente lista solo las cuentas pendientes sin rechazar', async () => {
+    const { listar } = await comoAdmin()
+    const pendiente = await crearPersonal({ nombreCompleto: 'Beto' })
+    await crearPersonal({ nombreCompleto: 'Rechazado', activo: false })
+    await crearPersonal({ nombreCompleto: 'Empleado', estadoCuenta: 'aprobada' })
+
+    const respuesta = await listar('?estado=pendiente')
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body).toMatchObject({ total: 1, datos: [{ id: pendiente.id }] })
+  })
+
+  it('pagina con ?pagina=&limite=', async () => {
+    const { listar } = await comoAdmin()
+    await crearPersonal({ nombreCompleto: 'Beto' })
+    const carla = await crearPersonal({ nombreCompleto: 'Carla' })
+
+    const respuesta = await listar('?pagina=3&limite=1')
+
+    expect(respuesta.body).toMatchObject({
+      pagina: 3,
+      limite: 1,
+      total: 3,
+      datos: [{ id: carla.id }],
+    })
+  })
+
+  it.each(['?pagina=0', '?pagina=abc', '?limite=0', '?limite=101', '?estado=aprobada'])(
+    'responde 400 con la consulta %s',
+    async (consulta) => {
+      const { listar } = await comoAdmin()
+
+      const respuesta = await listar(consulta)
+
+      expect(respuesta.status).toBe(400)
+      expect(respuesta.body.error.codigo).toBe('VALIDACION')
+    },
+  )
+})
+
+describe('POST /api/personal/:id/aprobacion', () => {
+  it('aprueba una cuenta pendiente, que ya puede iniciar sesión', async () => {
+    const { decidir } = await comoAdmin()
+    const cuenta = await crearConContrasena({ correo: 'nueva@gmail.com' })
+
+    const respuesta = await decidir(cuenta.id, { decision: 'aprobar' })
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body).toMatchObject({ id: cuenta.id, estadoCuenta: 'aprobada', activo: true })
+    expect(respuesta.body).not.toHaveProperty('hashContrasena')
+    expect((await iniciarSesion('nueva@gmail.com')).status).toBe(200)
+  })
+
+  it('rechaza una cuenta pendiente: queda inactiva, no se borra y no puede iniciar sesión', async () => {
+    const { decidir, listar } = await comoAdmin()
+    const cuenta = await crearConContrasena({ correo: 'nueva@gmail.com' })
+
+    const respuesta = await decidir(cuenta.id, { decision: 'rechazar' })
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body).toMatchObject({
+      id: cuenta.id,
+      estadoCuenta: 'pendiente',
+      activo: false,
+    })
+    const login = await iniciarSesion('nueva@gmail.com')
+    expect(login.status).toBe(403)
+    expect(login.body.error.codigo).toBe('CUENTA_INACTIVA')
+    expect((await listar('?estado=pendiente')).body.total).toBe(0)
+  })
+
+  it('aprueba una cuenta rechazada y la vuelve a activar', async () => {
+    const { decidir } = await comoAdmin()
+    const cuenta = await crearPersonal({ activo: false })
+
+    const respuesta = await decidir(cuenta.id, { decision: 'aprobar' })
+
+    expect(respuesta.body).toMatchObject({ estadoCuenta: 'aprobada', activo: true })
+  })
+
+  it.each(['aprobar', 'rechazar'])(
+    'responde 409 al %s una cuenta ya aprobada, sin cambiarla',
+    async (decision) => {
+      const { decidir } = await comoAdmin()
+      const cuenta = await crearPersonal({ estadoCuenta: 'aprobada' })
+
+      const respuesta = await decidir(cuenta.id, { decision })
+
+      expect(respuesta.status).toBe(409)
+      expect(respuesta.body).toEqual({
+        error: { codigo: 'CUENTA_NO_PENDIENTE', mensaje: 'La cuenta ya está aprobada.' },
+      })
+      const [guardada] = await baseDePruebas()
+        .select()
+        .from(personal)
+        .where(eq(personal.id, cuenta.id))
+      expect(guardada.activo).toBe(true)
+    },
+  )
+
+  it('responde 400 si la decisión no es válida', async () => {
+    const { decidir } = await comoAdmin()
+    const cuenta = await crearPersonal()
+
+    const respuesta = await decidir(cuenta.id, { decision: 'borrar' })
+
+    expect(respuesta.status).toBe(400)
+    expect(respuesta.body.error.campos).toEqual({
+      decision: 'Indique si aprueba o rechaza la cuenta.',
+    })
+  })
+
+  it.each([999, 'abc', 0])('responde 404 con el id %j', async (id) => {
+    const { decidir } = await comoAdmin()
+
+    const respuesta = await decidir(id, { decision: 'aprobar' })
+
+    expect(respuesta.status).toBe(404)
+    expect(respuesta.body).toEqual(noEncontrado)
+  })
+})
+
+describe('PATCH /api/personal/:id', () => {
+  it('cambia el rol de un empleado a admin y borra sus sesiones', async () => {
+    const { cambiar } = await comoAdmin()
+    const { miembro, cookie } = await conSesion({ rol: 'empleado' })
+
+    const respuesta = await cambiar(miembro.id, { rol: 'admin' })
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body).toMatchObject({ id: miembro.id, rol: 'admin', activo: true })
+    expect(await sesionesDe(miembro.id)).toEqual([])
+    expect(await estadoDeLaSesion(cookie)).toBe(401)
+  })
+
+  it('quita el rol de admin a otro admin', async () => {
+    const { cambiar } = await comoAdmin()
+    const { miembro } = await conSesion({ rol: 'admin' })
+
+    const respuesta = await cambiar(miembro.id, { rol: 'empleado' })
+
+    expect(respuesta.body).toMatchObject({ rol: 'empleado' })
+  })
+
+  it('desactiva a un miembro, que pierde la sesión en su siguiente petición y no puede volver a entrar', async () => {
+    const { admin, cambiar } = await comoAdmin()
+    const miembro = await crearConContrasena({ correo: 'beto@gmail.com', estadoCuenta: 'aprobada' })
+    const cookie = await cookieDe(miembro.id)
+
+    const respuesta = await cambiar(miembro.id, { activo: false })
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body).toMatchObject({ id: miembro.id, activo: false })
+    expect(await estadoDeLaSesion(cookie)).toBe(401)
+    expect((await iniciarSesion('beto@gmail.com')).status).toBe(403)
+    expect(await sesionesDe(admin.id)).toHaveLength(1)
+  })
+
+  it('reactiva a un miembro desactivado, que vuelve a iniciar sesión', async () => {
+    const { cambiar } = await comoAdmin()
+    const miembro = await crearConContrasena({
+      correo: 'beto@gmail.com',
+      estadoCuenta: 'aprobada',
+      activo: false,
+    })
+
+    const respuesta = await cambiar(miembro.id, { activo: true })
+
+    expect(respuesta.body).toMatchObject({ activo: true })
+    expect((await iniciarSesion('beto@gmail.com')).status).toBe(200)
+  })
+
+  it.each<[string, object]>([
+    ['desactivarse', { activo: false }],
+    ['quitarse el rol de admin', { rol: 'empleado' }],
+  ])('un admin no puede %s a sí mismo', async (_caso, cambio) => {
+    const { admin, cambiar } = await comoAdmin()
+
+    const respuesta = await cambiar(admin.id, cambio)
+
+    expect(respuesta.status).toBe(409)
+    expect(respuesta.body).toEqual({
+      error: {
+        codigo: 'CAMBIO_PROPIO',
+        mensaje: 'No puede desactivarse ni quitarse el rol de admin a sí mismo.',
+      },
+    })
+    const [guardado] = await baseDePruebas()
+      .select()
+      .from(personal)
+      .where(eq(personal.id, admin.id))
+    expect(guardado).toMatchObject({ rol: 'admin', activo: true })
+    expect(await sesionesDe(admin.id)).toHaveLength(1)
+  })
+
+  it('un cambio que no altera nada en la propia cuenta responde 200 y conserva la sesión', async () => {
+    const { admin, cambiar } = await comoAdmin()
+
+    const respuesta = await cambiar(admin.id, { rol: 'admin', activo: true })
+
+    expect(respuesta.status).toBe(200)
+    expect(await sesionesDe(admin.id)).toHaveLength(1)
+  })
+
+  it('responde 409 con una cuenta pendiente, que se aprueba o rechaza aparte', async () => {
+    const { cambiar } = await comoAdmin()
+    const pendiente = await crearPersonal()
+
+    const respuesta = await cambiar(pendiente.id, { rol: 'admin' })
+
+    expect(respuesta.status).toBe(409)
+    expect(respuesta.body).toEqual({
+      error: {
+        codigo: 'CUENTA_PENDIENTE',
+        mensaje: 'Apruebe o rechace la cuenta antes de cambiarla.',
+      },
+    })
+  })
+
+  it('responde 400 si no hay nada que cambiar', async () => {
+    const { cambiar } = await comoAdmin()
+    const miembro = await crearPersonal({ estadoCuenta: 'aprobada' })
+
+    const respuesta = await cambiar(miembro.id, {})
+
+    expect(respuesta.status).toBe(400)
+    expect(respuesta.body.error.campos).toEqual({
+      datos: 'Indique el rol o el estado que desea cambiar.',
+    })
+  })
+
+  it('responde 404 si el miembro no existe', async () => {
+    const { cambiar } = await comoAdmin()
+
+    const respuesta = await cambiar(999, { activo: false })
+
+    expect(respuesta.status).toBe(404)
+    expect(respuesta.body).toEqual(noEncontrado)
+  })
+})

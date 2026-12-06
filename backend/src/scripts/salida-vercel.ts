@@ -1,8 +1,9 @@
 // Genera el despliegue en el formato de la Build Output API v3 de Vercel (ADR 0014):
 // el frontend como archivos estáticos y la API como una sola función de Node.js.
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { access, cp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { rutasDelFrontend } from '@equitrak/shared/rutas-del-frontend'
 import { build } from 'esbuild'
 
 const entradaFuncion = fileURLToPath(new URL('../vercel.ts', import.meta.url))
@@ -26,6 +27,12 @@ const headersSeguridad = {
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
 }
 
+/**
+ * `/` y las rutas de React Router, con lo que cuelga de ellas (como /equipos/12).
+ * La lista vive en `shared` para que el frontend compruebe que coincide con routes.tsx.
+ */
+const rutaDelFrontend = `^/(?:(?:${rutasDelFrontend.join('|')})(?:/.*)?)?$`
+
 const config = {
   version: 3,
   routes: [
@@ -37,11 +44,22 @@ const config = {
       headers: { 'cache-control': 'public, max-age=31536000, immutable' },
       continue: true,
     },
+    // El tipo del manifest de la PWA se declara para no depender de cómo Vercel trata .webmanifest.
+    {
+      src: '^/manifest\\.webmanifest$',
+      headers: { 'Content-Type': 'application/manifest+json' },
+      continue: true,
+    },
     // Primero los archivos de static/; lo que no exista sigue con las reglas siguientes.
     { handle: 'filesystem' },
     { src: '^/api(?:/.*)?$', dest: '/api' },
+    // El login, con el formulario ya escrito en el HTML para quien no ejecuta JavaScript.
+    // `/` también: React Router lleva de ahí a /login.
+    { src: '^/(?:login/?)?$', dest: '/login.html' },
     // Rutas del frontend, como /registro: React Router las resuelve en el navegador.
-    { src: '^/.*$', dest: '/index.html' },
+    { src: rutaDelFrontend, dest: '/index.html' },
+    // Cualquier otra: la página no encontrada, ya escrita en el HTML y con estado 404.
+    { src: '^/.*$', dest: '/404.html', status: 404 },
   ],
 }
 
@@ -84,6 +102,16 @@ export async function construirSalidaVercel({
   frontendDist,
   salida,
 }: OpcionesSalidaVercel): Promise<void> {
+  // Sin 404.html, las rutas que no existen recibirían la página 404 genérica de Vercel;
+  // sin login.html, / y /login también.
+  for (const pagina of ['404.html', 'login.html']) {
+    await access(join(frontendDist, pagina)).catch((causa: unknown) => {
+      throw new Error(`Falta ${pagina} en ${frontendDist}; lo genera vite.config.ts.`, {
+        cause: causa,
+      })
+    })
+  }
+
   await rm(salida, { recursive: true, force: true })
   await mkdir(salida, { recursive: true })
 
