@@ -39,11 +39,23 @@ export function normalizarTarifa(valor: string): string | null {
   return /[1-9]/.test(tarifa) ? tarifa : null
 }
 
+/**
+ * Separa los enteros en grupos de 3 dígitos desde la derecha: `4500` → `4,500`.
+ * Recorre la cadena una sola vez, sin la búsqueda hacia adelante de una expresión
+ * regular, cuyo coste crece con el cuadrado del número de dígitos.
+ */
+function separarMiles(enteros: string): string {
+  const grupos: string[] = []
+  for (let fin = enteros.length; fin > 0; fin -= 3) {
+    grupos.unshift(enteros.slice(Math.max(0, fin - 3), fin))
+  }
+  return grupos.join(',')
+}
+
 /** Importe en lempiras con 2 decimales y separador de miles: `4500.5` → `L 4,500.50`. */
 export function formatearLempiras(importe: string): string {
   const [enteros, decimales = ''] = importe.split('.')
-  const conMiles = enteros.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-  return `L ${conMiles}.${decimales.padEnd(2, '0').slice(0, 2)}`
+  return `L ${separarMiles(enteros)}.${decimales.padEnd(2, '0').slice(0, 2)}`
 }
 
 const mensajes = {

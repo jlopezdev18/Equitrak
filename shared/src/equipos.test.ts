@@ -58,6 +58,9 @@ describe('formatearLempiras', () => {
     ['4500.00', 'L 4,500.00'],
     ['1250.5', 'L 1,250.50'],
     ['0.75', 'L 0.75'],
+    ['999.00', 'L 999.00'],
+    ['1000.00', 'L 1,000.00'],
+    ['1000000.00', 'L 1,000,000.00'],
     ['9999999999.99', 'L 9,999,999,999.99'],
   ])('muestra %j como %j', (importe, texto) => {
     expect(formatearLempiras(importe)).toBe(texto)
