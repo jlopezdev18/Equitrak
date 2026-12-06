@@ -15,10 +15,33 @@ declare global {
   }
 }
 
-/** Exige una sesión vigente (401 si no la hay) y deja su cuenta en `res.locals`. */
-export function requiereSesion(db: Db): RequestHandler {
+export interface OpcionesSesion {
+  /**
+   * Deja pasar a quien entró con una contraseña temporal. Solo lo usan las rutas
+   * que necesita para cambiarla: GET /api/auth/yo y POST /api/auth/contrasena.
+   */
+  permitirContrasenaTemporal?: boolean
+}
+
+/**
+ * Exige una sesión vigente (401 si no la hay) y deja su cuenta en `res.locals`.
+ * Con una contraseña temporal responde 403 hasta que se cambie (ADR 0006), salvo
+ * en las rutas que lo permiten.
+ */
+export function requiereSesion(
+  db: Db,
+  { permitirContrasenaTemporal = false }: OpcionesSesion = {},
+): RequestHandler {
   return async (req, res, next) => {
-    res.locals.cuenta = await cuentaDeLaSesion(db, leerToken(req.headers.cookie))
+    const cuenta = await cuentaDeLaSesion(db, leerToken(req.headers.cookie))
+    if (cuenta.debeCambiarContrasena && !permitirContrasenaTemporal) {
+      throw new ErrorApp(
+        403,
+        'CONTRASENA_TEMPORAL',
+        'Debe cambiar su contraseña temporal antes de continuar.',
+      )
+    }
+    res.locals.cuenta = cuenta
     next()
   }
 }

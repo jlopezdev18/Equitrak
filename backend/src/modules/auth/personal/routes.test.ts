@@ -3,7 +3,7 @@ import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { baseDePruebas, crearAppDePrueba } from '../../../test/base-de-pruebas.ts'
 import { crearPersonal } from '../../../test/datos-de-prueba.ts'
-import { cifrarContrasena } from '../contrasenas.ts'
+import { cifrarContrasena, verificarContrasena } from '../contrasenas.ts'
 import { personal, sesiones } from '../schema.ts'
 import { generarToken, hashDelToken } from '../sesiones.ts'
 
@@ -41,6 +41,8 @@ function api(cookie?: string) {
       firmar(app.post(`/api/personal/${id}/aprobacion`).send(datos)),
     cambiar: (id: number | string, datos: object) =>
       firmar(app.patch(`/api/personal/${id}`).send(datos)),
+    generarTemporal: (id: number | string) =>
+      firmar(app.post(`/api/personal/${id}/contrasena-temporal`)),
   }
 }
 
@@ -60,10 +62,10 @@ async function crearConContrasena(datos: DatosPersonal) {
   return crearPersonal({ hashContrasena: await cifrarContrasena('prueba123'), ...datos })
 }
 
-function iniciarSesion(correo: string) {
+function iniciarSesion(correo: string, password = 'prueba123') {
   return request(crearAppDePrueba())
     .post('/api/auth/login')
-    .send({ email: correo, password: 'prueba123', remember: false })
+    .send({ email: correo, password, remember: false })
 }
 
 async function sesionesDe(personalId: number) {
@@ -94,6 +96,10 @@ describe('protección de /api/personal', () => {
     [
       'PATCH /api/personal/:id',
       (cliente: ReturnType<typeof api>, id: number) => cliente.cambiar(id, { activo: false }),
+    ],
+    [
+      'POST /api/personal/:id/contrasena-temporal',
+      (cliente: ReturnType<typeof api>, id: number) => cliente.generarTemporal(id),
     ],
   ])('un empleado recibe 403 en %s y no cambia nada', async (_ruta, pedir) => {
     const { cookie } = await conSesion({ rol: 'empleado' })
@@ -384,6 +390,119 @@ describe('PATCH /api/personal/:id', () => {
     const { cambiar } = await comoAdmin()
 
     const respuesta = await cambiar(999, { activo: false })
+
+    expect(respuesta.status).toBe(404)
+    expect(respuesta.body).toEqual(noEncontrado)
+  })
+})
+
+describe('POST /api/personal/:id/contrasena-temporal', () => {
+  async function guardadoDe(id: number) {
+    const [fila] = await baseDePruebas().select().from(personal).where(eq(personal.id, id))
+    return fila
+  }
+
+  it('genera una contraseña temporal, la devuelve una sola vez y guarda solo su hash', async () => {
+    const { generarTemporal } = await comoAdmin()
+    const miembro = await crearConContrasena({ correo: 'beto@gmail.com', estadoCuenta: 'aprobada' })
+
+    const respuesta = await generarTemporal(miembro.id)
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.get('Cache-Control')).toBe('no-store')
+    expect(respuesta.body).toEqual({
+      miembro: expect.objectContaining({ id: miembro.id, activo: true }),
+      contrasenaTemporal: expect.stringMatching(/^[A-Za-z2-9]{12}$/),
+    })
+    expect(respuesta.body.miembro).not.toHaveProperty('hashContrasena')
+    const guardado = await guardadoDe(miembro.id)
+    expect(guardado.debeCambiarContrasena).toBe(true)
+    expect(guardado.hashContrasena).not.toContain(respuesta.body.contrasenaTemporal)
+    await expect(
+      verificarContrasena(respuesta.body.contrasenaTemporal, guardado.hashContrasena),
+    ).resolves.toBe(true)
+  })
+
+  it('borra las sesiones del miembro y no las del admin', async () => {
+    const { admin, generarTemporal } = await comoAdmin()
+    const { miembro, cookie } = await conSesion()
+
+    await generarTemporal(miembro.id)
+
+    expect(await sesionesDe(miembro.id)).toEqual([])
+    expect(await estadoDeLaSesion(cookie)).toBe(401)
+    expect(await sesionesDe(admin.id)).toHaveLength(1)
+  })
+
+  it('el miembro entra con la temporal, no con la anterior, y debe cambiarla', async () => {
+    const { generarTemporal } = await comoAdmin()
+    const miembro = await crearConContrasena({ correo: 'beto@gmail.com', estadoCuenta: 'aprobada' })
+
+    const { contrasenaTemporal } = (await generarTemporal(miembro.id)).body
+
+    expect((await iniciarSesion('beto@gmail.com')).status).toBe(401)
+    const login = await iniciarSesion('beto@gmail.com', contrasenaTemporal)
+    expect(login.status).toBe(200)
+    expect(login.body.debeCambiarContrasena).toBe(true)
+  })
+
+  it('genera una contraseña distinta cada vez', async () => {
+    const { generarTemporal } = await comoAdmin()
+    const miembro = await crearPersonal({ estadoCuenta: 'aprobada' })
+
+    const primera = await generarTemporal(miembro.id)
+    const segunda = await generarTemporal(miembro.id)
+
+    expect(segunda.status).toBe(200)
+    expect(segunda.body.contrasenaTemporal).not.toBe(primera.body.contrasenaTemporal)
+  })
+
+  it.each<[string, DatosPersonal, string, string]>([
+    [
+      'una cuenta pendiente',
+      { estadoCuenta: 'pendiente' },
+      'CUENTA_PENDIENTE',
+      'Apruebe o rechace la cuenta antes de cambiarla.',
+    ],
+    [
+      'una cuenta inactiva',
+      { estadoCuenta: 'aprobada', activo: false },
+      'CUENTA_INACTIVA',
+      'Reactive la cuenta antes de generar una contraseña temporal.',
+    ],
+  ])('responde 409 con %s, sin cambiarla', async (_caso, datos, codigo, mensaje) => {
+    const { generarTemporal } = await comoAdmin()
+    const miembro = await crearPersonal(datos)
+
+    const respuesta = await generarTemporal(miembro.id)
+
+    expect(respuesta.status).toBe(409)
+    expect(respuesta.body).toEqual({ error: { codigo, mensaje } })
+    const guardado = await guardadoDe(miembro.id)
+    expect(guardado.hashContrasena).toBe(miembro.hashContrasena)
+    expect(guardado.debeCambiarContrasena).toBe(false)
+  })
+
+  it('un admin no puede generarse una contraseña temporal a sí mismo', async () => {
+    const { admin, generarTemporal } = await comoAdmin()
+
+    const respuesta = await generarTemporal(admin.id)
+
+    expect(respuesta.status).toBe(409)
+    expect(respuesta.body).toEqual({
+      error: {
+        codigo: 'CAMBIO_PROPIO',
+        mensaje: 'No puede generarse una contraseña temporal a sí mismo.',
+      },
+    })
+    expect(await sesionesDe(admin.id)).toHaveLength(1)
+    expect((await guardadoDe(admin.id)).debeCambiarContrasena).toBe(false)
+  })
+
+  it.each([999, 'abc', 0])('responde 404 con el id %j', async (id) => {
+    const { generarTemporal } = await comoAdmin()
+
+    const respuesta = await generarTemporal(id)
 
     expect(respuesta.status).toBe(404)
     expect(respuesta.body).toEqual(noEncontrado)
