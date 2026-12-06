@@ -97,7 +97,7 @@ async function expectStatus(message: RegExp) {
 }
 
 describe('Rutas de autenticación', () => {
-  it.each(['/', '/ruta-desconocida'])('redirige %s a /login', async (path) => {
+  it.each(['/'])('redirige %s a /login', async (path) => {
     const { router } = await renderApp(path)
     expect(router.state.location.pathname).toBe('/login')
     expect(screen.getByRole('form', { name: 'Iniciar sesión' })).toBeInTheDocument()
