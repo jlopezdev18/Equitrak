@@ -562,7 +562,12 @@ describe('UI de autenticación', () => {
   })
 
   it.each([
-    ['login', 'button', '¿Olvidó su contraseña?', /Vista previa.*recuperación/],
+    [
+      'login',
+      'button',
+      '¿Olvidó su contraseña?',
+      /^Comuníquese con un administrador para que le genere una contraseña temporal\.$/,
+    ],
     ['registro', 'link', 'Términos del servicio', /Vista previa.*Términos/],
     ['registro', 'link', 'Política de privacidad', /Vista previa.*Política/],
   ])('UI-16: muestra el aviso de %s / %s / %s', async (view, role, name, message) => {
