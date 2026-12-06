@@ -19,6 +19,8 @@ async function renderWithSession(path = '/dashboard', sessionAccount: object = a
   const fetchSpy = mockApi({
     'GET /api/auth/yo': { status: 200, body: sessionAccount },
     'GET /api/clientes': { status: 200, body: { datos: [], pagina: 1, limite: 20, total: 0 } },
+    'GET /api/equipos': { status: 200, body: { datos: [], pagina: 1, limite: 20, total: 0 } },
+    'GET /api/categorias': { status: 200, body: [] },
     'GET /api/personal': { status: 200, body: { datos: [], pagina: 1, limite: 20, total: 0 } },
   })
   const user = userEvent.setup()

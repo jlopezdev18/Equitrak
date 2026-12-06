@@ -1,0 +1,66 @@
+import { formatearLempiras } from '@equitrak/shared'
+import { Link, useLoaderData } from 'react-router'
+import { formatDate } from '../../clientes/format.ts'
+import EstadoFisicoBadge from './EstadoFisicoBadge.tsx'
+import type { equipoLoader } from './loaders.ts'
+
+export default function EquipoDetallePage() {
+  const {
+    id,
+    nombre,
+    codigoInterno,
+    numeroSerie,
+    categoria,
+    tarifaDiaria,
+    estadoFisico,
+    ubicacionDeclarada,
+    creadoEn,
+  } = useLoaderData<typeof equipoLoader>()
+
+  return (
+    <div className="equipos">
+      <title>{`${nombre} — Equitrak`}</title>
+      <Link className="equipos-back" to="/equipos">
+        Volver a equipos
+      </Link>
+      <h1>{nombre}</h1>
+      <dl className="equipos-details">
+        <div>
+          <dt>Código interno</dt>
+          <dd>{codigoInterno}</dd>
+        </div>
+        <div>
+          <dt>Número de serie</dt>
+          <dd>{numeroSerie}</dd>
+        </div>
+        <div>
+          <dt>Categoría</dt>
+          <dd>{categoria}</dd>
+        </div>
+        <div>
+          <dt>Tarifa diaria</dt>
+          <dd className="equipos-amount">{formatearLempiras(tarifaDiaria)}</dd>
+        </div>
+        <div>
+          <dt>Estado</dt>
+          <dd>
+            <EstadoFisicoBadge estado={estadoFisico} />
+          </dd>
+        </div>
+        <div>
+          <dt>Ubicación declarada</dt>
+          <dd>{ubicacionDeclarada}</dd>
+        </div>
+        <div>
+          <dt>Registrado el</dt>
+          <dd>{formatDate(creadoEn)}</dd>
+        </div>
+      </dl>
+      <div className="equipos-actions">
+        <Link className="equipos-button" to={`/equipos/${id}/editar`}>
+          Editar
+        </Link>
+      </div>
+    </div>
+  )
+}

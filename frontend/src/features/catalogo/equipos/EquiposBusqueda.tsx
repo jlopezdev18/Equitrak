@@ -1,0 +1,79 @@
+import { estadosFisicos, type Categoria } from '@equitrak/shared'
+import { useId } from 'react'
+import { useForm } from 'react-hook-form'
+import { useSearchParams } from 'react-router'
+import { estadoFisicoLabels } from './formato.ts'
+
+/** Valores del formulario, como los parámetros de la URL; '' es «todos». */
+interface SearchValues {
+  busqueda: string
+  categoria: string
+  estado: string
+}
+
+/**
+ * Búsqueda y filtros de la lista. Los valores viven en la URL: buscar vuelve a la
+ * primera página y omite los parámetros vacíos.
+ */
+export default function EquiposBusqueda({ categorias }: { categorias: Categoria[] }) {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const values: SearchValues = {
+    busqueda: searchParams.get('busqueda') ?? '',
+    categoria: searchParams.get('categoria') ?? '',
+    estado: searchParams.get('estado') ?? '',
+  }
+  // `values` mantiene el formulario igual que la URL, también al volver atrás.
+  const { register, handleSubmit } = useForm<SearchValues>({ values })
+  const searchId = useId()
+  const categoriaId = useId()
+  const estadoId = useId()
+
+  function search({ busqueda, categoria, estado }: SearchValues) {
+    const next = new URLSearchParams()
+    if (busqueda.trim()) next.set('busqueda', busqueda.trim())
+    if (categoria) next.set('categoria', categoria)
+    if (estado) next.set('estado', estado)
+    setSearchParams(next)
+  }
+
+  return (
+    <form className="equipos-search" role="search" onSubmit={handleSubmit(search)}>
+      <div className="equipos-field">
+        <label htmlFor={searchId}>Buscar por código, serie o nombre</label>
+        <input
+          id={searchId}
+          type="search"
+          {...register('busqueda')}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="Ej. EXC-001, CAT0320 o excavadora…"
+        />
+      </div>
+      <div className="equipos-field">
+        <label htmlFor={categoriaId}>Categoría</label>
+        <select id={categoriaId} {...register('categoria')}>
+          <option value="">Todas</option>
+          {categorias.map(({ id, nombre }) => (
+            <option key={id} value={id}>
+              {nombre}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="equipos-field">
+        <label htmlFor={estadoId}>Estado</label>
+        <select id={estadoId} {...register('estado')}>
+          <option value="">Todos</option>
+          {estadosFisicos.map((estado) => (
+            <option key={estado} value={estado}>
+              {estadoFisicoLabels[estado]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <button className="equipos-button" type="submit">
+        Buscar
+      </button>
+    </form>
+  )
+}
