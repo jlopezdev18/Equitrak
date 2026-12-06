@@ -37,12 +37,18 @@ campo, breakpoints adaptables y soporte para movimiento reducido.
 - Validar los campos y presentar mensajes de ayuda o error.
 - Permitir el uso de los formularios mediante teclado.
 - Reflejar el estado de «Recordarme» y de la aceptación de términos y privacidad.
-- Mostrar avisos de vista previa al usar recuperación, términos y privacidad.
+- Mostrar avisos de vista previa al usar términos y privacidad. «¿Olvidó su
+  contraseña?» indica que debe comunicarse con un admin (JOS-41).
 - Enviar el registro a `POST /api/auth/registro`, que crea una cuenta pendiente
   (JOS-36, ADR 0006), y mostrar los errores del servidor junto a su campo.
 - Iniciar sesión con `POST /api/auth/login` y pasar al dashboard; cerrar sesión
   con `POST /api/auth/logout` (JOS-37, ADR 0006). La sesión se guarda en el
   servidor y el navegador solo recibe su cookie `httpOnly`.
+- Restablecer la contraseña con una contraseña temporal que genera un admin
+  desde «Personal» ([personal.md](personal.md)). Quien entra con ella pasa a la
+  pantalla obligatoria `/cambiar-contrasena` y la cambia con
+  `POST /api/auth/contrasena` (JOS-41, ADR 0006). La recuperación por SMS o
+  correo queda fuera de alcance.
 - Mantener el diseño legible y utilizable en escritorio y móvil.
 
 Los formularios tendrán estados inicial, edición, validación incorrecta y
@@ -52,20 +58,20 @@ envío a la API, con el aviso de su resultado.
 
 Las reglas de esta etapa siguen los formularios de las plantillas. Se definen
 una sola vez, como esquemas Zod, en
-[shared/src/autenticacion.ts](../shared/src/autenticacion.ts): `loginSchema` y
-`registroSchema`. Los formularios los aplican con `zodResolver` de
+[shared/src/autenticacion.ts](../shared/src/autenticacion.ts): `loginSchema`,
+`registroSchema` y `cambioContrasenaSchema`. Los formularios los aplican con `zodResolver` de
 react-hook-form, y el backend valida con ellos las peticiones (ADR 0002).
 Validan sin transformar los valores: se envían tal como se escribieron.
 
 ### Inicio de sesión
 
-| Campo o control              | Comportamiento esperado                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------- |
-| Correo electrónico           | Obligatorio y con formato de correo válido; se ignoran espacios externos al validar.        |
-| Contraseña                   | Obligatoria; inicialmente oculta. Se conserva exactamente lo escrito.                       |
-| Mostrar u ocultar contraseña | Alterna la visibilidad y actualiza el nombre accesible y `aria-pressed`.                    |
-| Recordarme                   | Inicialmente desmarcado. Marcado, la sesión dura 30 días; si no, hasta cerrar el navegador. |
-| ¿Olvidó su contraseña?       | Muestra un aviso de vista previa.                                                           |
+| Campo o control              | Comportamiento esperado                                                                      |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| Correo electrónico           | Obligatorio y con formato de correo válido; se ignoran espacios externos al validar.         |
+| Contraseña                   | Obligatoria; inicialmente oculta. Se conserva exactamente lo escrito.                        |
+| Mostrar u ocultar contraseña | Alterna la visibilidad y actualiza el nombre accesible y `aria-pressed`.                     |
+| Recordarme                   | Inicialmente desmarcado. Marcado, la sesión dura 30 días; si no, hasta cerrar el navegador.  |
+| ¿Olvidó su contraseña?       | Indica que debe comunicarse con un administrador para que le genere una contraseña temporal. |
 
 El login exige una contraseña no vacía. La longitud mínima del registro no se
 aplica a este formulario.
@@ -87,6 +93,42 @@ completo. La navegación entre vistas se realiza con los enlaces inferiores.
 | Mostrar u ocultar contraseñas       | Cada botón controla únicamente su campo y conserva el valor introducido.                                                          |
 | Aceptación de términos y privacidad | Inicialmente desmarcada; debe marcarse para completar la validación local.                                                        |
 | Enlaces a términos y privacidad     | Muestran los avisos de vista previa correspondientes.                                                                             |
+
+### Cambio de la contraseña temporal
+
+Pantalla `/cambiar-contrasena`, con el diseño de autenticación (`.auth-page`) y
+sin plantilla propia: la marca y la fotografía del login, un aviso con el nombre
+de la cuenta y el formulario «Cambiar contraseña». Usa `cambioContrasenaSchema`,
+con los nombres y mensajes del registro.
+
+| Campo o control               | Comportamiento esperado                                                                          |
+| ----------------------------- | ------------------------------------------------------------------------------------------------ |
+| Nueva contraseña              | Obligatoria, con un mínimo de 8 caracteres. Inicialmente oculta y con el foco al abrir la vista. |
+| Confirmar contraseña          | Obligatoria y con coincidencia exacta con la nueva contraseña. Inicialmente oculta.              |
+| Mostrar u ocultar contraseñas | Cada botón controla únicamente su campo.                                                         |
+| Cerrar sesión                 | Cierra la sesión con `POST /api/auth/logout` y vuelve al login; sin conexión, lo avisa.          |
+
+Reglas (ADR 0006):
+
+- Generar una contraseña temporal marca la cuenta con `debe_cambiar_contrasena`
+  y borra todas sus sesiones. La contraseña anterior deja de servir.
+- El login con la contraseña temporal crea la sesión normalmente y responde con
+  `debeCambiarContrasena: true`; la vista pasa a `/cambiar-contrasena`.
+- Hasta que la cambie, `requiereSesion` responde 403 `CONTRASENA_TEMPORAL` en
+  toda la API salvo `GET /api/auth/yo` y `POST /api/auth/contrasena`.
+  `POST /api/auth/logout` no exige sesión. En el frontend, la ruta raíz del
+  personal lleva a `/cambiar-contrasena`, y esa vista lleva al login sin sesión
+  y al dashboard si la contraseña no es temporal.
+- `POST /api/auth/contrasena` recibe `{ password, passwordConfirm }` y responde
+  200 con la cuenta ya sin `debeCambiarContrasena`. La sesión actual sigue
+  abierta y las demás de la cuenta se borran. La vista pasa al dashboard.
+- Errores: 400 `VALIDACION` con un mensaje por campo; 400 `CONTRASENA_REPETIDA`
+  en `campos.password` si la nueva es la misma temporal, que el admin conoce;
+  409 `CONTRASENA_NO_TEMPORAL` si la cuenta no tiene una contraseña temporal
+  (cambiar una contraseña normal queda fuera de esta etapa); 401 sin sesión, y
+  la vista vuelve al login.
+- `GET /api/auth/yo` y `POST /api/auth/login` devuelven la cuenta con
+  `debeCambiarContrasena`.
 
 ### Mensajes y navegación
 
@@ -116,38 +158,62 @@ completo. La navegación entre vistas se realiza con los enlaces inferiores.
 ## 4. Casos de prueba a implementar
 
 Los casos UI-01 a UI-23 están automatizados en
-[routes.test.tsx](../frontend/src/routes.test.tsx) con Vitest, React Testing
-Library, user-event y jsdom. Las pruebas que llegan a la API sustituyen `fetch`
+[routes.test.tsx](../frontend/src/routes.test.tsx), y UI-24 a UI-30, del cambio
+de la contraseña temporal, en
+[ChangePasswordForm.test.tsx](../frontend/src/features/auth/ChangePasswordForm.test.tsx),
+con Vitest, React Testing Library, user-event y jsdom. Las pruebas que llegan a la API sustituyen `fetch`
 por respuestas simuladas. Los endpoints tienen pruebas de integración contra
 PostgreSQL en [routes.test.ts](../backend/src/modules/auth/routes.test.ts). Cada ID aparece en el nombre de su prueba, y varios
 casos están parametrizados. Las reglas de cada campo también tienen pruebas
 unitarias en [autenticacion.test.ts](../shared/src/autenticacion.test.ts).
 
-| ID    | Acción o condición                                                                                        | Resultado observable                                                                                                                                          |
-| ----- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| UI-01 | Abrir la vista de login.                                                                                  | Formulario, etiquetas y controles de `equitrak-login.html`; únicamente el enlace inferior para cambiar de vista, contraseña oculta y «Recordarme» desmarcado. |
-| UI-02 | Abrir la vista de registro.                                                                               | Los cinco campos de `equitrak-register.html` en el orden definido, etiqueta «Correo electrónico», contraseñas ocultas y términos desmarcados.                 |
-| UI-03 | Usar los enlaces inferiores «Regístrese aquí» e «Inicie sesión aquí».                                     | Solo aparece el formulario seleccionado, se limpian errores y el foco llega al primer campo. Los controles son enlaces accesibles mediante teclado.           |
-| UI-04 | Pulsar mostrar u ocultar en cada uno de los tres campos de contraseña.                                    | Solo cambia la visibilidad del campo elegido; se conserva su valor y se actualizan su nombre accesible y `aria-pressed`.                                      |
-| UI-05 | Recorrer los formularios con teclado y enviarlos con campos inválidos.                                    | Controles con etiquetas, interacción mediante teclado y foco en el primer campo inválido, identificado con `aria-invalid`.                                    |
-| UI-06 | Enviar registro con cada campo obligatorio vacío o con texto formado solo por espacios donde corresponda. | Se muestra el error correspondiente y no aparece feedback de validación completada.                                                                           |
-| UI-07 | Introducir un correo con formato inválido en cada formulario.                                             | Se identifica el campo y se muestra el mensaje de correo inválido.                                                                                            |
-| UI-08 | Introducir contraseñas de 7 y 8 caracteres en el registro.                                                | La primera se rechaza y la segunda supera la regla de longitud. Se conserva el texto escrito, incluidos espacios.                                             |
-| UI-09 | Enviar contraseñas distintas o términos sin aceptar.                                                      | Mensaje específico para cada condición; no aparece feedback de validación completada.                                                                         |
-| UI-10 | Enviar login sin correo o sin contraseña.                                                                 | Mensaje del campo correspondiente; probar cada ausencia por separado.                                                                                         |
-| UI-11 | Introducir un teléfono vacío, de 6 caracteres y de 7 caracteres después de quitar espacios externos.      | Se rechazan los dos primeros y el último supera la regla de longitud de la plantilla.                                                                         |
-| UI-12 | Enviar login con datos válidos, con «Recordarme» marcado y desmarcado.                                    | Se envía `POST /api/auth/login` con los datos y la vista pasa a `/dashboard`, que muestra la cuenta de la sesión.                                             |
-| UI-13 | Enviar registro con todos los campos válidos, contraseñas coincidentes y términos aceptados.              | Se envía `POST /api/auth/registro` con los datos y se avisa que la cuenta quedó pendiente de aprobación, sin abandonar la vista de registro.                  |
-| UI-14 | Editar los datos después de un error o aviso.                                                             | Se limpia el feedback anterior y el formulario permite una nueva validación. Probar ambas vistas.                                                             |
-| UI-15 | Marcar y desmarcar «Recordarme».                                                                          | El control refleja el estado elegido y no altera los valores de los campos.                                                                                   |
-| UI-16 | Usar recuperación de contraseña, términos y privacidad.                                                   | Cada control muestra su aviso de vista previa correspondiente y mantiene el formulario visible.                                                               |
-| UI-17 | Enviar registro con un correo que la API responde como ya registrado (409).                               | El correo se marca con `aria-invalid` y el mensaje del servidor aparece junto a él; no se avisa de una cuenta creada.                                         |
-| UI-18 | Enviar registro y que la API rechace varios campos (400).                                                 | Cada mensaje del servidor aparece junto a su campo, y solo esos campos se marcan como inválidos.                                                              |
-| UI-19 | Enviar registro cuando la API responde 500 o no hay conexión.                                             | Aviso del error en la región de estado; el formulario permanece visible y conserva los datos escritos.                                                        |
-| UI-20 | Enviar login con credenciales incorrectas (401), una cuenta pendiente (403) o sin conexión.               | Aviso del servidor o de conexión en la región de estado; se permanece en `/login` y se conservan los datos escritos.                                          |
-| UI-21 | Abrir `/dashboard` sin una sesión válida.                                                                 | `GET /api/auth/yo` responde 401 y la vista pasa a `/login`.                                                                                                   |
-| UI-22 | Pulsar «Cerrar sesión» en la cabecera, con y sin conexión.                                                | Se envía `POST /api/auth/logout` y la vista vuelve a `/login`; sin conexión, se avisa y se permanece en el dashboard.                                         |
-| UI-23 | Abrir `/login` o `/registro` con una sesión vigente, y `/login` sin conexión.                             | Con sesión, la vista pasa a `/dashboard`; sin conexión, se muestra el formulario de login.                                                                    |
+Para la contraseña temporal (JOS-41), las pruebas de la API comprueban contra
+PostgreSQL que:
+
+- El login con la contraseña temporal responde `debeCambiarContrasena: true`, y
+  con ella la API responde 403 `CONTRASENA_TEMPORAL` salvo en `GET /api/auth/yo`
+  y `POST /api/auth/contrasena`
+  ([middleware.test.ts](../backend/src/modules/auth/middleware.test.ts)).
+- Tras el cambio, la misma sesión accede con normalidad, la contraseña nueva
+  inicia sesión y la temporal no, y las demás sesiones de la cuenta se cierran.
+- Una confirmación inválida, repetir la temporal o una cuenta sin contraseña
+  temporal no cambian nada.
+- `generarContrasenaTemporal` usa 12 caracteres sin 0, O, 1, I ni l, cumple
+  `cambioContrasenaSchema` y no se repite
+  ([contrasenas.test.ts](../backend/src/modules/auth/contrasenas.test.ts)).
+
+| ID    | Acción o condición                                                                                        | Resultado observable                                                                                                                                             |
+| ----- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI-01 | Abrir la vista de login.                                                                                  | Formulario, etiquetas y controles de `equitrak-login.html`; únicamente el enlace inferior para cambiar de vista, contraseña oculta y «Recordarme» desmarcado.    |
+| UI-02 | Abrir la vista de registro.                                                                               | Los cinco campos de `equitrak-register.html` en el orden definido, etiqueta «Correo electrónico», contraseñas ocultas y términos desmarcados.                    |
+| UI-03 | Usar los enlaces inferiores «Regístrese aquí» e «Inicie sesión aquí».                                     | Solo aparece el formulario seleccionado, se limpian errores y el foco llega al primer campo. Los controles son enlaces accesibles mediante teclado.              |
+| UI-04 | Pulsar mostrar u ocultar en cada uno de los tres campos de contraseña.                                    | Solo cambia la visibilidad del campo elegido; se conserva su valor y se actualizan su nombre accesible y `aria-pressed`.                                         |
+| UI-05 | Recorrer los formularios con teclado y enviarlos con campos inválidos.                                    | Controles con etiquetas, interacción mediante teclado y foco en el primer campo inválido, identificado con `aria-invalid`.                                       |
+| UI-06 | Enviar registro con cada campo obligatorio vacío o con texto formado solo por espacios donde corresponda. | Se muestra el error correspondiente y no aparece feedback de validación completada.                                                                              |
+| UI-07 | Introducir un correo con formato inválido en cada formulario.                                             | Se identifica el campo y se muestra el mensaje de correo inválido.                                                                                               |
+| UI-08 | Introducir contraseñas de 7 y 8 caracteres en el registro.                                                | La primera se rechaza y la segunda supera la regla de longitud. Se conserva el texto escrito, incluidos espacios.                                                |
+| UI-09 | Enviar contraseñas distintas o términos sin aceptar.                                                      | Mensaje específico para cada condición; no aparece feedback de validación completada.                                                                            |
+| UI-10 | Enviar login sin correo o sin contraseña.                                                                 | Mensaje del campo correspondiente; probar cada ausencia por separado.                                                                                            |
+| UI-11 | Introducir un teléfono vacío, de 6 caracteres y de 7 caracteres después de quitar espacios externos.      | Se rechazan los dos primeros y el último supera la regla de longitud de la plantilla.                                                                            |
+| UI-12 | Enviar login con datos válidos, con «Recordarme» marcado y desmarcado.                                    | Se envía `POST /api/auth/login` con los datos y la vista pasa a `/dashboard`, que muestra la cuenta de la sesión.                                                |
+| UI-13 | Enviar registro con todos los campos válidos, contraseñas coincidentes y términos aceptados.              | Se envía `POST /api/auth/registro` con los datos y se avisa que la cuenta quedó pendiente de aprobación, sin abandonar la vista de registro.                     |
+| UI-14 | Editar los datos después de un error o aviso.                                                             | Se limpia el feedback anterior y el formulario permite una nueva validación. Probar ambas vistas.                                                                |
+| UI-15 | Marcar y desmarcar «Recordarme».                                                                          | El control refleja el estado elegido y no altera los valores de los campos.                                                                                      |
+| UI-16 | Usar «¿Olvidó su contraseña?», términos y privacidad.                                                     | «¿Olvidó su contraseña?» indica que debe comunicarse con un administrador; términos y privacidad muestran su aviso de vista previa. El formulario sigue visible. |
+| UI-17 | Enviar registro con un correo que la API responde como ya registrado (409).                               | El correo se marca con `aria-invalid` y el mensaje del servidor aparece junto a él; no se avisa de una cuenta creada.                                            |
+| UI-18 | Enviar registro y que la API rechace varios campos (400).                                                 | Cada mensaje del servidor aparece junto a su campo, y solo esos campos se marcan como inválidos.                                                                 |
+| UI-19 | Enviar registro cuando la API responde 500 o no hay conexión.                                             | Aviso del error en la región de estado; el formulario permanece visible y conserva los datos escritos.                                                           |
+| UI-20 | Enviar login con credenciales incorrectas (401), una cuenta pendiente (403) o sin conexión.               | Aviso del servidor o de conexión en la región de estado; se permanece en `/login` y se conservan los datos escritos.                                             |
+| UI-21 | Abrir `/dashboard` sin una sesión válida.                                                                 | `GET /api/auth/yo` responde 401 y la vista pasa a `/login`.                                                                                                      |
+| UI-22 | Pulsar «Cerrar sesión» en la cabecera, con y sin conexión.                                                | Se envía `POST /api/auth/logout` y la vista vuelve a `/login`; sin conexión, se avisa y se permanece en el dashboard.                                            |
+| UI-23 | Abrir `/login` o `/registro` con una sesión vigente, y `/login` sin conexión.                             | Con sesión, la vista pasa a `/dashboard`; sin conexión, se muestra el formulario de login.                                                                       |
+| UI-24 | Iniciar sesión con una contraseña temporal.                                                               | La vista pasa a `/cambiar-contrasena`, con el nombre de la cuenta, los dos campos ocultos y el foco en «Nueva contraseña».                                       |
+| UI-25 | Abrir `/dashboard`, `/personal` o `/login` con la sesión de una contraseña temporal.                      | La vista pasa a `/cambiar-contrasena`.                                                                                                                           |
+| UI-26 | Abrir `/cambiar-contrasena` sin sesión o con una contraseña normal.                                       | Sin sesión, la vista pasa a `/login`; con una contraseña normal, a `/dashboard`.                                                                                 |
+| UI-27 | Enviar el cambio vacío, con 7 caracteres, sin confirmación o con una confirmación distinta.               | Mensaje y `aria-invalid` en el campo correspondiente, que recibe el foco; no se envía nada a la API.                                                             |
+| UI-28 | Enviar una contraseña nueva válida y confirmada.                                                          | Se envía `POST /api/auth/contrasena` con los valores tal como se escribieron y la vista pasa a `/dashboard`.                                                     |
+| UI-29 | La API rechaza la contraseña por repetir la temporal (400), no hay conexión o la sesión ya no existe.     | El error aparece junto a «Nueva contraseña»; sin conexión, en la región de estado con los datos conservados; sin sesión, la vista pasa a `/login`.               |
+| UI-30 | Pulsar «Cerrar sesión» en la pantalla de cambio, con y sin conexión.                                      | Se envía `POST /api/auth/logout` y la vista vuelve a `/login`; sin conexión, se avisa en un `role="alert"` y se permanece en la pantalla.                        |
 
 Las pruebas usarán consultas por etiquetas, roles y nombres accesibles y
 comprobarán resultados visibles. Se evitarán aserciones sobre clases CSS o
@@ -159,6 +225,8 @@ contenido; la comparación visual se realizará por separado.
 | ID     | Comprobación                                                            | Resultado esperado                                                                                                                                                                                                    |
 | ------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | VIS-01 | Comparar las vistas React con las dos plantillas en escritorio y móvil. | Misma identidad visual y distribución; registro en una columna con contraseña y confirmación una debajo de la otra, campos legibles, controles accesibles, sin desbordamiento y con estados de foco y error visibles. |
+
+| VIS-06 | Revisar `/cambiar-contrasena` en escritorio y móvil. | Mismo diseño que el login, aviso legible sobre el formulario, «Cerrar sesión» con el estilo de los enlaces inferiores y foco y errores visibles. |
 
 **Estado de VIS-01:** pendiente de completar para la versión final. Los tests
 con jsdom comprueban interacción y contenido; la apariencia requiere una
@@ -196,6 +264,6 @@ npm run build
 
 El modo `test:watch` se usa durante el desarrollo y se detiene al terminar.
 
-La etapa estará terminada cuando UI-01 a UI-23 estén implementados y pasen,
+La etapa estará terminada cuando UI-01 a UI-30 estén implementados y pasen,
 la comprobación de tipos, el lint y la compilación finalicen correctamente y
-se complete VIS-01 contra ambas plantillas. VIS-01 sigue pendiente.
+se complete VIS-01 contra ambas plantillas. VIS-01 y VIS-06 siguen pendientes.

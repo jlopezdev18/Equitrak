@@ -5,7 +5,12 @@ import type { Db } from '../../../shared/db.ts'
 import { validar } from '../../../shared/errors.ts'
 import { cuentaActual, requiereRol, requiereSesion } from '../middleware.ts'
 import { listarPersonal } from './repository.ts'
-import { cambiarMiembro, decidirAprobacion, miembroNoEncontrado } from './service.ts'
+import {
+  cambiarMiembro,
+  decidirAprobacion,
+  miembroNoEncontrado,
+  restablecerConContrasenaTemporal,
+} from './service.ts'
 
 /** Consulta de la lista (ADR 0011): `?estado=pendiente&pagina=&limite=`. */
 const consultaSchema = z.object({
@@ -48,6 +53,13 @@ export function crearRutasPersonal(db: Db) {
     const id = idDeMiembro(req.params.id)
     const cambio = validar(cambioPersonalSchema, req.body)
     res.json(await cambiarMiembro(db, id, cambio, cuentaActual(res).id))
+  })
+
+  rutas.post('/:id/contrasena-temporal', async (req, res) => {
+    const id = idDeMiembro(req.params.id)
+    const generada = await restablecerConContrasenaTemporal(db, id, cuentaActual(res).id)
+    // La respuesta trae la contraseña en claro: que ningún caché la guarde.
+    res.set('Cache-Control', 'no-store').json(generada)
   })
 
   return rutas

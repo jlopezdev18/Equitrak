@@ -208,6 +208,20 @@
   text-align: center;
 }
 
+/* Notice above the password change form. */
+.auth-page .auth-intro {
+  max-inline-size: var(--form-width);
+  margin: 1.25rem auto 0;
+  padding: 0.625rem var(--space-3);
+  border-inline-start: 3px solid var(--color-accent);
+  border-radius: 0.25rem;
+  color: var(--color-text);
+  background: #fff6eb;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
 .auth-page .form {
   inline-size: 100%;
   max-inline-size: var(--form-width);
@@ -455,6 +469,23 @@
   font-size: 0.75rem;
   font-weight: 750;
   text-decoration: none;
+}
+
+/* «Cerrar sesión» is a button styled like the bottom links. */
+.auth-page button.switch-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.auth-page button.switch-link:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.auth-page .sign-out-error {
+  max-inline-size: var(--form-width);
+  margin-inline: auto;
 }
 
 .auth-page .message {

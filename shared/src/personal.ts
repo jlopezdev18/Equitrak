@@ -46,3 +46,12 @@ export const cambioPersonalSchema = z
   )
 
 export type CambioPersonal = z.infer<typeof cambioPersonalSchema>
+
+/**
+ * Respuesta de `POST /api/personal/:id/contrasena-temporal`. La contraseña solo
+ * viaja en esta respuesta: el servidor guarda su hash y no la vuelve a mostrar.
+ */
+export interface ContrasenaTemporalGenerada {
+  miembro: MiembroPersonal
+  contrasenaTemporal: string
+}

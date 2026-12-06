@@ -9,6 +9,7 @@ export const rutasDelFrontend = [
   'login',
   'registro',
   'logout',
+  'cambiar-contrasena',
   'dashboard',
   'equipos',
   'clientes',

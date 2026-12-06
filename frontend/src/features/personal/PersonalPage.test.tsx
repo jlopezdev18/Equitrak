@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
@@ -299,5 +299,137 @@ describe('Vista «Personal»', () => {
       await screen.findByRole('heading', { level: 1, name: 'Acceso denegado' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  describe('contraseña temporal', () => {
+    const generada = { miembro: beto, contrasenaTemporal: 'Kp7mXq3rTz9w' }
+
+    it('PER-14: pide confirmación y «Cancelar» no envía nada', async () => {
+      const { user, fetchSpy } = await renderPersonal()
+
+      await user.click(
+        rowOf('Beto Rivera').getByRole('button', { name: 'Contraseña temporal para Beto Rivera' }),
+      )
+      expect(
+        rowOf('Beto Rivera').getByText(
+          '¿Generar una contraseña temporal? Se cerrarán sus sesiones.',
+        ),
+      ).toBeInTheDocument()
+      const generate = rowOf('Beto Rivera').getByRole('button', {
+        name: 'Generar contraseña temporal para Beto Rivera',
+      })
+      expect(generate).toHaveFocus()
+
+      await user.click(
+        rowOf('Beto Rivera').getByRole('button', {
+          name: 'Cancelar contraseña temporal para Beto Rivera',
+        }),
+      )
+
+      expect(
+        rowOf('Beto Rivera').getByRole('button', { name: 'Contraseña temporal para Beto Rivera' }),
+      ).toHaveFocus()
+      expect(requestsTo(fetchSpy, '/api/personal/3/contrasena-temporal')).toEqual([])
+    })
+
+    it('PER-15: genera la contraseña en la API y la muestra una sola vez', async () => {
+      const { user, fetchSpy } = await renderPersonal('/personal', {
+        'POST /api/personal/3/contrasena-temporal': { status: 200, body: generada },
+      })
+
+      await user.click(
+        rowOf('Beto Rivera').getByRole('button', { name: 'Contraseña temporal para Beto Rivera' }),
+      )
+      await user.click(
+        screen.getByRole('button', { name: 'Generar contraseña temporal para Beto Rivera' }),
+      )
+
+      expect(
+        await screen.findByText(
+          'Se generó una contraseña temporal para Beto Rivera y se cerraron sus sesiones.',
+        ),
+      ).toHaveAttribute('role', 'status')
+      const panel = screen.getByRole('region', { name: 'Contraseña temporal de Beto Rivera' })
+      expect(within(panel).getByText('Kp7mXq3rTz9w')).toBeInTheDocument()
+      expect(within(panel).getByText(/No se volverá a mostrar/)).toBeInTheDocument()
+      expect(within(panel).getByRole('button', { name: 'Copiar contraseña' })).toHaveFocus()
+      expect(requestsTo(fetchSpy, '/api/personal/3/contrasena-temporal')).toEqual([
+        { method: 'POST' },
+      ])
+
+      await user.click(within(panel).getByRole('button', { name: 'Ocultar' }))
+
+      expect(
+        screen.queryByRole('region', { name: 'Contraseña temporal de Beto Rivera' }),
+      ).not.toBeInTheDocument()
+      expect(screen.queryByText('Kp7mXq3rTz9w')).not.toBeInTheDocument()
+      expect(
+        screen.getByText(
+          'Se generó una contraseña temporal para Beto Rivera y se cerraron sus sesiones.',
+        ),
+      ).toHaveFocus()
+    })
+
+    it('PER-16: «Copiar contraseña» la copia al portapapeles y lo anuncia', async () => {
+      const { user } = await renderPersonal('/personal', {
+        'POST /api/personal/3/contrasena-temporal': { status: 200, body: generada },
+      })
+      await user.click(screen.getByRole('button', { name: 'Contraseña temporal para Beto Rivera' }))
+      await user.click(
+        screen.getByRole('button', { name: 'Generar contraseña temporal para Beto Rivera' }),
+      )
+      const panel = await screen.findByRole('region', {
+        name: 'Contraseña temporal de Beto Rivera',
+      })
+
+      await user.click(within(panel).getByRole('button', { name: 'Copiar contraseña' }))
+
+      await waitFor(() =>
+        expect(within(panel).getByRole('status')).toHaveTextContent('Contraseña copiada.'),
+      )
+      await expect(navigator.clipboard.readText()).resolves.toBe('Kp7mXq3rTz9w')
+    })
+
+    it('PER-17: solo se ofrece a las cuentas aprobadas y activas', async () => {
+      const inactivo = { ...beto, id: 4, nombreCompleto: 'Dora Paz', activo: false }
+      await renderPersonal('/personal', {
+        'GET /api/personal': page([yo, beto, carla, inactivo]),
+      })
+
+      expect(
+        rowOf('Beto Rivera').getByRole('button', { name: 'Contraseña temporal para Beto Rivera' }),
+      ).toBeInTheDocument()
+      for (const name of ['Carla Mejía', 'Dora Paz']) {
+        expect(
+          rowOf(name).queryByRole('button', { name: /Contraseña temporal/ }),
+        ).not.toBeInTheDocument()
+      }
+    })
+
+    it('PER-18: si la API la rechaza, avisa del error y no muestra ninguna contraseña', async () => {
+      const { user } = await renderPersonal('/personal', {
+        'POST /api/personal/3/contrasena-temporal': {
+          status: 409,
+          body: {
+            error: {
+              codigo: 'CUENTA_INACTIVA',
+              mensaje: 'Reactive la cuenta antes de generar una contraseña temporal.',
+            },
+          },
+        },
+      })
+
+      await user.click(screen.getByRole('button', { name: 'Contraseña temporal para Beto Rivera' }))
+      await user.click(
+        screen.getByRole('button', { name: 'Generar contraseña temporal para Beto Rivera' }),
+      )
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Reactive la cuenta antes de generar una contraseña temporal.',
+      )
+      expect(
+        screen.queryByRole('region', { name: /Contraseña temporal de/ }),
+      ).not.toBeInTheDocument()
+    })
   })
 })

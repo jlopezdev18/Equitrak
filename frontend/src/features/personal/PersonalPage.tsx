@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useFetcher, useLoaderData, useSearchParams } from 'react-router'
 import { useCurrentAccount } from '../auth/session.ts'
+import ContrasenaTemporalAviso from './ContrasenaTemporalAviso.tsx'
 import MiembroFila from './MiembroFila.tsx'
 import type { PersonalActionResult, PersonalSubmission, personalLoader } from './personal.ts'
 
@@ -15,8 +16,8 @@ function summaryOf(total: number, pendingOnly: boolean): string {
 
 /**
  * Vista «Personal», solo para el admin (ADR 0006): aprueba o rechaza las cuentas
- * pendientes, cambia el rol y desactiva o reactiva a los miembros. La API aplica
- * las mismas reglas.
+ * pendientes, cambia el rol, desactiva o reactiva a los miembros y les genera una
+ * contraseña temporal. La API aplica las mismas reglas.
  */
 export default function PersonalPage() {
   const { datos, pagina, limite, total } = useLoaderData<typeof personalLoader>()
@@ -28,6 +29,9 @@ export default function PersonalPage() {
   const busy = fetcher.state !== 'idle'
   const result = fetcher.data
   const noticeRef = useRef<HTMLParagraphElement>(null)
+  // La contraseña temporal se muestra hasta que el admin la oculta o sale de la vista.
+  const [hiddenResult, setHiddenResult] = useState<PersonalActionResult>()
+  const temporaryPassword = result === hiddenResult ? undefined : result?.temporaryPassword
 
   // Sincroniza el foco con el DOM ya actualizado: si el botón pulsado desapareció
   // con la lista nueva, como al aprobar en el filtro de pendientes, el foco pasa
@@ -69,6 +73,15 @@ export default function PersonalPage() {
       <p ref={noticeRef} className="personal-notice" role="status" tabIndex={-1}>
         {result?.type === 'success' ? result.message : null}
       </p>
+      {temporaryPassword ? (
+        <ContrasenaTemporalAviso
+          temporaryPassword={temporaryPassword}
+          onHide={() => {
+            setHiddenResult(result)
+            noticeRef.current?.focus()
+          }}
+        />
+      ) : null}
       {result?.type === 'error' ? (
         <p className="personal-error" role="alert">
           {result.message}

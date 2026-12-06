@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { z } from 'zod'
-import { loginSchema, registroSchema, type DatosLogin, type DatosRegistro } from './index.ts'
+import {
+  cambioContrasenaSchema,
+  loginSchema,
+  registroSchema,
+  type DatosCambioContrasena,
+  type DatosLogin,
+  type DatosRegistro,
+} from './index.ts'
 
 /** Primer mensaje de cada campo, como lo muestra el formulario. */
 function mensajes(schema: z.ZodType, datos: unknown): Record<string, string> {
@@ -125,6 +132,55 @@ describe('registroSchema', () => {
   it('exige aceptar los términos', () => {
     expect(mensajes(registroSchema, { ...registroValido, terms: false })).toEqual({
       terms: 'Debe aceptar los Términos del servicio y la Política de privacidad para continuar.',
+    })
+  })
+})
+
+describe('cambioContrasenaSchema', () => {
+  const cambioValido: DatosCambioContrasena = {
+    password: 'nueva1234',
+    passwordConfirm: 'nueva1234',
+  }
+
+  it('acepta la contraseña nueva tal como se escribió', () => {
+    const datos = { password: ' nueva12 ', passwordConfirm: ' nueva12 ' }
+
+    expect(cambioContrasenaSchema.parse(datos)).toEqual(datos)
+  })
+
+  it.each([
+    ['', 'Por favor, ingrese su contraseña.'],
+    ['1234567', 'La contraseña debe tener al menos 8 caracteres.'],
+    ['12345678', undefined],
+  ] as const)('exige al menos 8 caracteres: %j', (password, mensaje) => {
+    const resultado = mensajes(cambioContrasenaSchema, {
+      password,
+      passwordConfirm: password || 'nueva1234',
+    })
+
+    expect(resultado.password).toBe(mensaje)
+  })
+
+  it('exige la confirmación', () => {
+    expect(mensajes(cambioContrasenaSchema, { ...cambioValido, passwordConfirm: '' })).toEqual({
+      passwordConfirm: 'Por favor, confirme su contraseña.',
+    })
+  })
+
+  it('rechaza una confirmación que no coincide exactamente', () => {
+    expect(
+      mensajes(cambioContrasenaSchema, { ...cambioValido, passwordConfirm: 'nueva1234 ' }),
+    ).toEqual({
+      passwordConfirm: 'Las contraseñas no coinciden. Por favor, verifíquelas.',
+    })
+  })
+
+  it('informa de la confirmación incorrecta aunque la contraseña sea corta', () => {
+    expect(
+      mensajes(cambioContrasenaSchema, { password: 'corta', passwordConfirm: 'otra' }),
+    ).toEqual({
+      password: 'La contraseña debe tener al menos 8 caracteres.',
+      passwordConfirm: 'Las contraseñas no coinciden. Por favor, verifíquelas.',
     })
   })
 })

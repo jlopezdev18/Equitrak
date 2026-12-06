@@ -51,7 +51,8 @@ export default function LoginForm() {
             <input type="checkbox" {...register('remember')} />
             <span>Recordarme</span>
           </label>
-          <PreviewButton message="Vista previa de recuperación de contraseña.">
+          {/* ADR 0006: un admin genera una contraseña temporal desde «Personal». */}
+          <PreviewButton message="Comuníquese con un administrador para que le genere una contraseña temporal.">
             ¿Olvidó su contraseña?
           </PreviewButton>
         </div>

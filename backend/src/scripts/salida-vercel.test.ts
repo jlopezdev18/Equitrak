@@ -21,7 +21,7 @@ interface Regla {
 }
 
 const rutaDelFrontend =
-  '^/(?:(?:login|registro|logout|dashboard|equipos|clientes|alquileres|facturas|mantenimiento|personal|reportes)(?:/.*)?)?$'
+  '^/(?:(?:login|registro|logout|cambiar-contrasena|dashboard|equipos|clientes|alquileres|facturas|mantenimiento|personal|reportes)(?:/.*)?)?$'
 
 /** Rutas que en static/ son un archivo; en `/`, Vercel sirve index.html. */
 const archivosEstaticos = new Set(['/', '/index.html', '/404.html', '/login.html'])
@@ -133,12 +133,16 @@ describe('construirSalidaVercel', () => {
     },
   )
 
-  it.each(['/registro', '/dashboard', '/equipos', '/equipos/12', '/login/x'])(
-    'sirve index.html con estado 200 en la ruta del frontend %s',
-    async (ruta) => {
-      expect(await reglaDeRuta(ruta)).toEqual({ src: rutaDelFrontend, dest: '/index.html' })
-    },
-  )
+  it.each([
+    '/registro',
+    '/cambiar-contrasena',
+    '/dashboard',
+    '/equipos',
+    '/equipos/12',
+    '/login/x',
+  ])('sirve index.html con estado 200 en la ruta del frontend %s', async (ruta) => {
+    expect(await reglaDeRuta(ruta)).toEqual({ src: rutaDelFrontend, dest: '/index.html' })
+  })
 
   it.each(['/no-existe', '/loginx', '/wp-login.php', '/dashboard.php'])(
     'responde 404 con la página no encontrada en %s',

@@ -54,7 +54,12 @@ export async function buscarMiembro(db: Db, id: number): Promise<MiembroPersonal
   return miembro ?? null
 }
 
-type CambiosMiembro = Partial<Pick<MiembroPersonal, 'rol' | 'activo' | 'estadoCuenta'>>
+type CambiosMiembro = Partial<
+  Pick<
+    typeof personal.$inferInsert,
+    'rol' | 'activo' | 'estadoCuenta' | 'hashContrasena' | 'debeCambiarContrasena'
+  >
+>
 
 /**
  * Guarda los cambios del miembro y, si se pide, borra todas sus sesiones en la

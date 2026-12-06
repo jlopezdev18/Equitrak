@@ -1,5 +1,6 @@
 import {
   errorApiSchema,
+  type ContrasenaTemporalGenerada,
   type MiembroPersonal,
   type PaginaPersonal,
   type Rol,
@@ -8,16 +9,26 @@ import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'reac
 
 /**
  * Lo que la vista envía a la action: la acción sobre un miembro y su id. Una
- * acción nueva, como la contraseña temporal, añade aquí su `intent`.
+ * acción nueva añade aquí su `intent`.
  */
 export type PersonalSubmission =
-  | { intent: 'aprobar' | 'rechazar' | 'desactivar' | 'reactivar'; id: number }
+  | {
+      intent: 'aprobar' | 'rechazar' | 'desactivar' | 'reactivar' | 'contrasenaTemporal'
+      id: number
+    }
   | { intent: 'cambiarRol'; id: number; rol: Rol }
+
+/** Contraseña temporal recién generada, que la vista muestra una sola vez. */
+export interface TemporaryPassword {
+  memberName: string
+  password: string
+}
 
 /** Resultado de la action: el aviso que muestra la vista. */
 export interface PersonalActionResult {
   type: 'success' | 'error'
   message: string
+  temporaryPassword?: TemporaryPassword
 }
 
 const unexpectedError = 'Ocurrió un error inesperado. Inténtelo de nuevo.'
@@ -69,6 +80,8 @@ function requestFor(submission: PersonalSubmission): { url: string; init: Reques
       return { url: miembro, init: json('PATCH', { activo: false }) }
     case 'reactivar':
       return { url: miembro, init: json('PATCH', { activo: true }) }
+    case 'contrasenaTemporal':
+      return { url: `${miembro}/contrasena-temporal`, init: { method: 'POST' } }
   }
 }
 
@@ -88,6 +101,8 @@ function successMessage(
       return `Se desactivó a ${nombreCompleto} y se cerraron sus sesiones.`
     case 'reactivar':
       return `Se reactivó a ${nombreCompleto}.`
+    case 'contrasenaTemporal':
+      return `Se generó una contraseña temporal para ${nombreCompleto} y se cerraron sus sesiones.`
   }
 }
 
@@ -97,7 +112,11 @@ async function errorMessage(response: Response): Promise<string> {
   return body.success ? body.data.error.mensaje : unexpectedError
 }
 
-/** Aprueba, rechaza, cambia el rol, desactiva o reactiva a un miembro del personal. */
+/**
+ * Aprueba, rechaza, cambia el rol, desactiva o reactiva a un miembro del personal,
+ * o le genera una contraseña temporal. Esta solo vive en el resultado de la
+ * action: no se guarda en ningún otro sitio.
+ */
 export async function personalAction({
   request,
 }: ActionFunctionArgs): Promise<PersonalActionResult> {
@@ -113,6 +132,15 @@ export async function personalAction({
 
   redirectIfSignedOut(response)
   if (!response.ok) return { type: 'error', message: await errorMessage(response) }
+
+  if (submission.intent === 'contrasenaTemporal') {
+    const { miembro, contrasenaTemporal } = (await response.json()) as ContrasenaTemporalGenerada
+    return {
+      type: 'success',
+      message: successMessage(submission, miembro),
+      temporaryPassword: { memberName: miembro.nombreCompleto, password: contrasenaTemporal },
+    }
+  }
   const miembro = (await response.json()) as MiembroPersonal
   return { type: 'success', message: successMessage(submission, miembro) }
 }

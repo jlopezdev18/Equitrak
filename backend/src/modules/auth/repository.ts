@@ -1,11 +1,14 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import type { Db } from '../../shared/db.ts'
 import { personal, sesiones } from './schema.ts'
 
-/** Datos de una cuenta que se pueden devolver: nunca incluyen el hash de la contraseña. */
+/**
+ * Datos de una cuenta que se pueden devolver: nunca incluyen el hash de la
+ * contraseña. `debeCambiarContrasena` indica que entró con una contraseña temporal.
+ */
 export type CuentaPersonal = Pick<
   typeof personal.$inferSelect,
-  'id' | 'nombreCompleto' | 'correo' | 'telefono' | 'rol' | 'estadoCuenta'
+  'id' | 'nombreCompleto' | 'correo' | 'telefono' | 'rol' | 'estadoCuenta' | 'debeCambiarContrasena'
 >
 
 /** Una cuenta con lo que hace falta para decidir si puede iniciar sesión. */
@@ -29,6 +32,7 @@ const columnasCuenta = {
   telefono: personal.telefono,
   rol: personal.rol,
   estadoCuenta: personal.estadoCuenta,
+  debeCambiarContrasena: personal.debeCambiarContrasena,
 }
 
 /** Crea la cuenta, o devuelve null si el correo ya está registrado. */
@@ -76,4 +80,38 @@ export async function buscarSesion(
 
 export async function borrarSesion(db: Db, id: Buffer): Promise<void> {
   await db.delete(sesiones).where(eq(sesiones.id, id))
+}
+
+/** Hash de la contraseña de la cuenta, o null si no existe. */
+export async function buscarHashContrasena(db: Db, id: number): Promise<string | null> {
+  const [fila] = await db
+    .select({ hashContrasena: personal.hashContrasena })
+    .from(personal)
+    .where(eq(personal.id, id))
+  return fila?.hashContrasena ?? null
+}
+
+/**
+ * Guarda la contraseña nueva, que ya no es temporal, y borra las demás sesiones de
+ * la cuenta en la misma transacción. La sesión actual se conserva.
+ */
+export async function guardarContrasenaNueva(
+  db: Db,
+  id: number,
+  hashContrasena: string,
+  sesionActual: Buffer,
+): Promise<CuentaPersonal | null> {
+  return db.transaction(async (tx) => {
+    const [cuenta] = await tx
+      .update(personal)
+      .set({ hashContrasena, debeCambiarContrasena: false })
+      .where(eq(personal.id, id))
+      .returning(columnasCuenta)
+    if (cuenta) {
+      await tx
+        .delete(sesiones)
+        .where(and(eq(sesiones.personalId, id), ne(sesiones.id, sesionActual)))
+    }
+    return cuenta ?? null
+  })
 }
