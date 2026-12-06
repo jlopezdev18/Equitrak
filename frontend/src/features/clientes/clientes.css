@@ -1,0 +1,338 @@
+/*
+ * Vistas de clientes: lista, detalle y formulario, con la paleta del layout. Los
+ * títulos y párrafos usan los márgenes de `.app-content` (layout.css); cada bloque
+ * propio deja el mismo espacio debajo.
+ */
+.clientes {
+  --target-size: 2.75rem;
+  --radius: 0.5rem;
+  --motion-duration: 150ms;
+}
+
+/* Layout. */
+.clientes .clientes-header,
+.clientes .clientes-actions,
+.clientes .clientes-search,
+.clientes .clientes-form,
+.clientes .clientes-details,
+.clientes .clientes-table,
+.clientes .clientes-pagination,
+.clientes .clientes-note,
+.clientes .clientes-message:not(:empty) {
+  margin-block: 0 var(--space-4);
+}
+
+.clientes .clientes-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.clientes .clientes-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.clientes .clientes-back {
+  display: inline-block;
+  margin-block-end: var(--space-3);
+  color: var(--color-primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.clientes .clientes-form {
+  display: grid;
+  gap: var(--space-4);
+  max-inline-size: 40rem;
+}
+
+.clientes .clientes-search {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: end;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.clientes .clientes-details {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.clientes .clientes-details dt {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.clientes .clientes-details dd {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* Tabla y paginación. */
+.clientes .clientes-table {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.clientes .clientes-table table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.clientes .clientes-table th,
+.clientes .clientes-table td {
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.clientes .clientes-table th {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--color-background);
+}
+
+.clientes .clientes-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+.clientes .clientes-table a {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.clientes .clientes-nowrap {
+  white-space: nowrap;
+}
+
+.clientes .clientes-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.clientes .clientes-pagination a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-3);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.clientes .clientes-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Campos. */
+.clientes .clientes-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.clientes .clientes-field label,
+.clientes .clientes-choice legend {
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.clientes .clientes-field input,
+.clientes .clientes-field select,
+.clientes .clientes-field textarea {
+  inline-size: 100%;
+  min-block-size: var(--target-size);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font: inherit;
+  /* 16px o más evita el zoom automático de iOS al enfocar el campo. */
+  font-size: max(1rem, 16px);
+  background: #fff;
+  transition: border-color var(--motion-duration) ease;
+}
+
+.clientes .clientes-field textarea {
+  resize: vertical;
+}
+
+.clientes .clientes-field input::placeholder,
+.clientes .clientes-field textarea::placeholder {
+  color: var(--color-muted);
+}
+
+.clientes .clientes-field input:hover,
+.clientes .clientes-field select:hover,
+.clientes .clientes-field textarea:hover {
+  border-color: var(--color-primary);
+}
+
+.clientes .clientes-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.clientes .clientes-choice legend {
+  margin-block-end: var(--space-1);
+  padding: 0;
+}
+
+.clientes .clientes-choice label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--target-size);
+  cursor: pointer;
+}
+
+.clientes .clientes-choice input {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.clientes .clientes-field-error {
+  flex-basis: 100%;
+  color: var(--color-error);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* Botones. */
+.clientes .clientes-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--color-primary);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--motion-duration) ease,
+    border-color var(--motion-duration) ease,
+    color var(--motion-duration) ease;
+}
+
+.clientes .clientes-button:hover {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-dark);
+}
+
+.clientes .clientes-button-secondary {
+  color: var(--color-primary-dark);
+  background: #fff;
+}
+
+.clientes .clientes-button-secondary:hover {
+  color: #fff;
+}
+
+.clientes .clientes-button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* Estados. */
+.clientes .clientes-field input[aria-invalid='true'],
+.clientes .clientes-field textarea[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.clientes .clientes-badge {
+  display: inline-block;
+  padding: 0.125rem var(--space-2);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.clientes .clientes-badge[data-active='true'] {
+  color: #135939;
+  background: #ebf7f1;
+}
+
+.clientes .clientes-badge[data-active='false'] {
+  color: var(--color-text-soft);
+  background: #eef1f2;
+}
+
+.clientes .clientes-note,
+.clientes .clientes-message:not(:empty) {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid #d8c5b0;
+  border-radius: var(--radius);
+  color: #604421;
+  background: #fff6eb;
+}
+
+.clientes .clientes-message[data-type='success'] {
+  border-color: #99cfb8;
+  color: #135939;
+  background: #ebf7f1;
+}
+
+/* Breakpoints. */
+@media (min-width: 40rem) {
+  .clientes .clientes-search {
+    grid-template-columns: minmax(0, 1fr) 10rem auto;
+  }
+
+  .clientes .clientes-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clientes .clientes-field input,
+  .clientes .clientes-field select,
+  .clientes .clientes-field textarea,
+  .clientes .clientes-button {
+    transition: none;
+  }
+}
