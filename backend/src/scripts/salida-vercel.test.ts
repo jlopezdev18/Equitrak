@@ -23,16 +23,24 @@ interface Regla {
 const rutaDelFrontend =
   '^/(?:(?:login|registro|logout|dashboard|equipos|clientes|alquileres|facturas|mantenimiento|personal|reportes)(?:/.*)?)?$'
 
+/** Rutas que en static/ son un archivo; en `/`, Vercel sirve index.html. */
+const archivosEstaticos = new Set(['/', '/index.html', '/404.html', '/login.html'])
+
 /**
- * Regla que resuelve una ruta que no es un archivo ni /api: la primera, después
- * de `handle: filesystem` y de /api, cuyo `src` coincide, como hace Vercel.
+ * Lo que resuelve una ruta, como hace Vercel: recorre las reglas en orden, sin las
+ * de headers (`continue`). En `handle: filesystem` responde el archivo, si existe;
+ * si no, la primera regla cuyo `src` coincide.
  */
-async function reglaDeRuta(ruta: string): Promise<Regla | undefined> {
+async function reglaDeRuta(ruta: string): Promise<Regla | { archivo: string } | undefined> {
   const { routes } = (await leerJson(join(salida, 'config.json'))) as { routes: Regla[] }
-  const despuesDeArchivos = routes.slice(routes.findIndex(({ handle }) => handle === 'filesystem'))
-  return despuesDeArchivos.find(
-    ({ src, dest }) => src && dest !== '/api' && new RegExp(src).test(ruta),
-  )
+  for (const regla of routes) {
+    if (regla.handle === 'filesystem') {
+      if (archivosEstaticos.has(ruta)) return { archivo: ruta }
+    } else if (!regla.continue && regla.src && new RegExp(regla.src).test(ruta)) {
+      return regla
+    }
+  }
+  return undefined
 }
 
 async function leerJson(ruta: string): Promise<unknown> {
@@ -85,7 +93,7 @@ describe('construirSalidaVercel', () => {
     })
   })
 
-  it('sirve primero los archivos, envía /api a la función, / y /login a login.html, las rutas del frontend a index.html y el resto a 404.html', async () => {
+  it('envía / y /login a login.html antes de los archivos, /api a la función, las rutas del frontend a index.html y el resto a 404.html', async () => {
     expect(await leerJson(join(salida, 'config.json'))).toEqual({
       version: 3,
       routes: [
@@ -109,9 +117,9 @@ describe('construirSalidaVercel', () => {
           headers: { 'Content-Type': 'application/manifest+json' },
           continue: true,
         },
+        { src: '^/(?:login/?)?$', dest: '/login.html' },
         { handle: 'filesystem' },
         { src: '^/api(?:/.*)?$', dest: '/api' },
-        { src: '^/(?:login/?)?$', dest: '/login.html' },
         { src: rutaDelFrontend, dest: '/index.html' },
         { src: '^/.*$', dest: '/404.html', status: 404 },
       ],

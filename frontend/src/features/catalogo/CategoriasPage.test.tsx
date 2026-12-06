@@ -79,6 +79,7 @@ describe('Vista de categorías', () => {
     mockApi({
       'GET /api/auth/yo': { status: 200, body: account },
       'GET /api/categorias': { status: 200, body: categorias },
+      'GET /api/equipos': { status: 200, body: { datos: [], pagina: 1, limite: 20, total: 0 } },
     })
     const user = userEvent.setup()
     const router = createMemoryRouter(routes, { initialEntries: ['/equipos'] })

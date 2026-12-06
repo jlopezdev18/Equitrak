@@ -10,9 +10,8 @@ compactadoras (`CONTEXT.md`). Todo el personal consulta las categorías; solo el
 admin las crea, las renombra y las elimina (caso de uso «Definir categorías y
 tarifas» de `docs/arquitectura/uml.md`).
 
-La **tarifa diaria** se guarda en cada equipo (`equipos.tarifa_diaria`), así que
-su edición llega con la card de equipos, que debe protegerla con
-`requiereRol('admin')`.
+La **tarifa diaria** se guarda en cada equipo (`equipos.tarifa_diaria`) y solo
+el admin la cambia; los equipos están en [equipos.md](equipos.md) (JOS-44).
 
 ## 2. Reglas
 
@@ -48,8 +47,8 @@ elegir una.
 - La ruta `/equipos/categorias` es hija de la ruta raíz del personal. Su loader
   pide la lista y su action crea (POST), renombra (PATCH) o elimina (DELETE)
   según el método del envío (ADR 0007).
-- La página provisional de Equipos enlaza a «Categorías», y el enlace Equipos de
-  la navegación queda marcado como actual en la vista.
+- La lista de equipos enlaza a «Categorías», y el enlace Equipos de la
+  navegación queda marcado como actual en la vista.
 - Un empleado ve la tabla con el nombre y los equipos de cada categoría, sin
   controles de edición.
 - El admin ve además «Nueva categoría», y en cada fila «Renombrar» y, si no
