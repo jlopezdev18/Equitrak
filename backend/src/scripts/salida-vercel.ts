@@ -50,12 +50,13 @@ const config = {
       headers: { 'Content-Type': 'application/manifest+json' },
       continue: true,
     },
-    // Primero los archivos de static/; lo que no exista sigue con las reglas siguientes.
+    // El login, con el formulario ya escrito en el HTML para quien no ejecuta JavaScript.
+    // `/` también: React Router lleva de ahí a /login. Va antes de `filesystem`, que
+    // respondería index.html en `/`.
+    { src: '^/(?:login/?)?$', dest: '/login.html' },
+    // Después, los archivos de static/; lo que no exista sigue con las reglas siguientes.
     { handle: 'filesystem' },
     { src: '^/api(?:/.*)?$', dest: '/api' },
-    // El login, con el formulario ya escrito en el HTML para quien no ejecuta JavaScript.
-    // `/` también: React Router lleva de ahí a /login.
-    { src: '^/(?:login/?)?$', dest: '/login.html' },
     // Rutas del frontend, como /registro: React Router las resuelve en el navegador.
     { src: rutaDelFrontend, dest: '/index.html' },
     // Cualquier otra: la página no encontrada, ya escrita en el HTML y con estado 404.
