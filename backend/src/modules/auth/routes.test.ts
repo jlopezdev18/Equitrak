@@ -81,6 +81,7 @@ describe('POST /api/auth/registro', () => {
       telefono: '9999-0000',
       rol: 'empleado',
       estadoCuenta: 'pendiente',
+      debeCambiarContrasena: false,
     })
     const filas = await baseDePruebas().select().from(personal)
     expect(filas).toMatchObject([
@@ -173,6 +174,7 @@ describe('POST /api/auth/login', () => {
       telefono: '9999-0000',
       rol: 'empleado',
       estadoCuenta: 'aprobada',
+      debeCambiarContrasena: false,
     })
     const token = tokenDe(cookieDeSesion(respuesta))
     expect(token).toMatch(/^[\w-]{43}$/)
@@ -270,6 +272,16 @@ describe('POST /api/auth/login', () => {
     },
   )
 
+  it('con una contraseña temporal inicia sesión y avisa que debe cambiarla', async () => {
+    await crearCuentaAprobada({ debeCambiarContrasena: true })
+
+    const respuesta = await iniciarSesion()
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body).toMatchObject({ debeCambiarContrasena: true })
+    expect(cookieDeSesion(respuesta)).toBeDefined()
+  })
+
   it('no revela el estado de la cuenta si la contraseña es incorrecta', async () => {
     await crearCuentaAprobada({ estadoCuenta: 'pendiente', activo: false })
 
@@ -306,7 +318,18 @@ describe('GET /api/auth/yo', () => {
       telefono: '9999-0000',
       rol: 'empleado',
       estadoCuenta: 'aprobada',
+      debeCambiarContrasena: false,
     })
+  })
+
+  it('con una contraseña temporal responde 200 con la cuenta marcada', async () => {
+    await crearCuentaAprobada({ debeCambiarContrasena: true })
+    const token = await tokenDeSesion()
+
+    const respuesta = await consultarYo(token)
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body).toMatchObject({ debeCambiarContrasena: true })
   })
 
   it('encuentra la cookie de sesión entre otras cookies', async () => {
@@ -403,5 +426,132 @@ describe('POST /api/auth/logout', () => {
 
     expect(respuesta.status).toBe(204)
     expect(cookieDeSesion(respuesta)).toContain('Expires=Thu, 01 Jan 1970 00:00:00 GMT')
+  })
+})
+
+describe('POST /api/auth/contrasena', () => {
+  function cambiarContrasena(token: string | undefined, datos: object) {
+    const peticion = request(crearAppDePrueba()).post('/api/auth/contrasena').send(datos)
+    return token === undefined ? peticion : peticion.set('Cookie', `equitrak_sesion=${token}`)
+  }
+
+  const contrasenaNueva = { password: 'nueva1234', passwordConfirm: 'nueva1234' }
+
+  /** Cuenta con la contraseña temporal «prueba123» y una sesión iniciada con ella. */
+  async function sesionTemporal() {
+    const cuenta = await crearCuentaAprobada({ debeCambiarContrasena: true })
+    return { cuenta, token: await tokenDeSesion() }
+  }
+
+  function listarClientes(token: string) {
+    return request(crearAppDePrueba())
+      .get('/api/clientes')
+      .set('Cookie', `equitrak_sesion=${token}`)
+  }
+
+  it('con la contraseña temporal, la API solo permite cambiarla', async () => {
+    const { token } = await sesionTemporal()
+
+    const respuesta = await listarClientes(token)
+
+    expect(respuesta.status).toBe(403)
+    expect(respuesta.body.error.codigo).toBe('CONTRASENA_TEMPORAL')
+  })
+
+  it('cambia la contraseña y la sesión actual accede con normalidad', async () => {
+    const { cuenta, token } = await sesionTemporal()
+
+    const respuesta = await cambiarContrasena(token, contrasenaNueva)
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body).toMatchObject({ id: cuenta.id, debeCambiarContrasena: false })
+    expect(respuesta.body).not.toHaveProperty('hashContrasena')
+    expect((await listarClientes(token)).status).toBe(200)
+    const [guardada] = await baseDePruebas().select().from(personal)
+    expect(guardada.debeCambiarContrasena).toBe(false)
+    await expect(verificarContrasena('nueva1234', guardada.hashContrasena)).resolves.toBe(true)
+  })
+
+  it('después del cambio se entra con la contraseña nueva y no con la temporal', async () => {
+    const { token } = await sesionTemporal()
+
+    await cambiarContrasena(token, contrasenaNueva)
+
+    expect((await iniciarSesion({ password: 'prueba123' })).status).toBe(401)
+    const login = await iniciarSesion({ password: 'nueva1234' })
+    expect(login.status).toBe(200)
+    expect(login.body.debeCambiarContrasena).toBe(false)
+  })
+
+  it('cierra las otras sesiones de la cuenta y conserva la actual', async () => {
+    const { token } = await sesionTemporal()
+    const otroToken = await tokenDeSesion()
+
+    await cambiarContrasena(token, contrasenaNueva)
+
+    expect((await consultarYo(otroToken)).status).toBe(401)
+    expect((await consultarYo(token)).status).toBe(200)
+  })
+
+  it('responde 400 con un mensaje por campo y no cambia nada si los datos no son válidos', async () => {
+    const { token } = await sesionTemporal()
+
+    const respuesta = await cambiarContrasena(token, { password: 'corta', passwordConfirm: 'otra' })
+
+    expect(respuesta.status).toBe(400)
+    expect(respuesta.body.error.campos).toEqual({
+      password: 'La contraseña debe tener al menos 8 caracteres.',
+      passwordConfirm: 'Las contraseñas no coinciden. Por favor, verifíquelas.',
+    })
+    const [guardada] = await baseDePruebas().select().from(personal)
+    expect(guardada.debeCambiarContrasena).toBe(true)
+  })
+
+  it('responde 400 en el campo de la contraseña si repite la temporal', async () => {
+    const { token } = await sesionTemporal()
+
+    const respuesta = await cambiarContrasena(token, {
+      password: 'prueba123',
+      passwordConfirm: 'prueba123',
+    })
+
+    expect(respuesta.status).toBe(400)
+    expect(respuesta.body).toEqual({
+      error: {
+        codigo: 'CONTRASENA_REPETIDA',
+        mensaje: 'Revise los campos marcados.',
+        campos: { password: 'La contraseña nueva debe ser distinta de la temporal.' },
+      },
+    })
+    const [guardada] = await baseDePruebas().select().from(personal)
+    expect(guardada.debeCambiarContrasena).toBe(true)
+  })
+
+  it('responde 409 si la contraseña de la cuenta no es temporal', async () => {
+    await crearCuentaAprobada()
+    const token = await tokenDeSesion()
+
+    const respuesta = await cambiarContrasena(token, contrasenaNueva)
+
+    expect(respuesta.status).toBe(409)
+    expect(respuesta.body).toEqual({
+      error: {
+        codigo: 'CONTRASENA_NO_TEMPORAL',
+        mensaje: 'Su contraseña no es temporal; no hace falta cambiarla.',
+      },
+    })
+    await expect(
+      verificarContrasena(
+        'prueba123',
+        (await baseDePruebas().select().from(personal))[0].hashContrasena,
+      ),
+    ).resolves.toBe(true)
+  })
+
+  it('responde 401 sin sesión', async () => {
+    const respuesta = await cambiarContrasena(undefined, contrasenaNueva)
+
+    expect(respuesta.status).toBe(401)
+    expect(respuesta.body).toEqual(noAutenticado)
   })
 })
