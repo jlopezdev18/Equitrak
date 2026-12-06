@@ -16,3 +16,13 @@ export {
   type TipoCliente,
   type ValoresCliente,
 } from './clientes.ts'
+export {
+  aprobacionSchema,
+  cambioPersonalSchema,
+  type CambioPersonal,
+  type DatosAprobacion,
+  type EstadoCuenta,
+  type MiembroPersonal,
+  type PaginaPersonal,
+  type Rol,
+} from './personal.ts'
