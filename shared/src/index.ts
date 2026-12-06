@@ -26,3 +26,14 @@ export {
   type PaginaPersonal,
   type Rol,
 } from './personal.ts'
+export {
+  equipoSchema,
+  estadosFisicos,
+  formatearLempiras,
+  normalizarTarifa,
+  type DatosEquipo,
+  type Equipo,
+  type EstadoFisico,
+  type PaginaEquipos,
+  type ValoresEquipo,
+} from './equipos.ts'
