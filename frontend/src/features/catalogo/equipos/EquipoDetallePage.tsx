@@ -2,9 +2,12 @@ import { formatearLempiras } from '@equitrak/shared'
 import { Link, useLoaderData } from 'react-router'
 import { formatDate } from '../../clientes/format.ts'
 import EstadoFisicoBadge from './EstadoFisicoBadge.tsx'
+import HistorialEstado from './HistorialEstado.tsx'
 import type { equipoLoader } from './loaders.ts'
+import UbicacionDeclarada from './UbicacionDeclarada.tsx'
 
 export default function EquipoDetallePage() {
+  const { equipo, historial } = useLoaderData<typeof equipoLoader>()
   const {
     id,
     nombre,
@@ -15,7 +18,7 @@ export default function EquipoDetallePage() {
     estadoFisico,
     ubicacionDeclarada,
     creadoEn,
-  } = useLoaderData<typeof equipoLoader>()
+  } = equipo
 
   return (
     <div className="equipos">
@@ -61,6 +64,8 @@ export default function EquipoDetallePage() {
           Editar
         </Link>
       </div>
+      <UbicacionDeclarada />
+      <HistorialEstado historial={historial} />
     </div>
   )
 }

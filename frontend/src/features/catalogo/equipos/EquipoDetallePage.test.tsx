@@ -39,11 +39,13 @@ describe('Detalle del equipo', () => {
   })
 
   it('EQU-14: un equipo que no existe muestra un aviso dentro del layout', async () => {
+    const noEncontrado = {
+      status: 404,
+      body: { error: { codigo: 'NO_ENCONTRADO', mensaje: 'El equipo no existe.' } },
+    }
     renderEquiposRoute('/equipos/999', {
-      'GET /api/equipos/999': {
-        status: 404,
-        body: { error: { codigo: 'NO_ENCONTRADO', mensaje: 'El equipo no existe.' } },
-      },
+      'GET /api/equipos/999': noEncontrado,
+      'GET /api/equipos/999/historial': noEncontrado,
     })
 
     expect(

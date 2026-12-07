@@ -1,5 +1,11 @@
 // Ayudantes de las pruebas de equipos: abren una ruta con sesión y la API simulada.
-import type { Categoria, Equipo, PaginaEquipos } from '@equitrak/shared'
+import type {
+  Categoria,
+  EntradaHistorial,
+  Equipo,
+  PaginaEquipos,
+  PaginaHistorial,
+} from '@equitrak/shared'
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
@@ -48,9 +54,18 @@ export function paginaDeEquipos(
   return { status: 200, body: { datos, pagina: 1, limite: 20, total: datos.length, ...pagina } }
 }
 
+/** Respuesta de GET /api/equipos/:id/historial con esas entradas en una sola página. */
+export function paginaDeHistorial(
+  datos: EntradaHistorial[],
+  pagina: Partial<PaginaHistorial> = {},
+): MockResponse {
+  return { status: 200, body: { datos, pagina: 1, limite: 20, total: datos.length, ...pagina } }
+}
+
 /**
  * Abre la ruta con la sesión dada (un empleado por defecto), la lista de
- * categorías y las respuestas simuladas de la API que pida la prueba.
+ * categorías, un historial vacío para los equipos de prueba y las respuestas
+ * simuladas de la API que pida la prueba.
  */
 export function renderEquiposRoute(
   path: string,
@@ -60,6 +75,8 @@ export function renderEquiposRoute(
   const fetchSpy = mockApi({
     'GET /api/auth/yo': { status: 200, body: sessionAccount },
     'GET /api/categorias': { status: 200, body: categorias },
+    [`GET /api/equipos/${equipo.id}/historial`]: paginaDeHistorial([]),
+    [`GET /api/equipos/${compactadora.id}/historial`]: paginaDeHistorial([]),
     ...responses,
   })
   const user = userEvent.setup()
