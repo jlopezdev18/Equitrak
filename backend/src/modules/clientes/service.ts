@@ -4,6 +4,7 @@ import { ErrorApp } from '../../shared/errors.ts'
 import {
   actualizarCliente,
   buscarCliente,
+  buscarClientesActivos,
   esDocumentoRepetido,
   insertarCliente,
   type Cliente,
@@ -31,6 +32,11 @@ export function obtenerCliente(db: Db, id: number): Promise<Cliente | null> {
 export async function obtenerClienteActivo(db: Db, id: number): Promise<Cliente | null> {
   const cliente = await buscarCliente(db, id)
   return cliente?.activo ? cliente : null
+}
+
+/** Clientes activos ordenados por nombre, para elegir el de un alquiler nuevo. */
+export function obtenerClientesActivos(db: Db): Promise<Cliente[]> {
+  return buscarClientesActivos(db)
 }
 
 /** Teléfono del cliente en E.164 para enviarle SMS, o null si no existe. */
