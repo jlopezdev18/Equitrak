@@ -54,7 +54,10 @@ personal las usa. Los errores siguen el formato común (ADR 0011).
 - `obtenerCliente(db, id)`: el cliente, activo o no, o `null`. Para mostrar el
   historial de alquileres y facturas.
 - `obtenerClienteActivo(db, id)`: el cliente solo si está activo, o `null`.
-  Alquileres lo usa al crear un alquiler para rechazar un cliente inactivo.
+- `obtenerClientesActivos(db)`: los clientes activos ordenados por nombre. El
+  formulario de reserva solo ofrece estos ([alquileres.md](alquileres.md)). Al
+  reservar, alquileres usa `obtenerCliente` para distinguir un cliente que no
+  existe (400) de uno inactivo (409 `CLIENTE_INACTIVO`).
 - `obtenerTelefono(db, id)`: el teléfono en E.164, o `null`. Lo usan las
   notificaciones para enviar el SMS.
 

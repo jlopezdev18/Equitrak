@@ -77,6 +77,9 @@ del personal. Los errores siguen el formato común (ADR 0011).
   o `null`.
 - `obtenerEquipos(db, ids)`: los equipos pedidos que existen, ordenados por id,
   con su tarifa diaria. Alquileres copia esa tarifa en cada línea (ADR 0015).
+- `obtenerTodosLosEquipos(db)`: todos los equipos ordenados por código interno,
+  con su tarifa diaria. Alquileres los ofrece en el formulario de reserva, sin
+  los que están fuera de servicio ([alquileres.md](alquileres.md)).
 
 `backend/src/modules/seguimiento/index.ts` exporta lo que catálogo necesita:
 
