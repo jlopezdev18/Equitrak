@@ -1,4 +1,9 @@
-import type { EntradaHistorial, CambioUbicacion } from '@equitrak/shared'
+import type {
+  CambioUbicacion,
+  DatosBaja,
+  DatosReactivacion,
+  EntradaHistorial,
+} from '@equitrak/shared'
 import type { Conexion, Db, Transaccion } from '../../shared/db.ts'
 import { ErrorApp } from '../../shared/errors.ts'
 import { nombresDelPersonal } from '../auth/index.ts'
@@ -123,6 +128,70 @@ function registrarCambio(
  */
 export async function cambiarEstado(conexion: Conexion, cambio: CambioDeEstado): Promise<void> {
   await registrarCambio(conexion, cambio)
+}
+
+/**
+ * Da de baja un equipo (solo admin; lo exige la ruta): pasa a fuera de servicio
+ * desde disponible, alquilado o en mantenimiento, con el motivo como nota del
+ * historial. Se queda en la ubicación declarada donde estaba, que se lee con la
+ * fila bloqueada para que ningún cambio simultáneo la mueva antes. Un equipo que
+ * ya está fuera de servicio: 409.
+ */
+export function darDeBaja(
+  db: Db,
+  equipoId: number,
+  { motivo }: DatosBaja,
+  personalId: number,
+): Promise<EstadoActual> {
+  return db.transaction(async (tx) => {
+    const { ubicacionDeclarada } = (await bloquearEstado(tx, equipoId)) ?? SIN_ESTADO_REGISTRADO
+    const estadoFisico = 'fuera_de_servicio'
+    await cambiarEstado(tx, {
+      equipoId,
+      estadoNuevo: estadoFisico,
+      ubicacion: ubicacionDeclarada,
+      nota: motivo,
+      personalId,
+    })
+    return { estadoFisico, ubicacionDeclarada }
+  })
+}
+
+/**
+ * Reactiva un equipo fuera de servicio (solo admin; lo exige la ruta): vuelve a
+ * estar disponible en la bodega. Solo sale así de fuera de servicio: en otro
+ * estado responde 409 aunque el diagrama permita pasar a disponible, porque eso
+ * es la devolución o el cierre de una orden de mantenimiento.
+ */
+export function reactivar(
+  db: Db,
+  equipoId: number,
+  { nota }: DatosReactivacion,
+  personalId: number,
+): Promise<EstadoActual> {
+  return db.transaction(async (tx) => {
+    if (!(await obtenerEquipo(tx, equipoId))) throw equipoNoEncontrado()
+    const { estadoFisico } = (await bloquearEstado(tx, equipoId)) ?? SIN_ESTADO_REGISTRADO
+    if (estadoFisico !== 'fuera_de_servicio') {
+      throw new ErrorApp(
+        409,
+        'TRANSICION_NO_PERMITIDA',
+        `Solo se reactiva un equipo fuera de servicio; este está ${nombreDelEstado(estadoFisico)}.`,
+      )
+    }
+    const reactivado: EstadoActual = {
+      estadoFisico: 'disponible',
+      ubicacionDeclarada: UBICACION_BODEGA,
+    }
+    await cambiarEstado(tx, {
+      equipoId,
+      estadoNuevo: reactivado.estadoFisico,
+      ubicacion: reactivado.ubicacionDeclarada,
+      nota,
+      personalId,
+    })
+    return reactivado
+  })
 }
 
 /** Las filas del historial con el nombre de su responsable, como las devuelve la API. */

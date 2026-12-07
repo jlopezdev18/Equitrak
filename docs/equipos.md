@@ -1,8 +1,8 @@
 # Catálogo: equipos
 
-**Cards:** JOS-44 (equipos) y JOS-45 (estado físico, ubicación declarada e
-historial). **Estado:** implementado con pruebas automatizadas; revisión visual
-pendiente (VIS-07 y VIS-08).
+**Cards:** JOS-44 (equipos), JOS-45 (estado físico, ubicación declarada e
+historial) y JOS-46 (baja y reactivación). **Estado:** implementado con pruebas
+automatizadas; revisión visual pendiente (VIS-07, VIS-08 y VIS-09).
 
 ## 1. Objetivo
 
@@ -42,8 +42,8 @@ que usan el formulario y la API (ADR 0002):
   estado físico `disponible`, su ubicación declarada «Bodega» y la primera fila
   del historial (sin estado anterior, nota «Alta del equipo.») a nombre de quien
   lo registró. Si algo falla, no queda ni el equipo ni su estado.
-- Un equipo no se borra: se da de baja como fuera de servicio (ADR 0012), con
-  JOS-46.
+- Un equipo no se borra: el admin lo da de baja como fuera de servicio
+  (ADR 0012) y puede reactivarlo (sección 7).
 
 ## 3. API
 
@@ -187,8 +187,8 @@ nuevas.
   `TRANSICION_NO_PERMITIDA` («Un equipo fuera de servicio no puede pasar a
   alquilado.») y no cambia nada. «Reservado» no es una transición: lo calcula
   alquileres. Pasar a fuera de servicio y salir de él (baja y reactivación) son
-  solo del admin: lo comprobará la ruta de JOS-46, porque `cambiarEstado` no
-  conoce el rol.
+  solo del admin: lo comprueban sus rutas (sección 7), porque `cambiarEstado`
+  no conoce el rol.
 
 - **Actualizar la ubicación** no cambia el estado: la fila del historial lleva el
   mismo estado anterior y nuevo. Lo puede hacer cualquier miembro del personal,
@@ -291,3 +291,106 @@ de catálogo siguen respondiendo.
 | VIS-08 | Revisar el detalle con el formulario de ubicación y el historial, en escritorio y a 320px. | Secciones separadas, foco visible, tabla del historial con desplazamiento horizontal y notas largas partidas. |
 
 **Estado de VIS-08:** pendiente, por el mismo motivo que VIS-07.
+
+## 7. Baja y reactivación (JOS-46)
+
+Un admin da de baja un equipo pasándolo a **fuera de servicio** (`CONTEXT.md`):
+deja de poder alquilarse, pero conserva su historial (borrado lógico,
+ADR 0012). Solo un admin lo reactiva, y vuelve a estar disponible en la bodega.
+Las dos acciones usan `cambiarEstado` de seguimiento, así que respetan el
+diagrama de estados y quedan en el historial. No hay tablas ni migraciones
+nuevas.
+
+### Reglas
+
+- **Solo el admin.** Las rutas exigen la sesión y el rol admin
+  (`requiereRol('admin')`, como categorías y personal): un empleado recibe 403
+  `ACCESO_DENEGADO` sin que cambie nada, y la vista no le muestra las acciones.
+- **Baja:** desde `disponible`, `alquilado` o `en_mantenimiento`, las tres
+  transiciones a `fuera_de_servicio` del diagrama. El **motivo es obligatorio**
+  (hasta 500 caracteres) y queda como nota del historial. El equipo se queda en
+  la ubicación declarada donde estaba, que se lee con su fila bloqueada. Un
+  equipo que ya está fuera de servicio responde 409 `TRANSICION_NO_PERMITIDA`.
+- **Reactivación:** solo desde `fuera_de_servicio`, la única transición que sale
+  de él. El equipo pasa a `disponible` con la ubicación «Bodega». La nota es
+  opcional (hasta 500 caracteres; vacía se guarda como `null`). En cualquier
+  otro estado responde 409 `TRANSICION_NO_PERMITIDA` («Solo se reactiva un
+  equipo fuera de servicio; este está alquilado.»), aunque el diagrama permita
+  pasar a disponible, porque eso es la devolución o el cierre de una orden de
+  mantenimiento.
+- Las validan `bajaSchema` y `reactivacionSchema` de
+  [shared/src/seguimiento.ts](../shared/src/seguimiento.ts).
+- **Pendiente de JOS-47 (alquileres):** que un equipo fuera de servicio no
+  aparezca al crear un alquiler, y el aviso al admin con la lista de reservas
+  futuras afectadas antes de confirmar la baja. El módulo alquileres aún no
+  existe; la confirmación de la baja es el lugar donde se mostrará esa lista.
+
+### API
+
+Exigen sesión (401) y el rol admin (403). Los errores siguen el formato común
+(ADR 0011).
+
+| Método y ruta                        | Cuerpo       | Respuesta                                                                                            |
+| ------------------------------------ | ------------ | ---------------------------------------------------------------------------------------------------- |
+| `POST /api/equipos/:id/baja`         | `{ motivo }` | 200 `{ estadoFisico: 'fuera_de_servicio', ubicacionDeclarada }`, 400 `VALIDACION`, 403, 404 o 409    |
+| `POST /api/equipos/:id/reactivacion` | `{ nota? }`  | 200 `{ estadoFisico: 'disponible', ubicacionDeclarada: 'Bodega' }`, 400 `VALIDACION`, 403, 404 o 409 |
+
+- La reactivación acepta una petición sin cuerpo.
+- Se montan con las demás rutas de seguimiento, antes que las de catálogo.
+
+### Vistas
+
+En `/equipos/:id`, solo para el admin, una sección entre «Actualizar ubicación»
+y el historial de estado. Se envía con un fetcher a las actions de
+`/equipos/:id/baja` y `/equipos/:id/reactivacion`, que no tienen vista propia,
+sin salir del detalle. Al terminar, el detalle y el historial se vuelven a
+cargar y una región `role="status"` anuncia el resultado.
+
+- **Dar de baja** (equipo disponible, alquilado o en mantenimiento): explica qué
+  ocurre y pide el «Motivo de la baja» con react-hook-form. El primer envío
+  válido no llama a la API: muestra la confirmación «Confirmar la baja» con el
+  nombre del equipo, «Confirmar baja» y «Cancelar», y lleva el foco a
+  «Confirmar baja». «Cancelar» vuelve al botón «Dar de baja» conservando el
+  motivo. Al confirmar se anuncia «Equipo dado de baja.» y la sección pasa a
+  «Reactivar equipo».
+- **Reactivar equipo** (equipo fuera de servicio): «Nota de la reactivación
+  (opcional)» y «Reactivar». Se anuncia «Equipo reactivado.» y la sección vuelve
+  a «Dar de baja».
+- Los errores de un campo aparecen junto a él con `aria-describedby` y el foco
+  pasa al primero; un 409 o la falta de conexión se muestran en un aviso
+  `role="alert"` conservando lo escrito.
+
+### Casos de prueba
+
+Automatizados en
+[EquipoBaja.test.tsx](../frontend/src/features/catalogo/equipos/EquipoBaja.test.tsx)
+y, los del backend, en
+[seguimiento/routes.test.ts](../backend/src/modules/seguimiento/routes.test.ts)
+y [seguimiento.test.ts](../shared/src/seguimiento.test.ts).
+
+| ID     | Acción o condición                                          | Resultado observable                                                                                                    |
+| ------ | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| BAJ-01 | Un empleado abre el detalle de un equipo.                   | No ve «Dar de baja» ni «Reactivar».                                                                                     |
+| BAJ-02 | El admin pulsa «Dar de baja» sin motivo.                    | Error junto a «Motivo de la baja», con el foco en él; no se llama a la API.                                             |
+| BAJ-03 | El admin escribe el motivo, pulsa «Dar de baja» y confirma. | Antes de confirmar no se llama a la API; se envía el motivo sin espacios, «Equipo dado de baja.» y «Fuera de servicio». |
+| BAJ-04 | Pulsar «Cancelar» en la confirmación.                       | Vuelve «Dar de baja» con el foco y el motivo escrito; no se llama a la API.                                             |
+| BAJ-05 | La API rechaza la baja (409).                               | El mensaje de la API en un aviso; el motivo se conserva.                                                                |
+| BAJ-06 | El admin reactiva un equipo fuera de servicio con una nota. | Se envía la nota, «Equipo reactivado.», el estado pasa a «Disponible» y vuelve «Dar de baja».                           |
+| BAJ-07 | Reactivar sin conexión.                                     | El aviso de conexión; el estado sigue «Fuera de servicio».                                                              |
+
+Del backend, contra PostgreSQL real: la baja por el admin desde disponible,
+alquilado y en mantenimiento, conservando la ubicación y con el motivo en el
+historial a su nombre; el 400 sin motivo; el 409 de un equipo ya fuera de
+servicio; el 404 con un id inexistente o inválido; la reactivación a disponible
+en la bodega con su fila en el historial, también sin cuerpo; el 409 al
+reactivar un equipo que no está fuera de servicio; el 400 con una nota
+demasiado larga; y, en las dos rutas, el 403 de un empleado sin cambiar nada y
+el 401 sin sesión.
+
+### Revisión visual
+
+| ID     | Comprobación                                                                 | Resultado esperado                                                                                       |
+| ------ | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| VIS-09 | Revisar la baja, su confirmación y la reactivación, en escritorio y a 320px. | Botón de baja y confirmación en el color de error, foco visible, botones apilados sin desbordar a 320px. |
+
+**Estado de VIS-09:** pendiente, por el mismo motivo que VIS-07.

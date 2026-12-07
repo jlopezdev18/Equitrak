@@ -1,3 +1,4 @@
+import { asc, eq } from 'drizzle-orm'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { baseDePruebas, crearAppDePrueba } from '../../test/base-de-pruebas.ts'
@@ -6,9 +7,13 @@ import { sesiones } from '../auth/schema.ts'
 import { generarToken, hashDelToken } from '../auth/sesiones.ts'
 import { estadosEquipo, historialEstado } from './schema.ts'
 
-/** Peticiones con la sesión de un empleado aprobado. */
-async function api(nombreCompleto = 'Ana López') {
-  const { id: personalId } = await crearPersonal({ estadoCuenta: 'aprobada', nombreCompleto })
+/** Peticiones con la sesión de un miembro aprobado: un empleado, salvo que se pida un admin. */
+async function api(nombreCompleto = 'Ana López', rol: 'admin' | 'empleado' = 'empleado') {
+  const { id: personalId } = await crearPersonal({
+    estadoCuenta: 'aprobada',
+    nombreCompleto,
+    rol,
+  })
   const token = generarToken()
   await baseDePruebas()
     .insert(sesiones)
@@ -28,6 +33,13 @@ async function api(nombreCompleto = 'Ana López') {
       request(app).get(`/api/equipos/${id}/historial${consulta}`).set('Cookie', cookie),
     ubicacion: (id: number | string, datos: object) =>
       request(app).put(`/api/equipos/${id}/ubicacion`).set('Cookie', cookie).send(datos),
+    baja: (id: number | string, datos: object) =>
+      request(app).post(`/api/equipos/${id}/baja`).set('Cookie', cookie).send(datos),
+    /** Sin datos, la petición va sin cuerpo. */
+    reactivacion: (id: number | string, datos?: object) => {
+      const peticion = request(app).post(`/api/equipos/${id}/reactivacion`).set('Cookie', cookie)
+      return datos ? peticion.send(datos) : peticion
+    },
     crearEquipo: (datos: object) =>
       request(app).post('/api/equipos').set('Cookie', cookie).send(datos),
     verEquipo: (id: number) => request(app).get(`/api/equipos/${id}`).set('Cookie', cookie),
@@ -234,5 +246,218 @@ describe('GET /api/equipos/:id/historial', () => {
       estadoFisico: 'disponible',
       ubicacionDeclarada: 'Taller',
     })
+  })
+})
+
+/** Estado actual del equipo y las filas de su historial, de la más antigua a la más reciente. */
+async function estadoEHistorial(equipoId: number) {
+  const [estado] = await baseDePruebas()
+    .select()
+    .from(estadosEquipo)
+    .where(eq(estadosEquipo.equipoId, equipoId))
+  const historial = await baseDePruebas()
+    .select()
+    .from(historialEstado)
+    .where(eq(historialEstado.equipoId, equipoId))
+    .orderBy(asc(historialEstado.id))
+  return { estado, historial }
+}
+
+/** Pasa el equipo a ese estado físico y ubicación, como lo dejarían alquileres o mantenimiento. */
+async function ponerEn(
+  equipoId: number,
+  estadoFisico: (typeof estadosEquipo.$inferInsert)['estadoFisico'],
+  ubicacionDeclarada: string,
+) {
+  await baseDePruebas()
+    .update(estadosEquipo)
+    .set({ estadoFisico, ubicacionDeclarada })
+    .where(eq(estadosEquipo.equipoId, equipoId))
+}
+
+const accesoDenegado = {
+  error: { codigo: 'ACCESO_DENEGADO', mensaje: 'No tiene permiso para realizar esta acción.' },
+}
+
+describe('POST /api/equipos/:id/baja', () => {
+  it.each([
+    ['disponible', 'Bodega'],
+    ['alquilado', 'Residencial Los Pinos'],
+    ['en_mantenimiento', 'Taller'],
+  ] as const)(
+    'el admin da de baja un equipo %s, que se queda en su ubicación, y lo anota en el historial',
+    async (estadoFisico, ubicacionDeclarada) => {
+      const { baja, personalId } = await api('Marta Ruiz', 'admin')
+      const equipoId = await equipoDadoDeAlta(personalId)
+      await ponerEn(equipoId, estadoFisico, ubicacionDeclarada)
+
+      const respuesta = await baja(equipoId, { motivo: '  Motor fundido. ' })
+
+      expect(respuesta.status).toBe(200)
+      expect(respuesta.body).toEqual({ estadoFisico: 'fuera_de_servicio', ubicacionDeclarada })
+      const { estado, historial } = await estadoEHistorial(equipoId)
+      expect(estado).toMatchObject({ estadoFisico: 'fuera_de_servicio', ubicacionDeclarada })
+      expect(historial.at(-1)).toMatchObject({
+        estadoAnterior: estadoFisico,
+        estadoNuevo: 'fuera_de_servicio',
+        ubicacion: ubicacionDeclarada,
+        nota: 'Motor fundido.',
+        personalId,
+      })
+    },
+  )
+
+  it('responde 400 si falta el motivo, sin cambiar nada', async () => {
+    const { baja, personalId } = await api('Marta Ruiz', 'admin')
+    const equipoId = await equipoDadoDeAlta(personalId)
+
+    const respuesta = await baja(equipoId, { motivo: ' ' })
+
+    expect(respuesta.status).toBe(400)
+    expect(respuesta.body).toEqual({
+      error: {
+        codigo: 'VALIDACION',
+        mensaje: 'Revise los campos marcados.',
+        campos: { motivo: 'Por favor, indique el motivo de la baja.' },
+      },
+    })
+    expect(await estadoEHistorial(equipoId)).toMatchObject({
+      estado: { estadoFisico: 'disponible' },
+      historial: [expect.anything()],
+    })
+  })
+
+  it('responde 409 si el equipo ya está fuera de servicio', async () => {
+    const { baja, personalId } = await api('Marta Ruiz', 'admin')
+    const equipoId = await equipoDadoDeAlta(personalId)
+    await ponerEn(equipoId, 'fuera_de_servicio', 'Bodega')
+
+    const respuesta = await baja(equipoId, { motivo: 'Otra vez.' })
+
+    expect(respuesta.status).toBe(409)
+    expect(respuesta.body.error).toMatchObject({ codigo: 'TRANSICION_NO_PERMITIDA' })
+    expect((await estadoEHistorial(equipoId)).historial).toHaveLength(1)
+  })
+
+  it.each(['999', 'abc'])('responde 404 si el equipo %s no existe', async (id) => {
+    const { baja } = await api('Marta Ruiz', 'admin')
+
+    const respuesta = await baja(id, { motivo: 'Motor fundido.' })
+
+    expect(respuesta.status).toBe(404)
+    expect(respuesta.body).toEqual(noEncontrado)
+  })
+
+  it('responde 403 a un empleado, sin cambiar nada', async () => {
+    const { baja, personalId } = await api()
+    const equipoId = await equipoDadoDeAlta(personalId)
+
+    const respuesta = await baja(equipoId, { motivo: 'Motor fundido.' })
+
+    expect(respuesta.status).toBe(403)
+    expect(respuesta.body).toEqual(accesoDenegado)
+    expect(await estadoEHistorial(equipoId)).toMatchObject({
+      estado: { estadoFisico: 'disponible' },
+      historial: [expect.anything()],
+    })
+  })
+
+  it('exige sesión', async () => {
+    const { app } = await api()
+
+    const respuesta = await request(app).post('/api/equipos/1/baja').send({ motivo: 'X' })
+
+    expect(respuesta.status).toBe(401)
+  })
+})
+
+describe('POST /api/equipos/:id/reactivacion', () => {
+  it('el admin reactiva un equipo fuera de servicio, que vuelve disponible a la bodega', async () => {
+    const { reactivacion, personalId } = await api('Marta Ruiz', 'admin')
+    const equipoId = await equipoDadoDeAlta(personalId)
+    await ponerEn(equipoId, 'fuera_de_servicio', 'Residencial Los Pinos')
+
+    const respuesta = await reactivacion(equipoId, { nota: ' Motor reparado. ' })
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body).toEqual({ estadoFisico: 'disponible', ubicacionDeclarada: 'Bodega' })
+    const { estado, historial } = await estadoEHistorial(equipoId)
+    expect(estado).toMatchObject({ estadoFisico: 'disponible', ubicacionDeclarada: 'Bodega' })
+    expect(historial.at(-1)).toMatchObject({
+      estadoAnterior: 'fuera_de_servicio',
+      estadoNuevo: 'disponible',
+      ubicacion: 'Bodega',
+      nota: 'Motor reparado.',
+      personalId,
+    })
+  })
+
+  it('acepta la reactivación sin cuerpo ni nota', async () => {
+    const { reactivacion, personalId } = await api('Marta Ruiz', 'admin')
+    const equipoId = await equipoDadoDeAlta(personalId)
+    await ponerEn(equipoId, 'fuera_de_servicio', 'Bodega')
+
+    expect((await reactivacion(equipoId)).status).toBe(200)
+    expect((await estadoEHistorial(equipoId)).historial.at(-1)).toMatchObject({ nota: null })
+  })
+
+  it('responde 409 si el equipo no está fuera de servicio', async () => {
+    const { reactivacion, personalId } = await api('Marta Ruiz', 'admin')
+    const equipoId = await equipoDadoDeAlta(personalId)
+    await ponerEn(equipoId, 'alquilado', 'Residencial Los Pinos')
+
+    const respuesta = await reactivacion(equipoId)
+
+    expect(respuesta.status).toBe(409)
+    expect(respuesta.body.error).toEqual({
+      codigo: 'TRANSICION_NO_PERMITIDA',
+      mensaje: 'Solo se reactiva un equipo fuera de servicio; este está alquilado.',
+    })
+    expect(await estadoEHistorial(equipoId)).toMatchObject({
+      estado: { estadoFisico: 'alquilado', ubicacionDeclarada: 'Residencial Los Pinos' },
+      historial: [expect.anything()],
+    })
+  })
+
+  it('responde 400 si la nota es demasiado larga', async () => {
+    const { reactivacion, personalId } = await api('Marta Ruiz', 'admin')
+    const equipoId = await equipoDadoDeAlta(personalId)
+    await ponerEn(equipoId, 'fuera_de_servicio', 'Bodega')
+
+    const respuesta = await reactivacion(equipoId, { nota: 'a'.repeat(501) })
+
+    expect(respuesta.status).toBe(400)
+    expect(respuesta.body.error.campos).toEqual({
+      nota: 'La nota debe tener como máximo 500 caracteres.',
+    })
+  })
+
+  it('responde 404 si el equipo no existe', async () => {
+    const { reactivacion } = await api('Marta Ruiz', 'admin')
+
+    const respuesta = await reactivacion(999)
+
+    expect(respuesta.status).toBe(404)
+    expect(respuesta.body).toEqual(noEncontrado)
+  })
+
+  it('responde 403 a un empleado, sin cambiar nada', async () => {
+    const { reactivacion, personalId } = await api()
+    const equipoId = await equipoDadoDeAlta(personalId)
+    await ponerEn(equipoId, 'fuera_de_servicio', 'Bodega')
+
+    const respuesta = await reactivacion(equipoId)
+
+    expect(respuesta.status).toBe(403)
+    expect(respuesta.body).toEqual(accesoDenegado)
+    expect((await estadoEHistorial(equipoId)).estado).toMatchObject({
+      estadoFisico: 'fuera_de_servicio',
+    })
+  })
+
+  it('exige sesión', async () => {
+    const { app } = await api()
+
+    expect((await request(app).post('/api/equipos/1/reactivacion')).status).toBe(401)
   })
 })
