@@ -5,6 +5,7 @@ import {
   actualizarEquipo,
   buscarEquipo,
   buscarEquiposDelCatalogo,
+  buscarTodosLosEquipos,
   errorDeEscritura,
   insertarEquipo,
   listarEquipos,
@@ -90,6 +91,11 @@ export async function obtenerEquipo(db: Conexion, id: number): Promise<EquipoDel
 /** Los equipos pedidos que existen, ordenados por id, con su tarifa diaria. */
 export function obtenerEquipos(db: Conexion, ids: number[]): Promise<EquipoDelCatalogo[]> {
   return buscarEquiposDelCatalogo(db, ids)
+}
+
+/** Todos los equipos, ordenados por código interno, para elegirlos en una reserva. */
+export function obtenerTodosLosEquipos(db: Conexion): Promise<EquipoDelCatalogo[]> {
+  return buscarTodosLosEquipos(db)
 }
 
 /** Página de equipos con su estado. El filtro de estado lo resuelve seguimiento. */

@@ -95,6 +95,14 @@ export function buscarEquiposDelCatalogo(
     .orderBy(asc(equipos.id))
 }
 
+/** Todos los equipos ordenados por código interno, sin su categoría. */
+export function buscarTodosLosEquipos(db: Conexion): Promise<EquipoDelCatalogo[]> {
+  return db
+    .select(columnasDelCatalogo)
+    .from(equipos)
+    .orderBy(asc(equipos.codigoInterno), asc(equipos.id))
+}
+
 /**
  * Crea el equipo dentro de la transacción del alta y devuelve su id. Un código o
  * una serie repetidos, o una categoría que no existe, lanzan el error de su restricción.
