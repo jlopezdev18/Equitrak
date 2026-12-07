@@ -1,6 +1,8 @@
 import { formatearLempiras } from '@equitrak/shared'
 import { Link, useLoaderData } from 'react-router'
+import { useCurrentAccount } from '../../auth/session.ts'
 import { formatDate } from '../../clientes/format.ts'
+import BajaYReactivacion from './BajaYReactivacion.tsx'
 import EstadoFisicoBadge from './EstadoFisicoBadge.tsx'
 import HistorialEstado from './HistorialEstado.tsx'
 import type { equipoLoader } from './loaders.ts'
@@ -8,6 +10,7 @@ import UbicacionDeclarada from './UbicacionDeclarada.tsx'
 
 export default function EquipoDetallePage() {
   const { equipo, historial } = useLoaderData<typeof equipoLoader>()
+  const isAdmin = useCurrentAccount().rol === 'admin'
   const {
     id,
     nombre,
@@ -65,6 +68,9 @@ export default function EquipoDetallePage() {
         </Link>
       </div>
       <UbicacionDeclarada />
+      {isAdmin ? (
+        <BajaYReactivacion equipoId={id} nombre={nombre} estadoFisico={estadoFisico} />
+      ) : null}
       <HistorialEstado historial={historial} />
     </div>
   )

@@ -1,5 +1,11 @@
 import type { RouteObject } from 'react-router'
-import { actualizarUbicacionAction, crearEquipoAction, editarEquipoAction } from './actions.ts'
+import {
+  actualizarUbicacionAction,
+  crearEquipoAction,
+  darDeBajaAction,
+  editarEquipoAction,
+  reactivarAction,
+} from './actions.ts'
 import EditarEquipoPage from './EditarEquipoPage.tsx'
 import EquipoDetallePage from './EquipoDetallePage.tsx'
 import EquiposErrorBoundary from './EquiposErrorBoundary.tsx'
@@ -29,6 +35,9 @@ export const equiposRoutes: RouteObject = {
       action: actualizarUbicacionAction,
       Component: EquipoDetallePage,
     },
+    // Solo reciben los envíos de la baja y la reactivación desde el detalle.
+    { path: ':id/baja', action: darDeBajaAction },
+    { path: ':id/reactivacion', action: reactivarAction },
     {
       path: ':id/editar',
       loader: editarEquipoLoader,
