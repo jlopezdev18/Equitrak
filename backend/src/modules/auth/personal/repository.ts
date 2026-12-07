@@ -1,7 +1,7 @@
 // SQL de la gestión del personal. Las tablas son del módulo auth (schema.ts).
 import type { MiembroPersonal } from '@equitrak/shared'
-import { and, asc, count, eq, type SQL } from 'drizzle-orm'
-import type { Db } from '../../../shared/db.ts'
+import { and, asc, count, eq, inArray, type SQL } from 'drizzle-orm'
+import type { Conexion, Db } from '../../../shared/db.ts'
 import { personal, sesiones } from '../schema.ts'
 
 export interface FiltrosPersonal {
@@ -82,4 +82,18 @@ export async function actualizarMiembro(
     }
     return miembro ?? null
   })
+}
+
+/** Nombre completo de cada miembro pedido que existe, por id. */
+export async function nombresDelPersonal(
+  db: Conexion,
+  ids: number[],
+): Promise<Map<number, string>> {
+  if (ids.length === 0) return new Map()
+
+  const filas = await db
+    .select({ id: personal.id, nombreCompleto: personal.nombreCompleto })
+    .from(personal)
+    .where(inArray(personal.id, [...new Set(ids)]))
+  return new Map(filas.map(({ id, nombreCompleto }) => [id, nombreCompleto]))
 }
