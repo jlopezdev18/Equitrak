@@ -41,10 +41,16 @@ export {
   type ValoresEquipo,
 } from './equipos.ts'
 export {
+  bajaSchema,
+  reactivacionSchema,
   ubicacionSchema,
   type CambioUbicacion,
+  type DatosBaja,
+  type DatosReactivacion,
   type EntradaHistorial,
   type PaginaHistorial,
+  type ValoresBaja,
+  type ValoresReactivacion,
   type ValoresUbicacion,
 } from './seguimiento.ts'
 export {

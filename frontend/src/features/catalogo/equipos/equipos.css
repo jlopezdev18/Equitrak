@@ -258,6 +258,17 @@
   color: #fff;
 }
 
+.equipos .equipos-button-danger {
+  border-color: var(--color-error);
+  background: var(--color-error);
+}
+
+.equipos .equipos-button-danger:hover {
+  --color-error-dark: color-mix(in srgb, var(--color-error) 80%, #000);
+  border-color: var(--color-error-dark);
+  background: var(--color-error-dark);
+}
+
 .equipos .equipos-button:disabled {
   cursor: progress;
   opacity: 0.7;
@@ -305,6 +316,28 @@
 .equipos .equipos-badge[data-estado='fuera_de_servicio'] {
   color: var(--color-text-soft);
   background: #eef1f2;
+}
+
+/* Explicación de lo que hace una acción, antes de sus campos. */
+.equipos .equipos-hint {
+  margin: 0;
+  color: var(--color-text-soft);
+  max-inline-size: 60ch;
+}
+
+/* Confirmación de la baja, antes de enviarla. */
+.equipos .equipos-confirm {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.equipos .equipos-confirm p {
+  margin: 0;
+  font-weight: 600;
 }
 
 /* Región viva del aviso de guardado: siempre presente, aunque esté vacía, para que se anuncie. */
