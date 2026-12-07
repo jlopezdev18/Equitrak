@@ -1,4 +1,5 @@
 import express from 'express'
+import { crearRutasAlquileres } from './modules/alquileres/index.ts'
 import { crearRutasAuth, crearRutasPersonal } from './modules/auth/index.ts'
 import { crearRutasCategorias, crearRutasEquipos } from './modules/catalogo/index.ts'
 import { crearRutasClientes } from './modules/clientes/index.ts'
@@ -30,6 +31,7 @@ export function crearApp({ db, cookieSegura }: Dependencias) {
   api.use('/personal', crearRutasPersonal(db))
   api.use('/salud', crearRutasSalud(db))
   api.use('/clientes', crearRutasClientes(db))
+  api.use('/alquileres', crearRutasAlquileres(db))
   // Historial y ubicación de cada equipo: van antes de catálogo, que atiende el resto de /equipos.
   api.use('/equipos', crearRutasSeguimiento(db))
   // Catálogo recibe aquí las funciones de seguimiento para no importarlo: seguimiento
