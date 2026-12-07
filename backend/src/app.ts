@@ -4,6 +4,7 @@ import { crearRutasCategorias, crearRutasEquipos } from './modules/catalogo/inde
 import { crearRutasClientes } from './modules/clientes/index.ts'
 import { crearRutasSalud } from './modules/salud/index.ts'
 import {
+  crearRutasSeguimiento,
   equiposConEstado,
   obtenerEstadosFisicos,
   registrarAlta,
@@ -29,6 +30,8 @@ export function crearApp({ db, cookieSegura }: Dependencias) {
   api.use('/personal', crearRutasPersonal(db))
   api.use('/salud', crearRutasSalud(db))
   api.use('/clientes', crearRutasClientes(db))
+  // Historial y ubicación de cada equipo: van antes de catálogo, que atiende el resto de /equipos.
+  api.use('/equipos', crearRutasSeguimiento(db))
   // Catálogo recibe aquí las funciones de seguimiento para no importarlo: seguimiento
   // depende de catálogo (docs/arquitectura/c4.md) y así no hay ciclo entre ellos.
   api.use(
