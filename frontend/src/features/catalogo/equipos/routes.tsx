@@ -1,5 +1,5 @@
 import type { RouteObject } from 'react-router'
-import { crearEquipoAction, editarEquipoAction } from './actions.ts'
+import { actualizarUbicacionAction, crearEquipoAction, editarEquipoAction } from './actions.ts'
 import EditarEquipoPage from './EditarEquipoPage.tsx'
 import EquipoDetallePage from './EquipoDetallePage.tsx'
 import EquiposErrorBoundary from './EquiposErrorBoundary.tsx'
@@ -23,7 +23,12 @@ export const equiposRoutes: RouteObject = {
       action: crearEquipoAction,
       Component: NuevoEquipoPage,
     },
-    { path: ':id', loader: equipoLoader, Component: EquipoDetallePage },
+    {
+      path: ':id',
+      loader: equipoLoader,
+      action: actualizarUbicacionAction,
+      Component: EquipoDetallePage,
+    },
     {
       path: ':id/editar',
       loader: editarEquipoLoader,

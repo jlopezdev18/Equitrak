@@ -1,5 +1,5 @@
 import type { DatosEquipo, EstadoFisico, Rol } from '@equitrak/shared'
-import type { Db, Transaccion } from '../../../shared/db.ts'
+import type { Conexion, Db, Transaccion } from '../../../shared/db.ts'
 import { ErrorApp } from '../../../shared/errors.ts'
 import {
   actualizarEquipo,
@@ -81,14 +81,14 @@ async function conEstados(
   return filas.map((fila) => ({ ...fila, ...(estados.get(fila.id) ?? SIN_ESTADO_REGISTRADO) }))
 }
 
-/** El equipo con ese id, o null. Lo usan alquileres y seguimiento. */
-export async function obtenerEquipo(db: Db, id: number): Promise<EquipoDelCatalogo | null> {
+/** El equipo con ese id, o null. Lo usan alquileres y seguimiento, también dentro de sus transacciones. */
+export async function obtenerEquipo(db: Conexion, id: number): Promise<EquipoDelCatalogo | null> {
   const [equipo] = await buscarEquiposDelCatalogo(db, [id])
   return equipo ?? null
 }
 
 /** Los equipos pedidos que existen, ordenados por id, con su tarifa diaria. */
-export function obtenerEquipos(db: Db, ids: number[]): Promise<EquipoDelCatalogo[]> {
+export function obtenerEquipos(db: Conexion, ids: number[]): Promise<EquipoDelCatalogo[]> {
   return buscarEquiposDelCatalogo(db, ids)
 }
 

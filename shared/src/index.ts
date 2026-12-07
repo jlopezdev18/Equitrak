@@ -40,3 +40,10 @@ export {
   type PaginaEquipos,
   type ValoresEquipo,
 } from './equipos.ts'
+export {
+  ubicacionSchema,
+  type CambioUbicacion,
+  type EntradaHistorial,
+  type PaginaHistorial,
+  type ValoresUbicacion,
+} from './seguimiento.ts'

@@ -1,7 +1,8 @@
 # Catálogo: equipos
 
-**Card:** JOS-44. **Estado:** implementado con pruebas automatizadas; revisión
-visual pendiente (VIS-07).
+**Cards:** JOS-44 (equipos) y JOS-45 (estado físico, ubicación declarada e
+historial). **Estado:** implementado con pruebas automatizadas; revisión visual
+pendiente (VIS-07 y VIS-08).
 
 ## 1. Objetivo
 
@@ -14,8 +15,7 @@ tarifas» de `docs/arquitectura/uml.md`). Las categorías están en
 
 El estado físico y la ubicación declarada no son columnas de `equipos`: los
 guarda el módulo seguimiento en `estados_equipo` y `historial_estado`
-(ADR 0008). Su gestión completa (cambiar de estado, actualizar la ubicación y
-ver el historial) llega con JOS-45.
+(ADR 0008). Sus reglas, su API y sus vistas están en la sección 6.
 
 ## 2. Reglas
 
@@ -43,7 +43,7 @@ que usan el formulario y la API (ADR 0002):
   del historial (sin estado anterior, nota «Alta del equipo.») a nombre de quien
   lo registró. Si algo falla, no queda ni el equipo ni su estado.
 - Un equipo no se borra: se da de baja como fuera de servicio (ADR 0012), con
-  JOS-45.
+  JOS-46.
 
 ## 3. API
 
@@ -110,7 +110,8 @@ provisional de Equipos. Los datos llegan con loaders y se guardan con actions
   primero. Para un empleado, la tarifa es de solo lectura con la nota «Solo un
   admin puede cambiar la tarifa diaria.».
 - `/equipos/:id`: código interno, número de serie, categoría, tarifa diaria,
-  estado, ubicación declarada y fecha de alta, con «Editar».
+  estado, ubicación declarada y fecha de alta, con «Editar». Debajo,
+  «Actualizar ubicación» y el historial de estado (sección 6).
 - Un equipo que no existe muestra «Equipo no encontrado» dentro del layout. Si
   la sesión caducó, la vista pasa a `/login`.
 - Los estilos están en `equipos/equipos.css`, acotados a `.equipos`.
@@ -157,3 +158,136 @@ cuando un empleado la cambia.
 
 **Estado de VIS-07:** pendiente. jsdom no aplica el CSS, así que las pruebas
 comprueban el comportamiento pero no la apariencia.
+
+## 6. Estado físico, ubicación declarada e historial (JOS-45)
+
+El módulo seguimiento (`backend/src/modules/seguimiento/`) guarda el estado
+físico y la ubicación declarada actuales de cada equipo en `estados_equipo`, y
+cada cambio en `historial_estado` (ADR 0008). No hay tablas ni migraciones
+nuevas.
+
+### Reglas
+
+- Cada cambio de estado físico o de ubicación declarada añade una fila al
+  historial con la fecha, el estado anterior, el estado nuevo, la ubicación, la
+  nota (opcional) y el miembro del personal responsable. El alta es la única
+  fila sin estado anterior.
+- Solo se permiten las transiciones del diagrama de estados del equipo
+  ([uml.md](arquitectura/uml.md), sección 3), que recoge
+  [transiciones.ts](../backend/src/modules/seguimiento/transiciones.ts):
+
+  | Desde               | Puede pasar a                                         |
+  | ------------------- | ----------------------------------------------------- |
+  | `disponible`        | `alquilado`, `en_mantenimiento`, `fuera_de_servicio`  |
+  | `alquilado`         | `disponible`, `en_mantenimiento`, `fuera_de_servicio` |
+  | `en_mantenimiento`  | `disponible`, `fuera_de_servicio`                     |
+  | `fuera_de_servicio` | `disponible`                                          |
+
+  Cualquier otra, incluida quedarse en el mismo estado, responde 409
+  `TRANSICION_NO_PERMITIDA` («Un equipo fuera de servicio no puede pasar a
+  alquilado.») y no cambia nada. «Reservado» no es una transición: lo calcula
+  alquileres. Pasar a fuera de servicio y salir de él (baja y reactivación) son
+  solo del admin: lo comprobará la ruta de JOS-46, porque `cambiarEstado` no
+  conoce el rol.
+
+- **Actualizar la ubicación** no cambia el estado: la fila del historial lleva el
+  mismo estado anterior y nuevo. Lo puede hacer cualquier miembro del personal,
+  en cualquier estado. La ubicación es obligatoria (hasta 200 caracteres) y la
+  nota opcional (hasta 500); las valida `ubicacionSchema` de
+  [shared/src/seguimiento.ts](../shared/src/seguimiento.ts), y una nota vacía
+  se guarda como `null`.
+- **El historial no se edita ni se borra.** La API no ofrece rutas para hacerlo
+  y, además, `historial_estado` solo tiene políticas RLS de `SELECT` e
+  `INSERT` para el rol de la API
+  ([rls.test.ts](../backend/src/test/rls.test.ts)).
+- Cada cambio se hace en una transacción con la fila de `estados_equipo`
+  bloqueada (`SELECT … FOR UPDATE`), así que dos cambios simultáneos no parten
+  del mismo estado anterior. Un equipo sin fila en `estados_equipo` se trata
+  como disponible en la bodega, igual que lo muestra catálogo.
+
+### API
+
+Exigen sesión (401) y las usa cualquier miembro del personal. Los errores siguen
+el formato común (ADR 0011).
+
+| Método y ruta                    | Cuerpo o consulta      | Respuesta                                                                      |
+| -------------------------------- | ---------------------- | ------------------------------------------------------------------------------ |
+| `GET /api/equipos/:id/historial` | `?pagina=1&limite=20`  | 200 `{ datos, pagina, limite, total }`, del más reciente al más antiguo, o 404 |
+| `PUT /api/equipos/:id/ubicacion` | `{ ubicacion, nota? }` | 200 con la fila nueva del historial, 400 `VALIDACION` o 404 `NO_ENCONTRADO`    |
+
+- Cada fila trae `id`, `estadoAnterior` (`null` en el alta), `estadoNuevo`,
+  `ubicacion`, `nota`, `personal` (nombre completo del responsable) y
+  `creadoEn`. Los cambios de una misma transacción comparten la fecha y se
+  ordenan por id.
+- Las rutas de seguimiento se montan en `app.ts` antes que las de catálogo bajo
+  `/api/equipos` y exigen la sesión ruta por ruta, así que el resto de
+  peticiones pasa a catálogo sin comprobarla dos veces.
+
+### Interfaz para otros módulos
+
+`backend/src/modules/seguimiento/index.ts` exporta además, para alquileres
+(entrega y devolución) y mantenimiento:
+
+- `cambiarEstado(conexion, { equipoId, estadoNuevo, ubicacion, nota, personalId })`:
+  acepta la conexión o una transacción externa (`Conexion` de
+  `shared/db.ts`). Abre su propia transacción, anidada como `SAVEPOINT` si
+  recibe una, así que si la de quien llama se revierte, el cambio también.
+  Lanza 404 `NO_ENCONTRADO` si el equipo no existe y 409
+  `TRANSICION_NO_PERMITIDA` si el diagrama no permite la transición.
+
+Seguimiento comprueba que el equipo existe con `obtenerEquipo` de catálogo, que
+ahora acepta también una transacción, y lee el nombre de cada responsable con
+`nombresDelPersonal(db, ids)` de auth. No depende de alquileres.
+
+### Vistas
+
+En `/equipos/:id`, debajo de la ficha:
+
+- **Actualizar ubicación:** formulario con react-hook-form y `ubicacionSchema`,
+  con «Nueva ubicación» y «Nota (opcional)». Se envía con un fetcher a la action
+  de la ruta del detalle, sin salir de ella. Los errores, locales o de la API,
+  aparecen junto a su campo con `aria-describedby` y el foco pasa al primero.
+  Al guardar, el detalle y el historial se vuelven a cargar, el formulario se
+  vacía y una región `role="status"` anuncia «Ubicación actualizada.».
+- **Historial de estado:** tabla con fecha y hora (zona America/Tegucigalpa),
+  estado anterior, estado nuevo, ubicación, nota y responsable, del cambio más
+  reciente al más antiguo. La página está en la URL (`?pagina=`), con
+  «Anterior» y «Siguiente».
+
+### Casos de prueba
+
+Automatizados en
+[EquipoSeguimiento.test.tsx](../frontend/src/features/catalogo/equipos/EquipoSeguimiento.test.tsx)
+y, los del backend, en
+[transiciones.test.ts](../backend/src/modules/seguimiento/transiciones.test.ts),
+[seguimiento/index.test.ts](../backend/src/modules/seguimiento/index.test.ts),
+[seguimiento/routes.test.ts](../backend/src/modules/seguimiento/routes.test.ts),
+[auth/index.test.ts](../backend/src/modules/auth/index.test.ts) y
+[seguimiento.test.ts](../shared/src/seguimiento.test.ts).
+
+| ID     | Acción o condición                                       | Resultado observable                                                                                            |
+| ------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| SEG-01 | Abrir el detalle de un equipo con cambios registrados.   | Tabla «Historial de estado» del más reciente al más antiguo, con fecha, estados, ubicación, nota y responsable. |
+| SEG-02 | Pulsar «Siguiente» en un historial de más de 20 cambios. | La URL pasa a `?pagina=2`, se pide esa página y aparece «Anterior».                                             |
+| SEG-03 | Abrir un equipo sin cambios registrados.                 | «Aún no hay cambios registrados.» sin tabla.                                                                    |
+| SEG-04 | Pulsar «Actualizar ubicación» con el campo vacío.        | Error junto a «Nueva ubicación», con el foco en él; no se llama a la API.                                       |
+| SEG-05 | Guardar una ubicación con nota.                          | Se envían sin espacios externos; «Ubicación actualizada.», formulario vacío y la fila nueva arriba.             |
+| SEG-06 | La API rechaza la ubicación, o no hay conexión.          | El error junto al campo con el foco en él, o el aviso de conexión conservando lo escrito.                       |
+
+Del backend, contra PostgreSQL real: las 16 combinaciones de estados en la
+tabla de transiciones; `cambiarEstado` con y sin transacción externa, el 409
+de una transición no permitida o del mismo estado sin cambiar nada, la
+reversión junto con la transacción externa, el 404 y el equipo sin estado
+registrado; la ubicación actualizada sin cambiar el estado, con su fila en el
+historial a nombre de quien la cambió; la nota vacía como `null`; el 400 por
+campo; el 404 con un id inexistente o inválido; el historial ordenado, paginado
+y con el alta hecha por la API; que no hay ruta para borrarlo; y que las rutas
+de catálogo siguen respondiendo.
+
+### Revisión visual
+
+| ID     | Comprobación                                                                               | Resultado esperado                                                                                            |
+| ------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| VIS-08 | Revisar el detalle con el formulario de ubicación y el historial, en escritorio y a 320px. | Secciones separadas, foco visible, tabla del historial con desplazamiento horizontal y notas largas partidas. |
+
+**Estado de VIS-08:** pendiente, por el mismo motivo que VIS-07.

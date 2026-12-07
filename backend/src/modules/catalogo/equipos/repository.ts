@@ -1,6 +1,6 @@
 import type { DatosEquipo } from '@equitrak/shared'
 import { and, asc, count, eq, ilike, inArray, or, type SQL } from 'drizzle-orm'
-import type { Db, Transaccion } from '../../../shared/db.ts'
+import type { Conexion, Db, Transaccion } from '../../../shared/db.ts'
 import { categorias, equipos } from '../schema.ts'
 
 /** Equipo del catálogo, sin su estado físico, que guarda seguimiento. */
@@ -83,7 +83,10 @@ export async function buscarEquipo(db: Db, id: number): Promise<FilaEquipo | nul
   return equipo ?? null
 }
 
-export function buscarEquiposDelCatalogo(db: Db, ids: number[]): Promise<EquipoDelCatalogo[]> {
+export function buscarEquiposDelCatalogo(
+  db: Conexion,
+  ids: number[],
+): Promise<EquipoDelCatalogo[]> {
   if (ids.length === 0) return Promise.resolve([])
   return db
     .select(columnasDelCatalogo)

@@ -34,6 +34,19 @@
   gap: var(--space-3);
 }
 
+/* Secciones del detalle: ubicación declarada e historial de estado. */
+.equipos .equipos-section {
+  margin-block: var(--space-5) 0;
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.equipos .equipos-section h2 {
+  margin-block: 0 var(--space-3);
+  font-size: 1.125rem;
+  text-wrap: balance;
+}
+
 .equipos .equipos-back {
   display: inline-block;
   margin-block-end: var(--space-3);
@@ -118,12 +131,19 @@
   text-align: end;
 }
 
-.equipos .equipos-amount {
+.equipos .equipos-amount,
+.equipos .equipos-table time {
   font-variant-numeric: tabular-nums;
 }
 
 .equipos .equipos-nowrap {
   white-space: nowrap;
+}
+
+/* Ubicaciones y notas largas se parten en la celda en lugar de ensanchar la tabla. */
+.equipos .equipos-table .equipos-wrap {
+  min-inline-size: 10rem;
+  overflow-wrap: anywhere;
 }
 
 .equipos .equipos-pagination {
@@ -285,6 +305,13 @@
 .equipos .equipos-badge[data-estado='fuera_de_servicio'] {
   color: var(--color-text-soft);
   background: #eef1f2;
+}
+
+/* Región viva del aviso de guardado: siempre presente, aunque esté vacía, para que se anuncie. */
+.equipos .equipos-status {
+  margin: var(--space-2) 0 0;
+  color: var(--color-primary-dark);
+  font-weight: 600;
 }
 
 .equipos .equipos-note,
