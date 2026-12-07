@@ -2,7 +2,12 @@
 import { describe, expect, it } from 'vitest'
 import { baseDeLaApi } from '../../test/base-de-pruebas.ts'
 import { crearCliente } from '../../test/datos-de-prueba.ts'
-import { obtenerCliente, obtenerClienteActivo, obtenerTelefono } from './index.ts'
+import {
+  obtenerCliente,
+  obtenerClienteActivo,
+  obtenerClientesActivos,
+  obtenerTelefono,
+} from './index.ts'
 
 describe('obtenerCliente', () => {
   it('devuelve el cliente, aunque esté inactivo, para mostrar su historial', async () => {
@@ -32,6 +37,18 @@ describe('obtenerClienteActivo', () => {
 
     expect(await obtenerClienteActivo(baseDeLaApi(), id)).toBeNull()
     expect(await obtenerClienteActivo(baseDeLaApi(), 999)).toBeNull()
+  })
+})
+
+describe('obtenerClientesActivos', () => {
+  it('devuelve solo los clientes activos, ordenados por nombre, para elegirlos al reservar', async () => {
+    const bruno = await crearCliente({ nombre: 'Bruno Mejía' })
+    await crearCliente({ nombre: 'Carla Paz', activo: false })
+    const ana = await crearCliente({ nombre: 'Ana Reyes' })
+
+    const activos = await obtenerClientesActivos(baseDeLaApi())
+
+    expect(activos.map(({ id }) => id)).toEqual([ana.id, bruno.id])
   })
 })
 

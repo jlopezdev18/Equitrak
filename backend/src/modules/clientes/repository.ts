@@ -61,6 +61,15 @@ export async function listarClientes(
   return { datos, total }
 }
 
+/** Clientes activos ordenados por nombre: a ellos se les pueden crear alquileres. */
+export function buscarClientesActivos(db: Db): Promise<Cliente[]> {
+  return db
+    .select()
+    .from(clientes)
+    .where(eq(clientes.activo, true))
+    .orderBy(asc(clientes.nombre), asc(clientes.id))
+}
+
 export async function buscarCliente(db: Db, id: number): Promise<Cliente | null> {
   const [cliente] = await db.select().from(clientes).where(eq(clientes.id, id))
   return cliente ?? null
