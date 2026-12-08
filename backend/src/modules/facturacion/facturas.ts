@@ -2,6 +2,7 @@
 // (docs/facturacion.md).
 import {
   numeroDeFactura,
+  type AnulacionDeFactura,
   type DetalleFactura,
   type FacturaDelAlquiler,
   type PaginaFacturas,
@@ -71,9 +72,20 @@ export async function listarFacturas(
   }
 }
 
+/** Fecha, motivo y autor de la anulación, o null si la factura está vigente. */
+function anulacionDe(fila: FilaFactura, nombres: Map<number, string>): AnulacionDeFactura | null {
+  const { anuladaEn, anuladaPor, motivoAnulacion } = fila
+  if (!anuladaEn || !anuladaPor || !motivoAnulacion) return null
+  return {
+    fecha: anuladaEn.toISOString(),
+    motivo: motivoAnulacion,
+    anuladaPor: nombres.get(anuladaPor) ?? '',
+  }
+}
+
 /**
  * La factura con sus líneas, los datos del cliente que da clientes y el nombre
- * de quien la emitió, que da auth. Una factura que no existe: 404.
+ * de quien la emitió y de quien la anuló, que da auth. Una factura que no existe: 404.
  */
 export async function verFactura(db: Db, id: number): Promise<DetalleFactura> {
   const fila = await buscarFactura(db, id)
@@ -81,7 +93,10 @@ export async function verFactura(db: Db, id: number): Promise<DetalleFactura> {
 
   const [cliente, personal, lineas] = await Promise.all([
     obtenerCliente(db, fila.clienteId),
-    nombresDelPersonal(db, [fila.emitidaPor]),
+    nombresDelPersonal(
+      db,
+      [fila.emitidaPor, fila.anuladaPor].filter((personalId) => personalId !== null),
+    ),
     buscarLineasFactura(db, id),
   ])
   return {
@@ -93,6 +108,7 @@ export async function verFactura(db: Db, id: number): Promise<DetalleFactura> {
     isv: fila.isv,
     emitidaPor: personal.get(fila.emitidaPor) ?? '',
     motivoAnulacion: fila.motivoAnulacion,
+    anulacion: anulacionDe(fila, personal),
     lineas: lineas.map(
       ({ id: lineaId, descripcion, dias, tarifaDiaria, cargoPorRetraso, importe }) => ({
         id: lineaId,

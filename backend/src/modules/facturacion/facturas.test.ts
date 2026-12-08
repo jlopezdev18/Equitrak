@@ -132,6 +132,7 @@ describe('GET /api/facturas/:id', () => {
       emitidaPor: 'Ana López',
       anulada: false,
       motivoAnulacion: null,
+      anulacion: null,
       lineas: [
         {
           id: expect.any(Number),
@@ -142,6 +143,28 @@ describe('GET /api/facturas/:id', () => {
           importe: '18000.00',
         },
       ],
+    })
+  })
+
+  it('muestra la anulación con su fecha, su motivo y el admin que la anuló', async () => {
+    const { id: anuladaPor } = await crearPersonal({ rol: 'admin', nombreCompleto: 'Luis Mejía' })
+    const anuladaEn = new Date('2027-03-15T16:30:00Z')
+    const factura = await crearFactura({
+      anuladaEn,
+      anuladaPor,
+      motivoAnulacion: 'Cliente equivocado',
+    })
+
+    const respuesta = await api().get(`/api/facturas/${factura.id}`)
+
+    expect(respuesta.body).toMatchObject({
+      anulada: true,
+      motivoAnulacion: 'Cliente equivocado',
+      anulacion: {
+        fecha: '2027-03-15T16:30:00.000Z',
+        motivo: 'Cliente equivocado',
+        anuladaPor: 'Luis Mejía',
+      },
     })
   })
 

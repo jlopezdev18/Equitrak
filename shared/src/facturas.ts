@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { aCentavos, desdeCentavos } from './alquileres.ts'
+import type { AnulacionDeFactura } from './anulacion.ts'
 
 // Facturas (docs/facturacion.md, ADR 0012 y 0013): comprobantes internos con
 // subtotal, ISV y total. El frontend usa estas reglas con react-hook-form y el
@@ -142,6 +143,8 @@ export interface DetalleFactura extends ResumenFactura {
   /** Nombre de quien registró la devolución que la emitió. */
   emitidaPor: string
   motivoAnulacion: string | null
+  /** Fecha, motivo y admin de la anulación; null mientras la factura está vigente. */
+  anulacion: AnulacionDeFactura | null
   lineas: LineaDeFactura[]
 }
 
