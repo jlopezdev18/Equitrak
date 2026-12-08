@@ -1,0 +1,99 @@
+/*
+ * Sección «Entregas» del detalle del alquiler: una fila por línea reservada con
+ * «Registrar entrega» y su confirmación. Usa las variables de `.alquileres`
+ * (alquileres.css) y el foco visible del layout.
+ */
+
+/* Layout. */
+.alquileres .alquileres-entregas {
+  margin-block: var(--space-5) 0;
+}
+
+.alquileres .alquileres-entregas-lista {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alquileres .alquileres-entrega {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.alquileres .alquileres-entrega-linea {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.alquileres .alquileres-entrega-equipo {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.alquileres .alquileres-entrega-fechas {
+  color: var(--color-text-soft);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Estados. */
+.alquileres .alquileres-entregas .alquileres-hint {
+  margin: 0;
+  color: var(--color-text-soft);
+}
+
+/* Confirmación antes de registrar la entrega. */
+.alquileres .alquileres-entregas .alquileres-confirm {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  background: #eef5f5;
+}
+
+.alquileres .alquileres-entregas .alquileres-confirm p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.alquileres .alquileres-entregas .alquileres-confirm .alquileres-actions {
+  margin: 0;
+}
+
+.alquileres .alquileres-entrega .alquileres-field-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* Región viva del aviso: siempre presente, aunque esté vacía, para que se anuncie. */
+.alquileres .alquileres-entregas .alquileres-status {
+  margin: var(--space-2) 0 0;
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
+/* Breakpoints: en móvil, el botón y la confirmación ocupan todo el ancho de la fila. */
+.alquileres .alquileres-entrega > .alquileres-button,
+.alquileres .alquileres-entregas .alquileres-confirm {
+  inline-size: 100%;
+}
+
+@media (min-width: 40rem) {
+  .alquileres .alquileres-entrega > .alquileres-button,
+  .alquileres .alquileres-entregas .alquileres-confirm {
+    inline-size: auto;
+  }
+}
