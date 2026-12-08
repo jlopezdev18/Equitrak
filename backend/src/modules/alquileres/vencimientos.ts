@@ -13,6 +13,8 @@ export interface LineaPorVencer {
   /** Cliente del alquiler, a quien se avisa. */
   clienteId: number
   equipoId: number
+  /** Obra del alquiler, adonde se llevó el equipo. */
+  obra: string
   fechaFin: string
 }
 
@@ -33,6 +35,7 @@ function lineasEntregadas(db: Db, condicionDeFin: SQL): Promise<LineaPorVencer[]
       alquilerId: lineasAlquiler.alquilerId,
       clienteId: alquileres.clienteId,
       equipoId: lineasAlquiler.equipoId,
+      obra: alquileres.obra,
       fechaFin: lineasAlquiler.fechaFin,
     })
     .from(lineasAlquiler)
