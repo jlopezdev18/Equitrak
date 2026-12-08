@@ -128,6 +128,11 @@ Abono que el cliente hace a una factura en efectivo o por transferencia; una
 factura admite varios pagos parciales.
 _Evitar_: cobro, abono, transacción
 
+**Saldo**:
+Lo que falta por pagar de una factura: su total menos la suma de sus pagos.
+Una factura vigente con saldo 0 está **pagada**.
+_Evitar_: deuda, balance, adeudo
+
 ## Mantenimiento
 
 **Orden de mantenimiento**:
