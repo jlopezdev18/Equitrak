@@ -64,10 +64,20 @@ export function paginaDeHistorial(
   return { status: 200, body: { datos, pagina: 1, limite: 20, total: datos.length, ...pagina } }
 }
 
+/** URL de las órdenes de mantenimiento del equipo que pide su detalle. */
+export function ordenesDelEquipoUrl(equipoId: number): string {
+  return `/api/ordenes-mantenimiento?equipo=${equipoId}&limite=100`
+}
+
+const sinOrdenes: MockResponse = {
+  status: 200,
+  body: { datos: [], pagina: 1, limite: 100, total: 0 },
+}
+
 /**
  * Abre la ruta con la sesión dada (un empleado por defecto), la lista de
- * categorías, un historial vacío para los equipos de prueba y las respuestas
- * simuladas de la API que pida la prueba.
+ * categorías, un historial y una lista de órdenes vacíos para los equipos de
+ * prueba y las respuestas simuladas de la API que pida la prueba.
  */
 export function renderEquiposRoute(
   path: string,
@@ -79,6 +89,8 @@ export function renderEquiposRoute(
     'GET /api/categorias': { status: 200, body: categorias },
     [`GET /api/equipos/${equipo.id}/historial`]: paginaDeHistorial([]),
     [`GET /api/equipos/${compactadora.id}/historial`]: paginaDeHistorial([]),
+    [`GET ${ordenesDelEquipoUrl(equipo.id)}`]: sinOrdenes,
+    [`GET ${ordenesDelEquipoUrl(compactadora.id)}`]: sinOrdenes,
     ...responses,
   })
   const user = userEvent.setup()

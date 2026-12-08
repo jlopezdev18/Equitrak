@@ -1,4 +1,10 @@
-import type { Categoria, Equipo, PaginaEquipos, PaginaHistorial } from '@equitrak/shared'
+import type {
+  Categoria,
+  Equipo,
+  PaginaEquipos,
+  PaginaHistorial,
+  PaginaOrdenes,
+} from '@equitrak/shared'
 import type { LoaderFunctionArgs } from 'react-router'
 import { loadJson } from '../../clientes/api.ts'
 
@@ -30,17 +36,20 @@ export async function equiposLoader({ request }: LoaderFunctionArgs) {
 }
 
 /**
- * El equipo de la URL y la página de su historial de estado indicada en `?pagina=`.
+ * El equipo de la URL, la página de su historial de estado indicada en `?pagina=`
+ * y sus órdenes de mantenimiento más recientes (hasta 100, el límite de la API).
  * Si no existe, la API responde 404 y lo muestra el ErrorBoundary.
  */
 export async function equipoLoader({ params, request }: LoaderFunctionArgs) {
   const pagina = new URL(request.url).searchParams.get('pagina')?.trim()
   const query = pagina ? `?${new URLSearchParams({ pagina })}` : ''
-  const [equipo, historial] = await Promise.all([
+  const ordenesQuery = new URLSearchParams({ equipo: params.id ?? '', limite: '100' })
+  const [equipo, historial, ordenes] = await Promise.all([
     loadEquipo(params.id),
     loadJson<PaginaHistorial>(`/api/equipos/${params.id}/historial${query}`),
+    loadJson<PaginaOrdenes>(`/api/ordenes-mantenimiento?${ordenesQuery}`),
   ])
-  return { equipo, historial }
+  return { equipo, historial, ordenes }
 }
 
 /** Las categorías entre las que se elige la del equipo nuevo. */
