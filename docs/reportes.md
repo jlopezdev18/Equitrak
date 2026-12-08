@@ -1,7 +1,12 @@
-# Reportes: utilización por equipo y por categoría
+# Reportes
 
-**Card:** JOS-61. **Estado:** implementado con pruebas automatizadas; revisión
-visual pendiente (REP-10).
+**Cards:** JOS-61 (utilización) y JOS-62 (ingresos, alquileres vencidos y
+equipos en mantenimiento). **Estado:** implementados con pruebas automatizadas;
+revisión visual pendiente (REP-10 y REP-22).
+
+Solo el admin consulta los reportes. Cada uno tiene su pestaña en `/reportes`.
+Las secciones 1 a 5 describen la utilización y la [sección 6](#6-ingresos-alquileres-vencidos-y-equipos-en-mantenimiento),
+los otros tres reportes.
 
 ## 1. Objetivo
 
@@ -97,7 +102,10 @@ Viven en `frontend/src/features/reportes/` y sustituyen la página provisional
 de Reportes, dentro de `RequireAdmin`: un empleado que abre la URL ve «Acceso
 denegado». Los datos llegan con un loader (ADR 0007).
 
-- `/reportes` lleva a `/reportes/utilizacion`, el único reporte por ahora.
+- `/reportes` lleva a `/reportes/utilizacion`. Encima de cada reporte, una
+  navegación «Tipos de reporte» con una pestaña por reporte (Utilización,
+  Ingresos, Alquileres vencidos y Equipos en mantenimiento). Son enlaces,
+  porque cada reporte tiene su URL, y la actual lleva `aria-current="page"`.
 - `/reportes/utilizacion`: «Reporte de utilización».
   - **Formulario** con react-hook-form y `consultaUtilizacionSchema`: Desde,
     Hasta y «Agrupar por» (Equipo o Categoría), y el botón «Consultar». La
@@ -120,8 +128,8 @@ denegado». Los datos llegan con un loader (ADR 0007).
     y las cifras de mayor a menor, y al revés en la segunda pulsación), con
     `aria-sort` en la columna ordenada. Empieza por la utilización, de mayor a
     menor.
-  - Si la API falla, «No se pudo cargar el reporte» dentro del layout, con
-    «Volver a intentarlo».
+  - Si la API falla, «No se pudo cargar el reporte» bajo las pestañas, con
+    «Volver a intentarlo», que repite la misma URL.
 
 ## 5. Casos de prueba
 
@@ -177,3 +185,161 @@ La API se prueba contra PostgreSQL real, con el rol de la API:
 
 **Estado de REP-10:** pendiente. jsdom no aplica el CSS, así que las pruebas
 automatizadas no lo cubren.
+
+## 6. Ingresos, alquileres vencidos y equipos en mantenimiento
+
+**Card:** JOS-62. Igual que la utilización, se calculan con SQL al
+consultarlos, sin tablas de resumen (ADR 0012). Cada módulo calcula sus
+agregados y `reportes` los combina, sin leer tablas ajenas
+([c4.md](arquitectura/c4.md), ADR 0001).
+
+### Reglas
+
+- **Rango de meses:** los ingresos y el coste de mantenimiento se consultan por
+  meses completos, `desde` y `hasta` escritos como `AAAA-MM` y **ambos
+  incluidos**. `hasta` no puede ser anterior a `desde` ni posterior al mes
+  actual en Tegucigalpa. Lo valida `consultaPorMesesSchema` de
+  `shared/src/reportes.ts`, que usan el formulario y la API. Cada mes del rango
+  aparece en la respuesta, con ceros si no hubo movimientos, para que el
+  gráfico y la tabla no salten meses.
+- **Ingresos de un mes:** las facturas **no anuladas** con fecha de emisión en
+  ese mes. Por cada mes: cuántas son, lo **facturado** (la suma de sus totales,
+  ISV incluido), el **ISV**, lo **cobrado** (los pagos de esas facturas, en
+  cualquier fecha) y el **saldo pendiente** (facturado menos cobrado). Así la
+  suma de un mes coincide con la de sus facturas, y anular una factura la quita
+  del mes con sus pagos.
+  - Descartado: contar lo cobrado por la fecha del pago. Un mes mostraría pagos
+    de facturas de otros meses, y el saldo dejaría de ser el de sus facturas.
+- **Alquiler vencido:** una línea entregada cuya fecha de fin es anterior a hoy
+  en Tegucigalpa y que aún no se devuelve, con los **días de atraso** desde la
+  fecha de fin (si terminó ayer, 1). Es la misma definición que el filtro
+  «Vencidos» de la lista de alquileres y que el dashboard: el reporte lista
+  líneas y la lista, sus alquileres, pero son los mismos alquileres. No tiene
+  rango: muestra lo vencido hoy.
+- **Equipo en mantenimiento:** un equipo con una orden de mantenimiento
+  **abierta**, con los **días en mantenimiento** desde la apertura hasta hoy
+  (abierta ayer, 1; hoy, 0). Al cerrar la orden, el equipo sale del reporte.
+- **Coste de mantenimiento de un mes:** la suma del coste de las órdenes
+  **cerradas** ese mes, por su fecha de cierre, porque es cuando se fija el
+  coste final. Una orden abierta con un coste anotado no cuenta todavía.
+- **Importes:** en lempiras con 2 decimales, como texto (`"13800.00"`), para no
+  perder precisión. Las sumas se hacen en centavos enteros.
+
+### API
+
+Las tres rutas exigen sesión (401 sin ella) y el rol admin (403
+`ACCESO_DENEGADO` para un empleado), como la de utilización.
+
+- `GET /api/reportes/ingresos?desde=&hasta=` responde `{ desde, hasta, meses,
+totales }`. Cada mes es `{ mes, facturas, facturado, isv, cobrado, saldo }`, y
+  `totales` tiene los mismos campos sin `mes`.
+- `GET /api/reportes/vencidos` responde `{ hoy, datos }`, de la línea más
+  atrasada a la menos. Cada línea es `{ id, alquilerId, cliente, telefono,
+codigoInterno, equipo, obra, fechaFin, diasDeAtraso }`, con el teléfono en
+  E.164.
+- `GET /api/reportes/mantenimiento?desde=&hasta=` responde `{ desde, hasta,
+hoy, enMantenimiento, costePorMes, costeTotal }`. `enMantenimiento` va de la
+  orden abierta hace más tiempo a la más reciente, cada una `{ ordenId,
+equipoId, codigoInterno, equipo, tipo, fechaApertura, diasEnMantenimiento }`;
+  cada mes del coste es `{ mes, ordenes, coste }`.
+- 400 `VALIDACION` con el error en `campos.desde` o `campos.hasta` si falta un
+  mes, no es un mes real, el rango está invertido o `hasta` es posterior al mes
+  actual.
+
+### Dependencias entre módulos
+
+- **facturación:** `ingresosPorMes(db, { desde, hasta })`, nueva en
+  `facturacion/ingresos.ts`. Suma por mes las facturas no anuladas y los pagos
+  de cada una.
+- **alquileres:** `lineasVencidas(db, hoy)`, la que ya usan el dashboard y el
+  aviso de vencimiento.
+- **mantenimiento:** `equiposEnMantenimiento(db, hoy?)` y `costePorMes(db, {
+desde, hasta })`, nuevas en `mantenimiento/reportes.ts`.
+- **clientes:** `obtenerClientes` para el nombre y el teléfono del cliente.
+- **catálogo:** `obtenerEquipos` para el código y el nombre del equipo.
+
+**Esquema:** no hay tablas ni migraciones nuevas. El rol `equitrak_api` ya
+puede leer `facturas`, `pagos` y `ordenes_mantenimiento`.
+
+### Vistas
+
+Viven en `frontend/src/features/reportes/`, dentro de `RequireAdmin`, con un
+loader cada una (ADR 0007). Reutilizan la tabla ordenable (`TablaOrdenable`) y
+el gráfico de barras, que ahora es genérico (`GraficoDeBarras`: recibe el valor
+de cada barra, la cifra que se lee y el máximo de la escala).
+
+- `/reportes/ingresos`: «Reporte de ingresos».
+  - **Formulario** con react-hook-form y `consultaPorMesesSchema`: Desde y
+    Hasta como campos de mes, y «Consultar». La consulta vive en la URL
+    (`?desde=&hasta=`); sin ella, o si no es válida, muestra los **últimos 6
+    meses, el actual incluido**. Los errores aparecen junto a su campo, con el
+    foco en el primero.
+  - Una región `status` cuenta las facturas vigentes y repite el rango, o avisa
+    si no hay ninguna (y entonces no hay totales, gráfico ni tabla).
+  - **Totales del rango:** Facturado, ISV, Cobrado y Saldo pendiente.
+  - **Gráfico** «Facturado por mes», con la escala hasta el mes más alto; al
+    pasar el puntero, lo cobrado.
+  - **Tabla** «Ingresos por mes»: Mes, Facturas, Facturado, ISV, Cobrado y
+    Saldo pendiente, ordenada por mes.
+- `/reportes/vencidos`: «Alquileres vencidos». Región `status` con el número de
+  líneas vencidas y el día, y la **tabla** «Líneas vencidas»: Cliente (enlace al
+  alquiler), Teléfono, Equipo, Obra, Fecha de fin y Días de atraso, de la más
+  atrasada a la menos.
+- `/reportes/mantenimiento`: «Reporte de mantenimiento», con dos secciones.
+  - **Equipos en mantenimiento:** cuántos hay y la tabla con Código, Equipo,
+    Orden (enlace a la orden), Tipo, Abierta el y Días en mantenimiento.
+  - **Coste de mantenimiento por mes:** el formulario de meses (solo afecta al
+    coste), una región `status` con las órdenes cerradas, el rango y el coste
+    total, y el gráfico y la tabla «Coste por mes».
+
+### Casos de prueba
+
+Automatizados en
+[ReportesOperacion.test.tsx](../frontend/src/features/reportes/ReportesOperacion.test.tsx)
+y, los de la API, en
+[operacion.test.ts](../backend/src/modules/reportes/operacion.test.ts),
+[facturacion/ingresos.test.ts](../backend/src/modules/facturacion/ingresos.test.ts),
+[mantenimiento/reportes.test.ts](../backend/src/modules/mantenimiento/reportes.test.ts)
+y [reportes.test.ts](../shared/src/reportes.test.ts).
+
+| ID     | Acción o condición                               | Resultado observable                                                                                                 |
+| ------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| REP-11 | Abrir un reporte y pulsar la pestaña «Ingresos». | Cuatro pestañas; la actual con `aria-current="page"`, y se abre el reporte de ingresos.                              |
+| REP-12 | Abrir `/reportes/ingresos` sin consulta.         | Desde y Hasta con los últimos 6 meses, el actual incluido.                                                           |
+| REP-13 | Abrir los ingresos de octubre a noviembre.       | «2 facturas vigentes, de octubre de 2026 a noviembre de 2026.», los cuatro totales, el gráfico y la tabla por mes.   |
+| REP-14 | Consultar otro rango de meses.                   | La URL lleva `?desde=&hasta=` y se pide ese rango a la API.                                                          |
+| REP-15 | Consultar con Hasta anterior a Desde.            | «El mes de fin no puede ser anterior al de inicio.» junto a Hasta, con el foco.                                      |
+| REP-16 | Un rango sin facturas vigentes.                  | «No hay facturas vigentes emitidas en este rango.», sin tabla ni gráfico.                                            |
+| REP-17 | Abrir «Alquileres vencidos».                     | «2 líneas vencidas al 8 dic 2026.» y la tabla con el cliente (enlace al alquiler), su teléfono y los días de atraso. |
+| REP-18 | Sin líneas vencidas.                             | «No hay alquileres vencidos.», sin tabla.                                                                            |
+| REP-19 | Abrir «Equipos en mantenimiento».                | La tabla de equipos con su orden (enlace) y días, el resumen del coste, el gráfico y la tabla «Coste por mes».       |
+| REP-20 | Sin equipos en el taller ni órdenes cerradas.    | «No hay equipos en mantenimiento.» y «No se cerraron órdenes en este rango.», sin tablas ni gráfico.                 |
+| REP-21 | La API falla.                                    | «No se pudo cargar el reporte» bajo las pestañas, con «Volver a intentarlo» a la misma URL.                          |
+
+La API se prueba contra PostgreSQL real, con el rol de la API:
+
+- **Criterios de la card:** la suma de ingresos de un mes coincide con la suma
+  de sus facturas no anuladas; anular una factura (con
+  `POST /api/facturas/:id/anulacion`) la quita de los ingresos; los alquileres
+  del reporte de vencidos son los mismos que los del filtro «Vencidos» de
+  `GET /api/alquileres`; cerrar una orden (con
+  `POST /api/ordenes-mantenimiento/:id/cierre`) quita el equipo del reporte y
+  suma su coste en el mes actual; un empleado recibe 403 en los tres reportes.
+- 401 sin sesión, y 400 sin meses, con el rango invertido y con `hasta`
+  posterior al mes actual.
+- `ingresosPorMes`: lo cobrado de un mes incluye los pagos posteriores de sus
+  facturas; una factura anulada no cuenta, ni sus pagos; cada mes del rango
+  aparece, con ceros si no hubo facturas; agrupa por año y mes.
+- `equiposEnMantenimiento`: de la orden más antigua a la más reciente, sin las
+  cerradas; abierta hoy, 0 días. `costePorMes`: solo las órdenes cerradas, por
+  su fecha de cierre, con ceros en los meses sin cierres.
+- `consultaPorMesesSchema`, `mesesDelRango`, `mesSiguiente` y `diasDesde` en
+  `shared`.
+
+### Revisión visual
+
+| ID     | Comprobación                                                                      | Resultado esperado                                                                                                                             |
+| ------ | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| REP-22 | Revisar las pestañas, los totales y las tres vistas nuevas en escritorio y 320px. | Pestañas en una fila con desplazamiento horizontal; totales en 4 columnas en escritorio y 2 en móvil; tablas con desplazamiento; foco visible. |
+
+**Estado de REP-22:** pendiente. jsdom no aplica el CSS.
