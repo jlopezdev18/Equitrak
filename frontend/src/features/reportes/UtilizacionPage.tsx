@@ -3,9 +3,18 @@ import { useLoaderData } from 'react-router'
 import { formatearDia } from '../alquileres/formato.ts'
 import FiltrosUtilizacion from './FiltrosUtilizacion.tsx'
 import { contarFilas, formatearPorcentaje } from './formato.ts'
-import GraficoUtilizacion, { type BarraUtilizacion } from './GraficoUtilizacion.tsx'
+import GraficoDeBarras from './GraficoDeBarras.tsx'
 import type { utilizacionLoader } from './loaders.ts'
 import TablaOrdenable, { type Columna } from './TablaOrdenable.tsx'
+
+/** Lo común a las filas de las dos agrupaciones, con el nombre que lleva su barra. */
+interface FilaConBarra {
+  id: number
+  etiqueta: string
+  utilizacion: number
+  diasAlquilados: number
+  diasPosibles: number
+}
 
 const dias = {
   alquilados: { clave: 'diasAlquilados', titulo: 'Días alquilados', numerica: true },
@@ -14,7 +23,7 @@ const dias = {
 } as const
 
 /** Columnas de días y porcentaje, comunes a las dos agrupaciones. */
-function columnasDeDias<T extends BarraUtilizacion>(): Columna<T>[] {
+function columnasDeDias<T extends FilaConBarra>(): Columna<T>[] {
   return [
     { ...dias.alquilados, valor: ({ diasAlquilados }) => diasAlquilados },
     { ...dias.posibles, valor: ({ diasPosibles }) => diasPosibles },
@@ -26,8 +35,8 @@ function columnasDeDias<T extends BarraUtilizacion>(): Columna<T>[] {
   ]
 }
 
-type FilaEquipo = UtilizacionEquipo & BarraUtilizacion
-type FilaCategoria = UtilizacionCategoria & BarraUtilizacion
+type FilaEquipo = UtilizacionEquipo & FilaConBarra
+type FilaCategoria = UtilizacionCategoria & FilaConBarra
 
 const columnasEquipo: Columna<FilaEquipo>[] = [
   { clave: 'codigoInterno', titulo: 'Código', valor: ({ codigoInterno }) => codigoInterno },
@@ -54,7 +63,7 @@ export default function UtilizacionPage() {
   const vacio = reporte.datos.length === 0
 
   return (
-    <div className="reportes">
+    <>
       <title>Reporte de utilización — Equitrak</title>
       <h1>Reporte de utilización</h1>
       <p className="reportes-hint">
@@ -83,21 +92,31 @@ export default function UtilizacionPage() {
           columnas={columnasCategoria}
         />
       )}
-    </div>
+    </>
   )
 }
 
-interface ResultadosProps<T extends BarraUtilizacion> {
+interface ResultadosProps<T extends FilaConBarra> {
   porLoQue: string
   filas: T[]
   columnas: Columna<T>[]
 }
 
 /** El gráfico y la tabla de una agrupación. */
-function Resultados<T extends BarraUtilizacion>({ porLoQue, filas, columnas }: ResultadosProps<T>) {
+function Resultados<T extends FilaConBarra>({ porLoQue, filas, columnas }: ResultadosProps<T>) {
   return (
     <>
-      <GraficoUtilizacion titulo={`Gráfico de utilización por ${porLoQue}`} barras={filas} />
+      <GraficoDeBarras
+        titulo={`Gráfico de utilización por ${porLoQue}`}
+        maximo={100}
+        barras={filas.map(({ id, etiqueta, utilizacion, diasAlquilados, diasPosibles }) => ({
+          id,
+          etiqueta,
+          valor: utilizacion,
+          cifra: formatearPorcentaje(utilizacion),
+          detalle: `${diasAlquilados} de ${diasPosibles} días`,
+        }))}
+      />
       <TablaOrdenable
         // Otra agrupación tiene otras columnas: empieza con el orden de la API.
         key={porLoQue}

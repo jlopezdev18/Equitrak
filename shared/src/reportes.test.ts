@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   agrupacionesUtilizacion,
+  consultaPorMesesSchema,
   consultaUtilizacionSchema,
+  diasDesde,
   hoyEnTegucigalpa,
+  mesesDelRango,
+  mesSiguiente,
   porcentajeDeUtilizacion,
   sumarDias,
 } from './index.ts'
@@ -81,5 +85,77 @@ describe('porcentajeDeUtilizacion', () => {
 
   it('es 0 sin días posibles', () => {
     expect(porcentajeDeUtilizacion(0, 0)).toBe(0)
+  })
+})
+
+/** Primer mensaje de cada campo de la consulta por meses. */
+function mensajesPorMeses(datos: unknown): Record<string, string> {
+  const resultado = consultaPorMesesSchema.safeParse(datos)
+  const porCampo: Record<string, string> = {}
+  for (const issue of resultado.error?.issues ?? []) {
+    porCampo[issue.path.join('.')] ??= issue.message
+  }
+  return porCampo
+}
+
+const mesActual = hoy.slice(0, 7)
+
+describe('consultaPorMesesSchema', () => {
+  it('acepta un rango de meses AAAA-MM hasta el mes actual', () => {
+    expect(consultaPorMesesSchema.parse({ desde: '2026-01', hasta: mesActual })).toEqual({
+      desde: '2026-01',
+      hasta: mesActual,
+    })
+  })
+
+  it.each([
+    ['sin meses', {}],
+    ['con meses vacíos', { desde: '', hasta: '' }],
+    ['con meses que no existen', { desde: '2026-00', hasta: '2026-13' }],
+    ['con días', { desde: '2026-01-01', hasta: '2026-1' }],
+  ])('pide los dos meses %s', (_caso, datos) => {
+    expect(mensajesPorMeses(datos)).toEqual({
+      desde: 'Indique el mes de inicio como AAAA-MM.',
+      hasta: 'Indique el mes de fin como AAAA-MM.',
+    })
+  })
+
+  it('rechaza un mes de fin anterior al de inicio', () => {
+    expect(mensajesPorMeses({ desde: '2026-11', hasta: '2026-10' })).toEqual({
+      hasta: 'El mes de fin no puede ser anterior al de inicio.',
+    })
+  })
+
+  it('rechaza un mes de fin posterior al actual en Tegucigalpa', () => {
+    expect(mensajesPorMeses({ desde: mesActual, hasta: mesSiguiente(mesActual) })).toEqual({
+      hasta: 'El mes de fin no puede ser posterior al actual.',
+    })
+  })
+})
+
+describe('mesesDelRango', () => {
+  it('lista cada mes del rango, ambos incluidos, aunque cambie el año', () => {
+    expect(mesesDelRango('2026-11', '2027-02')).toEqual([
+      '2026-11',
+      '2026-12',
+      '2027-01',
+      '2027-02',
+    ])
+    expect(mesesDelRango('2026-05', '2026-05')).toEqual(['2026-05'])
+  })
+})
+
+describe('mesSiguiente', () => {
+  it('pasa al mes siguiente, también de diciembre a enero', () => {
+    expect(mesSiguiente('2026-11')).toBe('2026-12')
+    expect(mesSiguiente('2026-12')).toBe('2027-01')
+  })
+})
+
+describe('diasDesde', () => {
+  it('cuenta los días completos desde una fecha hasta hoy: desde ayer, 1', () => {
+    expect(diasDesde('2026-12-07', '2026-12-08')).toBe(1)
+    expect(diasDesde('2026-12-08', '2026-12-08')).toBe(0)
+    expect(diasDesde('2026-11-28', '2026-12-08')).toBe(10)
   })
 })

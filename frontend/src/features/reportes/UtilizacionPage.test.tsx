@@ -1,13 +1,8 @@
 import { hoyEnTegucigalpa, sumarDias, type ReporteUtilizacion } from '@equitrak/shared'
-import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { createMemoryRouter } from 'react-router'
-import { RouterProvider } from 'react-router/dom'
+import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { routes } from '../../routes.tsx'
-import { account, mockApi, requestsTo, type MockResponse } from '../../test/api.ts'
-
-const admin = { ...account, rol: 'admin' }
+import { requestsTo } from '../../test/api.ts'
+import { filas, ok, renderReportes } from './testing.tsx'
 const hoy = hoyEnTegucigalpa()
 const hace29 = sumarDias(hoy, -29)
 
@@ -75,31 +70,6 @@ const porCategoria: ReporteUtilizacion = {
       utilizacion: 0,
     },
   ],
-}
-
-function ok(body: ReporteUtilizacion): MockResponse {
-  return { status: 200, body }
-}
-
-/** Abre la ruta con la sesión de un admin y las respuestas simuladas de la API. */
-function renderReportes(path: string, responses: Record<string, MockResponse | MockResponse[]>) {
-  const fetchSpy = mockApi({ 'GET /api/auth/yo': { status: 200, body: admin }, ...responses })
-  const user = userEvent.setup()
-  const router = createMemoryRouter(routes, { initialEntries: [path] })
-  render(<RouterProvider router={router} />)
-  return { user, router, fetchSpy }
-}
-
-/** Texto de las celdas de cada fila de la tabla, sin la de los encabezados. */
-function filas(nombre: string) {
-  return within(screen.getByRole('table', { name: nombre }))
-    .getAllByRole('row')
-    .slice(1)
-    .map((fila) =>
-      within(fila)
-        .getAllByRole('cell')
-        .map(({ textContent }) => textContent),
-    )
 }
 
 describe('Reporte de utilización', () => {
