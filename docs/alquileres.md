@@ -138,6 +138,12 @@ fechaFin }`. Son las que reciben el recordatorio (ADR 0009).
 
 Ambas usan el índice `lineas_alquiler_estado_fecha_fin_idx`.
 
+- `diasAlquiladosPorEquipo(db, { desde, hasta }, hoy?)` (JOS-61): `Map` de id
+  de equipo a los días del rango, ambos incluidos, en que tenía una línea
+  entregada, de la entrega a la devolución o hasta `hoy` si sigue fuera. Las
+  líneas reservadas y canceladas no cuentan, y un día compartido por dos líneas
+  cuenta una vez. La usa el reporte de utilización ([reportes.md](reportes.md)).
+
 ### Dependencias entre módulos
 
 Alquileres usa la interfaz pública (`index.ts`) de otros módulos y ninguno
