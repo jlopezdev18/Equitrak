@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { account, noSession } from '../../../test/api.ts'
-import { compactadora, renderEquiposRoute } from './testing.tsx'
+import { compactadora, equipo, renderEquiposRoute } from './testing.tsx'
 
 /** Pares término-definición de la ficha del equipo. */
 function details() {
@@ -36,6 +36,15 @@ describe('Detalle del equipo', () => {
       'href',
       '/equipos',
     )
+  })
+
+  it('DIS-03: un equipo disponible con una reserva futura se muestra «Reservado»', async () => {
+    renderEquiposRoute('/equipos/5', {
+      'GET /api/equipos/5': { status: 200, body: { ...equipo, estadoMostrado: 'reservado' } },
+    })
+
+    await screen.findByRole('heading', { level: 1, name: 'Excavadora CAT 320' })
+    expect(details()).toContainEqual(['Estado', 'Reservado'])
   })
 
   it('EQU-14: un equipo que no existe muestra un aviso dentro del layout', async () => {
