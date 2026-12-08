@@ -12,6 +12,7 @@ import { crearRutasDashboard } from './modules/dashboard/index.ts'
 import { crearRutasFacturas, crearRutasTasasIsv } from './modules/facturacion/index.ts'
 import { crearRutasMantenimiento } from './modules/mantenimiento/index.ts'
 import { crearRutasTareas, type EnviadorMensajes } from './modules/notificaciones/index.ts'
+import { crearRutasReportes } from './modules/reportes/index.ts'
 import { crearRutasSalud } from './modules/salud/index.ts'
 import {
   crearRutasSeguimiento,
@@ -46,6 +47,7 @@ export function crearApp({ db, cookieSegura, claveTareas, enviadorMensajes }: De
   api.use('/clientes', crearRutasClientes(db))
   api.use('/alquileres', crearRutasAlquileres(db))
   api.use('/ordenes-mantenimiento', crearRutasMantenimiento(db))
+  api.use('/reportes', crearRutasReportes(db))
   api.use('/facturas', crearRutasFacturas(db))
   api.use('/tasas-isv', crearRutasTasasIsv(db))
   api.use('/dashboard', crearRutasDashboard(db))

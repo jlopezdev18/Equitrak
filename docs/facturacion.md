@@ -1,7 +1,8 @@
 # Facturación: emisión de facturas y tasa de ISV
 
-**Card:** JOS-53. **Estado:** implementado con pruebas automatizadas; revisión
-visual pendiente (FAC-13).
+**Card:** JOS-53, y JOS-57 para la anulación (sección 7). **Estado:**
+implementado con pruebas automatizadas; revisión visual pendiente (FAC-13 y
+ANU-08).
 
 ## 1. Objetivo
 
@@ -14,7 +15,8 @@ subtotal, el **ISV** y el total.
 La tasa de ISV es configurable: la fija el admin, el 15 % rige mientras no fije
 otra, y cada factura guarda la tasa con que se emitió (ADR 0012).
 
-Los pagos (JOS-56) y la anulación (JOS-57) quedan para sus cards.
+Los pagos parciales (JOS-56) se describen en la [sección 6](#6-pagos-parciales-jos-56),
+y la anulación (JOS-57), en la [sección 7](#7-anulación-jos-57).
 
 ## 2. Reglas
 
@@ -82,11 +84,13 @@ siguen el formato común (ADR 0011).
 - **Lista:** `?pagina=&limite=` responde `{ datos, pagina, limite, total }`, de
   la factura de mayor número a la de menor, y `limite` va de 1 a 100 (20 por
   defecto). Cada factura es `{ id, numero, alquilerId, clienteId, cliente,
-fechaEmision, total, anulada }`.
+fechaEmision, total, anulada, saldo, pagada }`. `?pago=pagada|pendiente`
+  filtra por su pago (sección 6).
 - **Detalle:** añade `documentoCliente`, `direccionCliente`, `subtotal`,
-  `tasaIsv`, `isv`, `emitidaPor` (nombre), `motivoAnulacion` y `lineas: [{ id,
-descripcion, dias, tarifaDiaria, cargoPorRetraso, importe }]`. Un id
-  inexistente o que no es un entero positivo responde 404 `NO_ENCONTRADO`.
+  `tasaIsv`, `isv`, `emitidaPor` (nombre), `motivoAnulacion`, `anulacion`
+  (sección 7), `lineas: [{ id, descripcion, dias, tarifaDiaria,
+cargoPorRetraso, importe }]` y `pagos` (sección 6). Un id inexistente o que no es un entero positivo responde 404
+  `NO_ENCONTRADO`.
 - **Tasa vigente:** `registradaEn` y `registradaPor` son null mientras rige la
   del 15 % por defecto.
 - **Devolución:** `POST /api/alquileres/:id/lineas/:linea/devolucion` y
@@ -138,7 +142,8 @@ provisional de Facturas (ADR 0007).
   - El admin ve el enlace «Tasa de ISV».
 - `/facturas/:id`: el comprobante.
   - Ficha con el cliente, su documento y su dirección, la fecha de emisión, el
-    alquiler (enlace), quién la emitió y el estado (y el motivo si se anuló).
+    alquiler (enlace), quién la emitió y el estado. Si está anulada, debajo
+    va el aviso «Factura anulada» (sección 7).
   - Tabla «Detalle de la factura» con cada línea (equipo, días, tarifa diaria,
     cargo por retraso e importe) y, al pie, el subtotal, «ISV (15 %)» con la
     tasa con que se emitió, y el total.
@@ -222,3 +227,216 @@ La API y el cálculo se prueban contra PostgreSQL real, con el rol de la API:
 
 **Estado de FAC-13:** pendiente. jsdom no aplica el CSS ni imprime, así que las
 pruebas automatizadas no lo cubren.
+
+## 6. Pagos parciales (JOS-56)
+
+**Card:** JOS-56. **Estado:** implementado con pruebas automatizadas; revisión
+visual pendiente (FAC-23).
+
+Un **pago** es un abono que el cliente hace a una factura en efectivo o por
+transferencia, y una factura admite varios (`CONTEXT.md`). El personal los
+registra a mano: no hay pasarela de pago (ADR 0012).
+
+### Reglas
+
+- **Saldo:** el total de la factura menos la suma de sus pagos
+  (`saldoDeFactura` en `shared/src/pagos.ts`), con centavos enteros. Una
+  factura con saldo 0 está **pagada** y aparece como «Pagada».
+- **Monto:** en lempiras, mayor que 0 y con hasta 2 decimales; ignora los
+  espacios y las comas de los miles (`1,000` → `1000.00`). No puede ser mayor
+  que el saldo pendiente: un pago igual al saldo deja la factura pagada.
+- **Método:** `efectivo` o `transferencia` (enum `metodo_pago`), sin valor por
+  defecto: quien recibe el pago lo elige.
+- **Fecha y autor:** la fecha es hoy en Tegucigalpa, y el pago queda a nombre
+  de quien lo registra. Cualquier miembro del personal con sesión lo registra.
+- **Factura anulada:** no admite pagos (409 `FACTURA_ANULADA`). Los que ya
+  tenía se conservan.
+- **Concurrencia:** el registro bloquea la fila de la factura
+  (`SELECT … FOR UPDATE`) antes de calcular el saldo. Si llegan dos pagos a la
+  vez, el segundo espera al primero y ve el saldo que dejó, así que juntos no
+  superan el total.
+- **Esquema:** la tabla `pagos` ya existía (migración `0004`), con
+  `CHECK (monto > 0)` y RLS de solo `SELECT` e `INSERT`: un pago no se corrige
+  ni se borra. Esta card no añade migraciones.
+
+### API
+
+| Método y ruta                  | Cuerpo              | Respuesta                               |
+| ------------------------------ | ------------------- | --------------------------------------- |
+| `POST /api/facturas/:id/pagos` | `{ monto, metodo }` | 201 factura con el pago, 400, 404 o 409 |
+| `GET /api/facturas?pago=`      |                     | `pagada` o `pendiente`; otro valor, 400 |
+
+- **Registro:** responde el detalle de la factura con el pago nuevo, su `saldo`
+  y `pagada`. Un monto inválido o mayor que el saldo responde 400 `VALIDACION`
+  con el error en `campos.monto` («El monto no puede ser mayor que el saldo
+  pendiente: L 10,500.00.»), y un método desconocido, en `campos.metodo`. Una
+  factura que no existe: 404; anulada: 409 `FACTURA_ANULADA`.
+- **Detalle:** `pagos: [{ id, fecha, monto, metodo, registradoPor }]`, en el
+  orden en que se registraron, con el nombre de quien registró cada uno.
+- **Lista:** cada factura trae `saldo` y `pagada`, calculados con SQL al
+  consultarla. `?pago=pagada` da las vigentes con saldo 0 y `?pago=pendiente`,
+  las vigentes con saldo mayor que 0; las anuladas no aparecen con ningún
+  filtro de pago. El filtro se combina con la paginación.
+
+### Vistas
+
+- **Lista:** una columna «Saldo» y el estado «Vigente» (con saldo pendiente, en
+  ámbar), «Pagada» (en verde) o «Anulada». El formulario «Filtrar facturas»
+  ofrece «Pago»: «Todas», «Pagadas» o «Con saldo pendiente», y guarda el filtro
+  en la URL (`?pago=pagada`). Sin resultados, la región `status` dice
+  «Ninguna factura vigente está pagada.» o «Ninguna factura vigente tiene saldo
+  pendiente.».
+- **Detalle:** la sección «Pagos», debajo del comprobante, muestra el total, lo
+  pagado y el saldo pendiente, y la tabla de pagos (fecha, método, registrado
+  por y monto) o «Aún no hay pagos.».
+  - Mientras la factura es vigente y tiene saldo, ofrece el formulario
+    «Registrar un pago» (react-hook-form con `pagoSchema`): «Monto (L)», con el
+    saldo pendiente como ayuda, y «Método de pago». Al registrarlo, la región
+    `status` dice «Pago registrado: L 1,000.00 en efectivo. Saldo pendiente:
+    L 22,634.23.» (o «La factura quedó pagada.»), la factura se vuelve a cargar
+    y el formulario queda vacío.
+  - Una factura pagada muestra «La factura está pagada.» y una anulada, «Una
+    factura anulada no admite pagos.», sin formulario.
+  - Al imprimir se ven el resumen y la tabla de pagos, pero no el formulario.
+
+### Casos de prueba
+
+Automatizados en
+[FacturasPage.test.tsx](../frontend/src/features/facturacion/FacturasPage.test.tsx)
+y [PagosDeLaFactura.test.tsx](../frontend/src/features/facturacion/PagosDeLaFactura.test.tsx);
+los de la API, en
+[pagos.test.ts](../backend/src/modules/facturacion/pagos.test.ts) y
+[facturas.test.ts](../backend/src/modules/facturacion/facturas.test.ts), y los
+de las reglas, en [pagos.test.ts](../shared/src/pagos.test.ts).
+
+| ID     | Acción o condición                                         | Resultado observable                                                                              |
+| ------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| FAC-14 | Abrir `/facturas` con una factura pagada y otra con saldo. | Columna «Saldo»; la de saldo L 0.00, «Pagada»; la otra, «Vigente».                                |
+| FAC-15 | Filtrar por «Pagadas» y pulsar «Siguiente».                | `?pago=pagada` en la URL y en la API; la paginación conserva el filtro (`?pago=pagada&pagina=2`). |
+| FAC-16 | Abrir `?pago=pendiente` sin resultados y elegir «Todas».   | «Ninguna factura vigente tiene saldo pendiente.» sin tabla; «Todas» quita el filtro de la URL.    |
+| FAC-17 | Abrir una factura con dos pagos.                           | Total, pagado y saldo pendiente; cada pago con su fecha, método, quién lo registró y monto.       |
+| FAC-18 | Registrar L 1,000 en efectivo.                             | Se envía `{ monto: '1000.00', metodo: 'efectivo' }`, el aviso va en `status` y el saldo baja.     |
+| FAC-19 | Pulsar «Registrar pago» vacío y luego con un monto de 0.   | Errores junto al monto y al método, marcados como inválidos, sin llamar a la API.                 |
+| FAC-20 | La API rechaza un pago mayor que el saldo.                 | El aviso va en un `alert` y el error de la API, junto al monto.                                   |
+| FAC-21 | Abrir una factura con saldo 0.                             | Estado «Pagada», «La factura está pagada.» y sin formulario.                                      |
+| FAC-22 | Abrir una factura anulada.                                 | «Una factura anulada no admite pagos.» y sin formulario.                                          |
+
+La API y las reglas se prueban contra PostgreSQL real, con el rol de la API:
+
+- **Registro:** 201 con el pago de hoy a nombre de quien lo registra y el saldo
+  reducido en su monto; varios pagos parciales hasta saldo 0 y `pagada`; 400
+  junto a `monto` con un pago mayor que el saldo (también en una factura ya
+  pagada), con un monto de 0, negativo o vacío; 400 junto a `metodo`; 409 en
+  una factura anulada (marcada directamente en la base); 404 con un id
+  inexistente o inválido; 401 sin sesión. Ningún rechazo guarda el pago.
+- **Concurrencia:** con la factura bloqueada por otra transacción que registra
+  L 7,000.00, un pago de L 7,000.00 espera a que termine y responde 400 con el
+  saldo de L 4,500.00; dos pagos simultáneos de L 7,000.00 sobre L 11,500.00:
+  uno 201 y el otro 400, y queda un solo pago.
+- **Lista y detalle:** el saldo de cada factura y `pagada` con saldo 0; los
+  filtros `pagada` y `pendiente` dejan fuera las anuladas y cuentan bien el
+  total; 400 con otro filtro; el detalle muestra los pagos con quién los
+  registró.
+- **Reglas de `shared`:** el saldo sin pagos, con uno, con varios y en 0, sin
+  perder centavos; un monto igual al saldo no lo excede y uno un centavo mayor
+  sí; el monto se normaliza (`1,250.5` → `1250.50`) y se rechazan el vacío, 0,
+  negativos, 3 decimales y letras; el método se exige.
+
+### Revisión visual
+
+| ID     | Comprobación                                                                                  | Resultado esperado                                                                                                                |
+| ------ | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| FAC-23 | Revisar el filtro de la lista y la sección «Pagos» con su formulario en escritorio y a 320px. | Filtro y formulario sin desbordes, objetivos de 44px, foco visible, errores junto a sus campos y, al imprimir, sin el formulario. |
+
+**Estado de FAC-23:** pendiente. jsdom no aplica el CSS ni imprime.
+
+## 7. Anulación (JOS-57)
+
+Solo el **admin** anula una factura, con un motivo. Nada con historial se borra
+(ADR 0012): la factura anulada conserva su número, sus importes, sus líneas y
+sus pagos, pero deja de contar en los ingresos. Es el caso de uso «Anular
+factura» de [uml.md](arquitectura/uml.md).
+
+### Reglas
+
+- **Qué guarda:** `anulada_en` (ahora), `anulada_por` (el admin) y
+  `motivo_anulacion`, con un `UPDATE` de la fila; el `CHECK
+facturas_anulacion_completa` exige los tres o ninguno. No hay migración: las
+  columnas y la política `facturas_update` ya existían.
+- **Motivo:** obligatorio, sin los espacios externos y de hasta 500 caracteres
+  (`anulacionSchema` en `shared/src/anulacion.ts`).
+- **Una sola vez:** volver a anularla responde 409 `FACTURA_ANULADA` y no cambia
+  la anulación anterior.
+- **Concurrencia:** el `UPDATE` lleva `WHERE anulada_en IS NULL`. PostgreSQL
+  bloquea la fila y vuelve a evaluar la condición tras la otra transacción, así
+  que de dos anulaciones simultáneas una anula y la otra responde 409.
+- **Número:** no se reutiliza. La anulación no toca `numeracion_facturas`, así
+  que la siguiente emisión toma el número siguiente.
+- **Pagos:** los ya registrados se conservan y se muestran como registro
+  (`pagos` solo admite `SELECT` e `INSERT`). Un pago nuevo en una
+  factura anulada responde 409 `FACTURA_ANULADA` (sección 6). El pago bloquea
+  la factura con `FOR UPDATE` antes de comprobarlo: como la anulación bloquea la misma fila, un pago y una
+  anulación simultáneos se ordenan.
+- **Ingresos:** las facturas anuladas no cuentan. Hoy no hay ningún cálculo de
+  ingresos; el reporte de ingresos (JOS-62) debe filtrar `anulada_en IS NULL`.
+
+### API
+
+| Método y ruta                              | Cuerpo       | Respuesta                                                            |
+| ------------------------------------------ | ------------ | -------------------------------------------------------------------- |
+| `POST /api/facturas/:id/anulacion` (admin) | `{ motivo }` | 200 detalle, 400, 403 `ACCESO_DENEGADO`, 404 o 409 `FACTURA_ANULADA` |
+
+- Responde el detalle de la factura, como `GET /api/facturas/:id`.
+- El detalle incluye `anulacion: { fecha, motivo, anuladaPor }`, con la fecha
+  ISO y el nombre del admin, o null si la factura está vigente. `anulada` y
+  `motivoAnulacion` siguen igual.
+- Un id inexistente o que no es un entero positivo responde 404 `NO_ENCONTRADO`.
+
+### Vistas
+
+- **Detalle, solo para el admin:** «Anular factura» abre la confirmación
+  «Confirmar la anulación», que explica que la factura conserva su número y sus
+  datos pero deja de contar en los ingresos, y pide el «Motivo de la anulación»
+  (react-hook-form con `anulacionSchema`). El foco pasa al motivo; «Cancelar»
+  la cierra y lo devuelve a «Anular factura». Al anularla, una región `status`
+  dice «Factura EQ-000123 anulada.» y el detalle se vuelve a cargar. Un empleado
+  no ve el botón. Al imprimir, el control no aparece.
+- **Factura anulada, para todo el personal:** la ficha dice «Anulada» y, debajo,
+  el aviso «Factura anulada» muestra el motivo, el día y el admin que la anuló.
+  Se imprime con el comprobante. La lista ya marcaba la factura como «Anulada».
+
+### Casos de prueba
+
+Automatizados en
+[AnularFactura.test.tsx](../frontend/src/features/facturacion/AnularFactura.test.tsx);
+los de la API, en
+[anulacion.test.ts](../backend/src/modules/facturacion/anulacion.test.ts) y
+[facturas.test.ts](../backend/src/modules/facturacion/facturas.test.ts), y los del
+motivo, en [anulacion.test.ts](../shared/src/anulacion.test.ts).
+
+| ID     | Acción o condición                          | Resultado observable                                                                              |
+| ------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| ANU-01 | Un empleado abre el detalle de una factura. | No ve «Anular factura».                                                                           |
+| ANU-02 | Como admin, pulsar «Anular factura».        | La confirmación explica la anulación y el foco pasa al motivo; no se llama a la API.              |
+| ANU-03 | Pulsar «Confirmar anulación» sin motivo.    | El error describe el motivo, marcado como inválido y con el foco; no se llama a la API.           |
+| ANU-04 | Pulsar «Cancelar».                          | Se cierra la confirmación, el foco vuelve a «Anular factura» y no se llama a la API.              |
+| ANU-05 | Anularla con un motivo.                     | Se envía `{ motivo }` sin espacios externos, el aviso va en `status` y la ficha pasa a «Anulada». |
+| ANU-06 | La API rechaza la anulación.                | El aviso va en un `alert` y el motivo se conserva.                                                |
+| ANU-07 | Abrir una factura anulada como admin.       | Aviso «Factura anulada» con el motivo, el día y el admin; sin «Anular factura».                   |
+
+La API se prueba contra PostgreSQL real, con el rol de la API: el admin la anula
+y la respuesta trae la anulación; la fila conserva el número y los importes y
+guarda la fecha, el admin y el motivo; 403 para un empleado; 400 junto a
+`motivo` sin motivo, con solo espacios o con más de 500 caracteres; 409 si ya
+está anulada, sin cambiar la anulación anterior; 404 con un id inexistente o
+inválido; 401 sin sesión; dos anulaciones simultáneas dan 200 y 409; la
+siguiente emisión toma el número siguiente; y la lista la sigue mostrando,
+marcada como anulada.
+
+### Revisión visual
+
+| ID     | Comprobación                                                                                                        | Resultado esperado                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| ANU-08 | Revisar la confirmación y el aviso de una factura anulada en escritorio, a 320px y en la vista previa de impresión. | Botón rojo con foco visible, el aviso destacado y legible, y al imprimir el aviso en blanco y negro sin los controles. |
+
+**Estado de ANU-08:** pendiente. jsdom no aplica el CSS ni imprime.

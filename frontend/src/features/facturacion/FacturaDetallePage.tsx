@@ -2,15 +2,21 @@ import { formatearLempiras, porcentajeDeTasa } from '@equitrak/shared'
 import { useId } from 'react'
 import { Link, useLoaderData } from 'react-router'
 import { formatearDia } from '../alquileres/formato.ts'
-import { estadoDeLaFactura } from './formato.ts'
+import { useCurrentAccount } from '../auth/session.ts'
+import AnularFactura from './AnularFactura.tsx'
+import AvisoDeAnulacion from './AvisoDeAnulacion.tsx'
+import EstadoDeLaFactura from './EstadoDeLaFactura.tsx'
 import type { facturaLoader } from './loaders.ts'
+import PagosDeLaFactura from './PagosDeLaFactura.tsx'
 
 /**
  * Detalle de una factura y su versión imprimible: al imprimir, la hoja de
- * estilos oculta la navegación y los controles y deja solo el comprobante.
+ * estilos oculta la navegación y los controles y deja solo el comprobante con
+ * sus pagos y su saldo.
  */
 export default function FacturaDetallePage() {
   const factura = useLoaderData<typeof facturaLoader>()
+  const isAdmin = useCurrentAccount().rol === 'admin'
   const detalleId = useId()
   const titulo = `Factura ${factura.numero}`
 
@@ -57,18 +63,11 @@ export default function FacturaDetallePage() {
         <div>
           <dt>Estado</dt>
           <dd>
-            <span className="facturas-badge" data-estado={factura.anulada ? 'anulada' : 'vigente'}>
-              {estadoDeLaFactura(factura)}
-            </span>
+            <EstadoDeLaFactura factura={factura} />
           </dd>
         </div>
-        {factura.motivoAnulacion ? (
-          <div>
-            <dt>Motivo de la anulación</dt>
-            <dd>{factura.motivoAnulacion}</dd>
-          </div>
-        ) : null}
       </dl>
+      {factura.anulacion ? <AvisoDeAnulacion anulacion={factura.anulacion} /> : null}
       <h2 id={detalleId}>Detalle de la factura</h2>
       <div className="facturas-table">
         <table aria-labelledby={detalleId}>
@@ -126,6 +125,10 @@ export default function FacturaDetallePage() {
         Comprobante interno: no es una factura fiscal del SAR. Cada línea cobra sus días de alquiler
         por la tarifa diaria más el cargo por retraso.
       </p>
+      {isAdmin ? (
+        <AnularFactura facturaId={factura.id} numero={factura.numero} anulada={factura.anulada} />
+      ) : null}
+      <PagosDeLaFactura factura={factura} />
     </div>
   )
 }

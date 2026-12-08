@@ -91,6 +91,17 @@ export type {
   TrabajoDelDia,
 } from './dashboard.ts'
 export {
+  agrupacionesUtilizacion,
+  consultaUtilizacionSchema,
+  porcentajeDeUtilizacion,
+  type AgrupacionUtilizacion,
+  type ConsultaUtilizacion,
+  type ReporteUtilizacion,
+  type UtilizacionCategoria,
+  type UtilizacionEquipo,
+  type ValoresConsultaUtilizacion,
+} from './reportes.ts'
+export {
   aperturaOrdenSchema,
   cierreOrdenSchema,
   estadosOrden,
@@ -122,3 +133,21 @@ export {
   type TasaIsvVigente,
   type ValoresTasaIsv,
 } from './facturas.ts'
+export {
+  anulacionSchema,
+  type AnulacionDeFactura,
+  type DatosAnulacion,
+  type ValoresAnulacion,
+} from './anulacion.ts'
+export {
+  excedeElSaldo,
+  filtrosDePago,
+  metodosPago,
+  pagoSchema,
+  saldoDeFactura,
+  type DatosPago,
+  type FiltroDePago,
+  type MetodoPago,
+  type Pago,
+  type ValoresPago,
+} from './pagos.ts'

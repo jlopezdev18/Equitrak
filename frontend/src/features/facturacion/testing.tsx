@@ -7,7 +7,7 @@ import { RouterProvider } from 'react-router/dom'
 import { routes } from '../../routes.tsx'
 import { account, mockApi, type MockResponse } from '../../test/api.ts'
 
-/** Factura vigente como aparece en la lista. */
+/** Factura vigente, aún sin pagos, como aparece en la lista. */
 export const vigenteEnLista: ResumenFactura = {
   id: 4,
   numero: 'EQ-000123',
@@ -17,6 +17,8 @@ export const vigenteEnLista: ResumenFactura = {
   fechaEmision: '2026-12-07',
   total: '23634.23',
   anulada: false,
+  saldo: '23634.23',
+  pagada: false,
 }
 
 /** Factura anulada como aparece en la lista. */
@@ -29,6 +31,8 @@ export const anuladaEnLista: ResumenFactura = {
   fechaEmision: '2026-12-01',
   total: '5175.00',
   anulada: true,
+  saldo: '5175.00',
+  pagada: false,
 }
 
 /** Detalle de la factura vigente: dos líneas, una con cargo por retraso, y el 15 % de ISV. */
@@ -41,6 +45,7 @@ export const factura: DetalleFactura = {
   isv: '3082.73',
   emitidaPor: 'Ana López',
   motivoAnulacion: null,
+  anulacion: null,
   lineas: [
     {
       id: 1,
@@ -59,6 +64,7 @@ export const factura: DetalleFactura = {
       importe: '2551.50',
     },
   ],
+  pagos: [],
 }
 
 /** Sin tasa fijada: rige el 15 % por defecto. */

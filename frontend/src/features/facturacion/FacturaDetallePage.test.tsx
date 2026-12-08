@@ -67,13 +67,24 @@ describe('Detalle de una factura', () => {
     renderFacturacionRoute('/facturas/4', {
       'GET /api/facturas/4': {
         status: 200,
-        body: { ...factura, anulada: true, motivoAnulacion: 'Error en el cliente' },
+        body: {
+          ...factura,
+          anulada: true,
+          motivoAnulacion: 'Error en el cliente',
+          anulacion: {
+            fecha: '2026-12-08T16:30:00.000Z',
+            motivo: 'Error en el cliente',
+            anuladaPor: 'Luis Mejía',
+          },
+        },
       },
     })
 
     await screen.findByRole('heading', { level: 1, name: 'Factura EQ-000123' })
     expect(ficha()).toContainEqual(['Estado', 'Anulada'])
-    expect(ficha()).toContainEqual(['Motivo de la anulación', 'Error en el cliente'])
+    expect(screen.getByRole('region', { name: 'Factura anulada' })).toHaveTextContent(
+      'Error en el cliente',
+    )
   })
 
   it('FAC-08: una factura que no existe muestra un aviso con el camino de vuelta', async () => {

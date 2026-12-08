@@ -103,6 +103,28 @@ export function buscarTodosLosEquipos(db: Conexion): Promise<EquipoDelCatalogo[]
     .orderBy(asc(equipos.codigoInterno), asc(equipos.id))
 }
 
+/** Todos los equipos con el nombre de su categoría y el instante de su alta. */
+export function buscarEquiposConCategoria(
+  db: Conexion,
+): Promise<
+  Array<
+    Pick<FilaEquipo, 'id' | 'codigoInterno' | 'nombre' | 'categoriaId' | 'categoria' | 'creadoEn'>
+  >
+> {
+  return db
+    .select({
+      id: equipos.id,
+      codigoInterno: equipos.codigoInterno,
+      nombre: equipos.nombre,
+      categoriaId: equipos.categoriaId,
+      categoria: categorias.nombre,
+      creadoEn: equipos.creadoEn,
+    })
+    .from(equipos)
+    .innerJoin(categorias, eq(categorias.id, equipos.categoriaId))
+    .orderBy(asc(equipos.codigoInterno), asc(equipos.id))
+}
+
 /**
  * Crea el equipo dentro de la transacción del alta y devuelve su id. Un código o
  * una serie repetidos, o una categoría que no existe, lanzan el error de su restricción.

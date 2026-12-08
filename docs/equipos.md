@@ -73,7 +73,7 @@ del personal. Los errores siguen el formato común (ADR 0011).
 
 ### Interfaz para otros módulos
 
-`backend/src/modules/catalogo/index.ts` exporta, para alquileres y seguimiento:
+`backend/src/modules/catalogo/index.ts` exporta, para alquileres, seguimiento y reportes:
 
 - `obtenerEquipo(db, id)`: `{ id, categoriaId, codigoInterno, numeroSerie, nombre, tarifaDiaria }`
   o `null`.
@@ -82,6 +82,10 @@ del personal. Los errores siguen el formato común (ADR 0011).
 - `obtenerTodosLosEquipos(db)`: todos los equipos ordenados por código interno,
   con su tarifa diaria. Alquileres los ofrece en el formulario de reserva, sin
   los que están fuera de servicio ([alquileres.md](alquileres.md)).
+- `obtenerEquiposConAlta(db)` (JOS-61): todos los equipos ordenados por código
+  interno, como `{ id, codigoInterno, nombre, categoriaId, categoria, fechaAlta }`.
+  `fechaAlta` es el día del alta en Tegucigalpa; el reporte de utilización
+  cuenta los días posibles desde entonces ([reportes.md](reportes.md)).
 
 `backend/src/modules/seguimiento/index.ts` exporta lo que catálogo necesita:
 

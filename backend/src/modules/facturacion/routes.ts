@@ -1,14 +1,16 @@
-import { tasaIsvSchema } from '@equitrak/shared'
-import { Router } from 'express'
+import { anulacionSchema, pagoSchema, tasaIsvSchema } from '@equitrak/shared'
+import { Router, type Request } from 'express'
 import type { Db } from '../../shared/db.ts'
 import { validar } from '../../shared/errors.ts'
 import { cuentaActual, requiereRol, requiereSesion } from '../auth/index.ts'
+import { anularFactura } from './anulacion.ts'
 import {
   consultaFacturasSchema,
   facturaNoEncontrada,
   listarFacturas,
   verFactura,
 } from './facturas.ts'
+import { registrarPago } from './pagos.ts'
 import { fijarTasaIsv, verTasaIsvVigente } from './tasa-isv.ts'
 
 /** Mayor valor de una columna `integer` de PostgreSQL. */
@@ -22,9 +24,9 @@ function idDe(valor: string): number {
 }
 
 /**
- * Rutas de /api/facturas: todo el personal con sesión consulta las facturas.
- * Las emite alquileres al registrar la devolución de la última línea, así que
- * aquí no se crean.
+ * Rutas de /api/facturas: todo el personal con sesión consulta las facturas, y
+ * solo el admin las anula. Las emite alquileres al registrar la devolución de
+ * la última línea, así que aquí no se crean.
  */
 export function crearRutasFacturas(db: Db) {
   const rutas = Router()
@@ -36,6 +38,18 @@ export function crearRutasFacturas(db: Db) {
 
   rutas.get('/:id', async (req, res) => {
     res.json(await verFactura(db, idDe(req.params.id)))
+  })
+
+  rutas.post('/:id/anulacion', requiereRol('admin'), async (req: Request<{ id: string }>, res) => {
+    const id = idDe(req.params.id)
+    const datos = validar(anulacionSchema, req.body)
+    res.json(await anularFactura(db, id, datos, cuentaActual(res).id))
+  })
+
+  rutas.post('/:id/pagos', async (req, res) => {
+    const id = idDe(req.params.id)
+    const datos = validar(pagoSchema, req.body)
+    res.status(201).json(await registrarPago(db, id, datos, cuentaActual(res).id))
   })
 
   return rutas

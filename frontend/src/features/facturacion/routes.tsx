@@ -1,9 +1,11 @@
 import type { RouteObject } from 'react-router'
 import { fijarTasaIsvAction } from './actions.ts'
+import { anularFacturaAction } from './anulacion.ts'
 import FacturaDetallePage from './FacturaDetallePage.tsx'
 import FacturacionErrorBoundary from './FacturacionErrorBoundary.tsx'
 import FacturasPage from './FacturasPage.tsx'
 import { facturaLoader, facturasLoader, tasaIsvLoader } from './loaders.ts'
+import { registrarPagoAction } from './pago.ts'
 import TasaIsvPage from './TasaIsvPage.tsx'
 import './facturacion.css'
 
@@ -14,6 +16,10 @@ export const facturacionRoutes: RouteObject = {
   children: [
     { index: true, loader: facturasLoader, Component: FacturasPage },
     { path: ':id', loader: facturaLoader, Component: FacturaDetallePage },
+    // Solo recibe el envío de la anulación desde el detalle.
+    { path: ':id/anulacion', action: anularFacturaAction },
+    // Solo recibe el envío de «Registrar pago» desde el detalle.
+    { path: ':id/pagos', action: registrarPagoAction },
   ],
 }
 

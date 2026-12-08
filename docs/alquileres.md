@@ -150,6 +150,12 @@ día del dashboard (JOS-59, [dashboard.md](dashboard.md)), `agenda.ts` añade:
 Las dos devuelven `{ id, alquilerId, clienteId, equipoId, obra, fechaInicio,
 fechaFin }`; las líneas canceladas y las devueltas no cuentan.
 
+- `diasAlquiladosPorEquipo(db, { desde, hasta }, hoy?)` (JOS-61): `Map` de id
+  de equipo a los días del rango, ambos incluidos, en que tenía una línea
+  entregada, de la entrega a la devolución o hasta `hoy` si sigue fuera. Las
+  líneas reservadas y canceladas no cuentan, y un día compartido por dos líneas
+  cuenta una vez. La usa el reporte de utilización ([reportes.md](reportes.md)).
+
 ### Dependencias entre módulos
 
 Alquileres usa la interfaz pública (`index.ts`) de otros módulos y ninguno
