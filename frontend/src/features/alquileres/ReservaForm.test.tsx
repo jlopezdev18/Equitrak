@@ -1,8 +1,16 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { requestsTo } from '../../test/api.ts'
-import { alquiler, bodiesSentTo, dia, renderAlquileresRoute } from './testing.tsx'
+import {
+  alquiler,
+  bodiesSentTo,
+  dia,
+  disponibles,
+  disponiblesUrl,
+  opciones,
+  renderAlquileresRoute,
+} from './testing.tsx'
 
 const excavadora = 'EXC-001 · Excavadora CAT 320 (L 4,500.00 por día)'
 const compactadora = 'COM-001 · Rodo compactador (L 1,800.50 por día)'
@@ -188,6 +196,62 @@ describe('Formulario de reserva', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'No se pudo conectar con el servidor. Revise su conexión e inténtelo de nuevo.',
     )
+  })
+
+  it('DIS-04: cada línea solo ofrece los equipos libres en sus fechas', async () => {
+    const [, rodo] = opciones.equipos
+    const { user, fetchSpy } = renderAlquileresRoute('/alquileres/nuevo', {
+      ...disponibles(dia(10), dia(12), [rodo]),
+    })
+
+    await screen.findByRole('group', { name: 'Línea 1' })
+    await user.type(linea(1).getByLabelText('Fecha de inicio'), dia(10))
+    await user.type(linea(1).getByLabelText('Fecha de fin'), dia(12))
+
+    await waitFor(() =>
+      expect(
+        linea(1)
+          .getAllByRole('option')
+          .map((opcion) => opcion.textContent),
+      ).toEqual(['Elija un equipo…', compactadora]),
+    )
+    expect(requestsTo(fetchSpy, disponiblesUrl(dia(10), dia(12)))).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: 'Añadir equipo' }))
+    expect(linea(2).getAllByRole('option')).toHaveLength(3)
+  })
+
+  it('DIS-05: avisa si el equipo elegido no está libre en las fechas de su línea', async () => {
+    const [, rodo] = opciones.equipos
+    const { user } = renderAlquileresRoute('/alquileres/nuevo', {
+      ...disponibles(dia(10), dia(12), [rodo]),
+    })
+
+    await screen.findByRole('group', { name: 'Línea 1' })
+    await llenarLinea(user, 1, { equipo: excavadora, inicio: dia(10), fin: dia(12) })
+
+    const equipo = linea(1).getByLabelText('Equipo')
+    await waitFor(() =>
+      expect(equipo).toHaveAccessibleDescription(
+        'El equipo ya está reservado o entregado en esas fechas.',
+      ),
+    )
+    expect(equipo).toHaveAttribute('aria-invalid', 'true')
+    expect(equipo).toHaveDisplayValue(excavadora)
+    await user.selectOptions(equipo, compactadora)
+    expect(equipo).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('DIS-06: avisa si ningún equipo está libre en las fechas de la línea', async () => {
+    const { user } = renderAlquileresRoute('/alquileres/nuevo', {
+      ...disponibles(dia(10), dia(12), []),
+    })
+
+    await screen.findByRole('group', { name: 'Línea 1' })
+    await user.type(linea(1).getByLabelText('Fecha de inicio'), dia(10))
+    await user.type(linea(1).getByLabelText('Fecha de fin'), dia(12))
+
+    expect(await linea(1).findByText('Ningún equipo está libre en esas fechas.')).toBeVisible()
+    expect(linea(1).getAllByRole('option')).toHaveLength(1)
   })
 
   it('ALQ-09: avisa cuando no hay clientes activos o equipos que reservar', async () => {
