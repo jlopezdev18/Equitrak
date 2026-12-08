@@ -1,4 +1,4 @@
-// Líneas vencidas y por vencer (CONTEXT.md, ADR 0009): las consultas y lo que
+// Líneas vencidas y por vencer (CONTEXT.md, ADR 0017): las consultas y lo que
 // exporta index.ts para las notificaciones y los reportes.
 import { hoyEnTegucigalpa, sumarDias } from '@equitrak/shared'
 import { and, asc, eq, lt, type SQL } from 'drizzle-orm'
@@ -6,7 +6,7 @@ import type { Db } from '../../shared/db.ts'
 import { diasDeAtraso } from './estado.ts'
 import { alquileres, lineasAlquiler } from './schema.ts'
 
-/** Línea entregada cuya fecha de fin es mañana: recibe el recordatorio (ADR 0009). */
+/** Línea entregada cuya fecha de fin es mañana: recibe el recordatorio (ADR 0017). */
 export interface LineaPorVencer {
   id: number
   alquilerId: number
