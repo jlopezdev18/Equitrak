@@ -1,17 +1,31 @@
-import { formatearLempiras } from '@equitrak/shared'
+import { formatearLempiras, type FiltroDePago } from '@equitrak/shared'
 import { Link, useLoaderData, useSearchParams } from 'react-router'
 import { formatearDia } from '../alquileres/formato.ts'
 import { useCurrentAccount } from '../auth/session.ts'
-import { contarFacturas, estadoDeLaFactura } from './formato.ts'
+import EstadoDeLaFactura from './EstadoDeLaFactura.tsx'
+import FiltroPorPago from './FiltroPorPago.tsx'
+import { contarFacturas, filtroDePagoDe } from './formato.ts'
 import type { facturasLoader } from './loaders.ts'
 
 const caption = 'Facturas emitidas'
 
-/** Facturas emitidas, de la más reciente a la más antigua, con la página en la URL. */
+/** Por qué la lista está vacía, según el filtro de pago. */
+const sinFacturas: Record<FiltroDePago | 'todas', string> = {
+  todas:
+    'Aún no hay facturas. Se emiten al registrar la devolución de la última línea de un alquiler.',
+  pagada: 'Ninguna factura vigente está pagada.',
+  pendiente: 'Ninguna factura vigente tiene saldo pendiente.',
+}
+
+/**
+ * Facturas emitidas, de la más reciente a la más antigua, con su saldo. El
+ * filtro de pago y la página viven en la URL.
+ */
 export default function FacturasPage() {
   const { datos, pagina, limite, total } = useLoaderData<typeof facturasLoader>()
   const { rol } = useCurrentAccount()
   const [searchParams] = useSearchParams()
+  const pago = filtroDePagoDe(searchParams.get('pago'))
   const totalPages = Math.max(1, Math.ceil(total / limite))
 
   /** Enlace a otra página de la lista. */
@@ -33,11 +47,8 @@ export default function FacturasPage() {
           </Link>
         ) : null}
       </div>
-      <p role="status">
-        {total === 0
-          ? 'Aún no hay facturas. Se emiten al registrar la devolución de la última línea de un alquiler.'
-          : contarFacturas(total)}
-      </p>
+      <FiltroPorPago />
+      <p role="status">{total === 0 ? sinFacturas[pago ?? 'todas'] : contarFacturas(total)}</p>
       {datos.length > 0 ? (
         <div className="facturas-table" role="region" aria-label={caption} tabIndex={0}>
           <table>
@@ -50,6 +61,9 @@ export default function FacturasPage() {
                 <th scope="col">Alquiler</th>
                 <th scope="col" className="facturas-number">
                   Total
+                </th>
+                <th scope="col" className="facturas-number">
+                  Saldo
                 </th>
                 <th scope="col">Estado</th>
               </tr>
@@ -68,13 +82,9 @@ export default function FacturasPage() {
                     >{`n.º ${factura.alquilerId}`}</Link>
                   </td>
                   <td className="facturas-number">{formatearLempiras(factura.total)}</td>
+                  <td className="facturas-number">{formatearLempiras(factura.saldo)}</td>
                   <td>
-                    <span
-                      className="facturas-badge"
-                      data-estado={factura.anulada ? 'anulada' : 'vigente'}
-                    >
-                      {estadoDeLaFactura(factura)}
-                    </span>
+                    <EstadoDeLaFactura factura={factura} />
                   </td>
                 </tr>
               ))}

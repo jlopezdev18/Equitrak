@@ -2,12 +2,14 @@ import { formatearLempiras, porcentajeDeTasa } from '@equitrak/shared'
 import { useId } from 'react'
 import { Link, useLoaderData } from 'react-router'
 import { formatearDia } from '../alquileres/formato.ts'
-import { estadoDeLaFactura } from './formato.ts'
+import EstadoDeLaFactura from './EstadoDeLaFactura.tsx'
 import type { facturaLoader } from './loaders.ts'
+import PagosDeLaFactura from './PagosDeLaFactura.tsx'
 
 /**
  * Detalle de una factura y su versión imprimible: al imprimir, la hoja de
- * estilos oculta la navegación y los controles y deja solo el comprobante.
+ * estilos oculta la navegación y los controles y deja solo el comprobante con
+ * sus pagos y su saldo.
  */
 export default function FacturaDetallePage() {
   const factura = useLoaderData<typeof facturaLoader>()
@@ -57,9 +59,7 @@ export default function FacturaDetallePage() {
         <div>
           <dt>Estado</dt>
           <dd>
-            <span className="facturas-badge" data-estado={factura.anulada ? 'anulada' : 'vigente'}>
-              {estadoDeLaFactura(factura)}
-            </span>
+            <EstadoDeLaFactura factura={factura} />
           </dd>
         </div>
         {factura.motivoAnulacion ? (
@@ -126,6 +126,7 @@ export default function FacturaDetallePage() {
         Comprobante interno: no es una factura fiscal del SAR. Cada línea cobra sus días de alquiler
         por la tarifa diaria más el cargo por retraso.
       </p>
+      <PagosDeLaFactura factura={factura} />
     </div>
   )
 }
