@@ -2,6 +2,7 @@ import { formatearLempiras } from '@equitrak/shared'
 import { useId } from 'react'
 import { Link, useLoaderData } from 'react-router'
 import { formatDate } from '../clientes/format.ts'
+import Entregas from './Entregas.tsx'
 import { estadoAlquilerLabels, estadoLineaLabels, formatearDia } from './formato.ts'
 import type { alquilerLoader } from './loaders.ts'
 
@@ -87,6 +88,7 @@ export default function AlquilerDetallePage() {
           </tfoot>
         </table>
       </div>
+      {estado === 'cancelado' ? null : <Entregas alquilerId={id} lineas={lineas} />}
     </div>
   )
 }
