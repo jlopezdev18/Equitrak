@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { ENV_TWILIO } from '../test/twilio-de-prueba.ts'
 import { cargarConfig } from './config.ts'
 
 const DATABASE_URL = 'postgres://equitrak:equitrak@localhost:5432/equitrak'
-
-// Valores con el formato de Twilio, inventados para las pruebas.
-const TWILIO = {
-  TWILIO_ACCOUNT_SID: 'AC0123456789abcdef0123456789abcdef',
-  TWILIO_AUTH_TOKEN: 'token-secreto-de-prueba',
-  TWILIO_FROM: '+15005550006',
-}
 
 describe('cargarConfig', () => {
   it('usa los valores por defecto de las variables opcionales', () => {
@@ -21,14 +15,14 @@ describe('cargarConfig', () => {
   })
 
   it('convierte PORT a número', () => {
-    const env = { DATABASE_URL, PORT: '8080', NODE_ENV: 'production', ...TWILIO }
+    const env = { DATABASE_URL, PORT: '8080', NODE_ENV: 'production', ...ENV_TWILIO }
 
     expect(cargarConfig(env)).toEqual({
       NODE_ENV: 'production',
       PORT: 8080,
       DATABASE_URL,
       SMS_PROVEEDOR: 'twilio',
-      ...TWILIO,
+      ...ENV_TWILIO,
     })
   })
 
@@ -60,9 +54,9 @@ describe('cargarConfig: SMS (ADR 0009)', () => {
   })
 
   it('acepta Twilio con sus tres variables', () => {
-    expect(cargarConfig({ DATABASE_URL, SMS_PROVEEDOR: 'twilio', ...TWILIO })).toMatchObject({
+    expect(cargarConfig({ DATABASE_URL, SMS_PROVEEDOR: 'twilio', ...ENV_TWILIO })).toMatchObject({
       SMS_PROVEEDOR: 'twilio',
-      ...TWILIO,
+      ...ENV_TWILIO,
     })
   })
 
@@ -82,7 +76,12 @@ describe('cargarConfig: SMS (ADR 0009)', () => {
 
   it('no permite el enviador de consola en producción', () => {
     expect(() =>
-      cargarConfig({ DATABASE_URL, NODE_ENV: 'production', SMS_PROVEEDOR: 'consola', ...TWILIO }),
+      cargarConfig({
+        DATABASE_URL,
+        NODE_ENV: 'production',
+        SMS_PROVEEDOR: 'consola',
+        ...ENV_TWILIO,
+      }),
     ).toThrow(/SMS_PROVEEDOR/)
   })
 
@@ -94,7 +93,7 @@ describe('cargarConfig: SMS (ADR 0009)', () => {
     const error = capturarError({
       DATABASE_URL,
       SMS_PROVEEDOR: 'twilio',
-      ...TWILIO,
+      ...ENV_TWILIO,
       TWILIO_ACCOUNT_SID: 'sid-secreto',
       TWILIO_FROM: '5005550006',
     })

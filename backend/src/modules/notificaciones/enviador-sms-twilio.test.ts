@@ -1,14 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { describirCausas } from '../../shared/errors.ts'
+import { CREDENCIALES_TWILIO as CREDENCIALES } from '../../test/twilio-de-prueba.ts'
 import { ErrorEnvioSms } from './enviador-sms.ts'
 import { EnviadorSmsTwilio } from './enviador-sms-twilio.ts'
-
-// Credenciales inventadas: las pruebas nunca llaman a Twilio, simulan fetch.
-const CREDENCIALES = {
-  accountSid: 'AC0123456789abcdef0123456789abcdef',
-  authToken: 'token-secreto-de-prueba',
-  from: '+15005550006',
-}
 
 function respuesta(status: number, cuerpo: unknown) {
   return new Response(typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo), { status })
@@ -45,7 +39,7 @@ describe('EnviadorSmsTwilio', () => {
     expect(fetchSimulado).toHaveBeenCalledOnce()
     const [url, init] = fetchSimulado.mock.calls[0]!
     expect(url).toBe(
-      'https://api.twilio.com/2010-04-01/Accounts/AC0123456789abcdef0123456789abcdef/Messages.json',
+      `https://api.twilio.com/2010-04-01/Accounts/${CREDENCIALES.accountSid}/Messages.json`,
     )
     expect(init?.method).toBe('POST')
     const basica = Buffer.from(`${CREDENCIALES.accountSid}:${CREDENCIALES.authToken}`).toString(
@@ -54,7 +48,7 @@ describe('EnviadorSmsTwilio', () => {
     expect(new Headers(init?.headers).get('authorization')).toBe(`Basic ${basica}`)
     expect(Object.fromEntries(new URLSearchParams(String(init?.body)))).toEqual({
       To: '+50499998888',
-      From: '+15005550006',
+      From: CREDENCIALES.from,
       Body: 'Su alquiler vence mañana.',
     })
     expect(init?.signal).toBeInstanceOf(AbortSignal)

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cargarConfig } from '../../shared/config.ts'
+import { ENV_TWILIO } from '../../test/twilio-de-prueba.ts'
 import { crearEnviadorSms } from './crear-enviador-sms.ts'
 import { EnviadorSmsConsola } from './enviador-sms-consola.ts'
 import { EnviadorSmsTwilio } from './enviador-sms-twilio.ts'
@@ -17,9 +18,7 @@ describe('crearEnviadorSms', () => {
     const config = cargarConfig({
       DATABASE_URL,
       SMS_PROVEEDOR: 'twilio',
-      TWILIO_ACCOUNT_SID: 'AC0123456789abcdef0123456789abcdef',
-      TWILIO_AUTH_TOKEN: 'token-secreto-de-prueba',
-      TWILIO_FROM: '+15005550006',
+      ...ENV_TWILIO,
     })
 
     expect(crearEnviadorSms(config)).toBeInstanceOf(EnviadorSmsTwilio)
