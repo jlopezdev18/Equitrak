@@ -6,6 +6,7 @@ import { clientRoutes } from '../clientes/routes.tsx'
 import DashboardPage from '../dashboard/DashboardPage.tsx'
 import { mantenimientoRoutes } from '../mantenimiento/routes.tsx'
 import { personalRoute } from '../personal/routes.tsx'
+import { reportesRoutes } from '../reportes/routes.tsx'
 import AppLayout from './AppLayout.tsx'
 import PendingSection from './PendingSection.tsx'
 import RequireAdmin from './RequireAdmin.tsx'
@@ -23,6 +24,7 @@ const ownRoutes = new Set([
   'alquileres',
   'mantenimiento',
   'personal',
+  'reportes',
 ])
 
 const pendingSections = sections.filter(({ path }) => !ownRoutes.has(path))
@@ -47,6 +49,7 @@ export const appRoutes: RouteObject[] = [
         Component: RequireAdmin,
         children: [
           personalRoute,
+          reportesRoutes,
           ...pendingSections.filter(({ adminOnly }) => adminOnly).map(pendingRoute),
         ],
       },

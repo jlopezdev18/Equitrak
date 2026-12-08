@@ -1,3 +1,4 @@
+import { hoyEnTegucigalpa, sumarDias } from '@equitrak/shared'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
@@ -14,6 +15,10 @@ const sections = ['Dashboard', 'Equipos', 'Clientes', 'Alquileres', 'Facturas', 
 
 const admin = { ...account, rol: 'admin' }
 
+/** Utilización por equipo de los últimos 30 días: lo primero que abre Reportes. */
+const ultimos30 = { desde: sumarDias(hoyEnTegucigalpa(), -29), hasta: hoyEnTegucigalpa() }
+const utilizacion = `/api/reportes/utilizacion?desde=${ultimos30.desde}&hasta=${ultimos30.hasta}&agrupar=equipo`
+
 /** Abre una ruta del personal con la sesión de la cuenta dada, un empleado por defecto. */
 async function renderWithSession(path = '/dashboard', sessionAccount: object = account) {
   const fetchSpy = mockApi({
@@ -27,6 +32,10 @@ async function renderWithSession(path = '/dashboard', sessionAccount: object = a
     'GET /api/ordenes-mantenimiento?estado=abierta': {
       status: 200,
       body: { datos: [], pagina: 1, limite: 20, total: 0 },
+    },
+    [`GET ${utilizacion}`]: {
+      status: 200,
+      body: { ...ultimos30, agrupar: 'equipo', datos: [] },
     },
   })
   const user = userEvent.setup()
@@ -86,10 +95,12 @@ describe('Layout de la aplicación', () => {
     await user.click(screen.getByRole('link', { name: 'Personal' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Personal' })).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Reportes' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Reportes' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Reporte de utilización' }),
+    ).toBeInTheDocument()
   })
 
-  it.each(['/personal', '/reportes'])(
+  it.each(['/personal', '/reportes/utilizacion'])(
     'APP-06: un empleado que abre %s ve un aviso de acceso denegado',
     async (path) => {
       const { router } = await renderWithSession(path)
