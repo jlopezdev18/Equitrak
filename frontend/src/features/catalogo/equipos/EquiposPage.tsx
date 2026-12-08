@@ -1,7 +1,7 @@
 import { formatearLempiras } from '@equitrak/shared'
 import { Link, useLoaderData, useSearchParams } from 'react-router'
 import EquiposBusqueda from './EquiposBusqueda.tsx'
-import EstadoFisicoBadge from './EstadoFisicoBadge.tsx'
+import EstadoBadge from './EstadoBadge.tsx'
 import type { equiposLoader } from './loaders.ts'
 
 function countLabel(total: number): string {
@@ -74,7 +74,7 @@ export default function EquiposPage() {
                   categoria,
                   numeroSerie,
                   tarifaDiaria,
-                  estadoFisico,
+                  estadoMostrado,
                 }) => (
                   <tr key={id}>
                     <td className="equipos-nowrap">{codigoInterno}</td>
@@ -87,7 +87,7 @@ export default function EquiposPage() {
                       {formatearLempiras(tarifaDiaria)}
                     </td>
                     <td>
-                      <EstadoFisicoBadge estado={estadoFisico} />
+                      <EstadoBadge estado={estadoMostrado} />
                     </td>
                   </tr>
                 ),

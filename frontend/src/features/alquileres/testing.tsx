@@ -1,5 +1,11 @@
 // Ayudantes de las pruebas de alquileres: abren una ruta con sesión y la API simulada.
-import { hoyEnTegucigalpa, sumarDias, type Alquiler, type OpcionesReserva } from '@equitrak/shared'
+import {
+  hoyEnTegucigalpa,
+  sumarDias,
+  type Alquiler,
+  type EquipoReservable,
+  type OpcionesReserva,
+} from '@equitrak/shared'
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
@@ -60,7 +66,24 @@ export const alquiler: Alquiler = {
   ],
 }
 
-/** Abre la ruta con la sesión de un empleado, las opciones de reserva y las respuestas que pida la prueba. */
+/** URL de la API con los equipos libres entre esos días. */
+export function disponiblesUrl(desde: string, hasta: string): string {
+  return `/api/equipos/disponibles?${new URLSearchParams({ desde, hasta })}`
+}
+
+/** Respuesta simulada de GET /api/equipos/disponibles para esos días: todos libres, salvo otros. */
+export function disponibles(
+  desde: string,
+  hasta: string,
+  equipos: EquipoReservable[] = opciones.equipos,
+): Record<string, MockResponse> {
+  return { [`GET ${disponiblesUrl(desde, hasta)}`]: { status: 200, body: equipos } }
+}
+
+/**
+ * Abre la ruta con la sesión de un empleado, las opciones de reserva, todos los
+ * equipos libres en las fechas que usan las pruebas y las respuestas que pida la prueba.
+ */
 export function renderAlquileresRoute(
   path: string,
   responses: Record<string, MockResponse | MockResponse[]> = {},
@@ -68,6 +91,8 @@ export function renderAlquileresRoute(
   const fetchSpy = mockApi({
     'GET /api/auth/yo': { status: 200, body: account },
     'GET /api/alquileres/opciones': { status: 200, body: opciones },
+    ...disponibles(dia(3), dia(5)),
+    ...disponibles(dia(4), dia(4)),
     ...responses,
   })
   const user = userEvent.setup()

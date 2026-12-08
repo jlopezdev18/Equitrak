@@ -3,7 +3,11 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { admin, bodiesSentTo, compactadora, renderEquiposRoute } from './testing.tsx'
 
-const fueraDeServicio: Equipo = { ...compactadora, estadoFisico: 'fuera_de_servicio' }
+const fueraDeServicio: Equipo = {
+  ...compactadora,
+  estadoFisico: 'fuera_de_servicio',
+  estadoMostrado: 'fuera_de_servicio',
+}
 
 /** Texto del estado en la ficha del equipo. */
 function estadoEnLaFicha() {
@@ -133,7 +137,12 @@ describe('Dar de baja y reactivar un equipo', () => {
           { status: 200, body: fueraDeServicio },
           {
             status: 200,
-            body: { ...compactadora, estadoFisico: 'disponible', ubicacionDeclarada: 'Bodega' },
+            body: {
+              ...compactadora,
+              estadoFisico: 'disponible',
+              estadoMostrado: 'disponible',
+              ubicacionDeclarada: 'Bodega',
+            },
           },
         ],
         'POST /api/equipos/6/reactivacion': {

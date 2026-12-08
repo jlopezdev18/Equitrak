@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { EstadoMostrado } from './disponibilidad.ts'
 
 // Reglas de los equipos del catálogo (docs/equipos.md). El frontend las usa con
 // react-hook-form y el backend con `validar()` (ADR 0002). Normalizan los valores:
@@ -107,7 +108,7 @@ export type DatosEquipo = z.output<typeof equipoSchema>
 
 /**
  * Equipo como lo devuelve la API (docs/equipos.md). El estado físico y la
- * ubicación declarada vienen de seguimiento.
+ * ubicación declarada vienen de seguimiento, y el estado mostrado, de alquileres.
  */
 export interface Equipo {
   id: number
@@ -120,6 +121,8 @@ export interface Equipo {
   /** Lempiras con 2 decimales, como texto para no perder precisión: `"4500.00"`. */
   tarifaDiaria: string
   estadoFisico: EstadoFisico
+  /** Lo que ve el personal: el estado físico, o «reservado» (ADR 0008). */
+  estadoMostrado: EstadoMostrado
   ubicacionDeclarada: string
   /** Fecha ISO del alta. */
   creadoEn: string
