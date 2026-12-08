@@ -6,10 +6,11 @@ import BajaYReactivacion from './BajaYReactivacion.tsx'
 import EstadoBadge from './EstadoBadge.tsx'
 import HistorialEstado from './HistorialEstado.tsx'
 import type { equipoLoader } from './loaders.ts'
+import OrdenesDeMantenimiento from './OrdenesDeMantenimiento.tsx'
 import UbicacionDeclarada from './UbicacionDeclarada.tsx'
 
 export default function EquipoDetallePage() {
-  const { equipo, historial } = useLoaderData<typeof equipoLoader>()
+  const { equipo, historial, ordenes } = useLoaderData<typeof equipoLoader>()
   const isAdmin = useCurrentAccount().rol === 'admin'
   const {
     id,
@@ -72,6 +73,7 @@ export default function EquipoDetallePage() {
       {isAdmin ? (
         <BajaYReactivacion equipoId={id} nombre={nombre} estadoFisico={estadoFisico} />
       ) : null}
+      <OrdenesDeMantenimiento equipoId={id} estadoFisico={estadoFisico} ordenes={ordenes} />
       <HistorialEstado historial={historial} />
     </div>
   )

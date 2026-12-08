@@ -1,0 +1,391 @@
+/*
+ * Vistas de mantenimiento: la lista de órdenes, el formulario para abrir una y
+ * el detalle con su cierre, con la paleta del layout. El foco visible lo da
+ * `.app-layout :focus-visible` (layout.css). Cada bloque propio deja el mismo
+ * espacio debajo.
+ */
+.mantenimiento {
+  --target-size: 2.75rem;
+  --radius: 0.5rem;
+  --motion-duration: 150ms;
+}
+
+/* Layout. */
+.mantenimiento .mantenimiento-header,
+.mantenimiento .mantenimiento-tabs,
+.mantenimiento .mantenimiento-form,
+.mantenimiento .mantenimiento-details,
+.mantenimiento .mantenimiento-table,
+.mantenimiento .mantenimiento-pagination,
+.mantenimiento .mantenimiento-aviso,
+.mantenimiento .mantenimiento-message:not(:empty) {
+  margin-block: 0 var(--space-4);
+}
+
+.mantenimiento h1,
+.mantenimiento h2 {
+  text-wrap: balance;
+}
+
+.mantenimiento .mantenimiento-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.mantenimiento .mantenimiento-header h1 {
+  margin: 0;
+}
+
+.mantenimiento .mantenimiento-back {
+  display: inline-block;
+  margin-block-end: var(--space-3);
+  color: var(--color-primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.mantenimiento .mantenimiento-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.mantenimiento .mantenimiento-section {
+  margin-block: var(--space-5) 0;
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.mantenimiento .mantenimiento-section h2,
+.mantenimiento .mantenimiento-aviso h2 {
+  margin-block: 0 var(--space-3);
+  font-size: 1.125rem;
+}
+
+.mantenimiento .mantenimiento-form {
+  display: grid;
+  gap: var(--space-4);
+  max-inline-size: 40rem;
+}
+
+.mantenimiento .mantenimiento-details {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.mantenimiento .mantenimiento-details dt {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.mantenimiento .mantenimiento-details dd {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* La descripción ocupa toda la ficha: suele ser el texto más largo. */
+.mantenimiento .mantenimiento-details .mantenimiento-details-wide {
+  grid-column: 1 / -1;
+}
+
+.mantenimiento .mantenimiento-details a,
+.mantenimiento .mantenimiento-table a,
+.mantenimiento .mantenimiento-aviso a {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.mantenimiento .mantenimiento-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Pestañas de abiertas y cerradas. */
+.mantenimiento .mantenimiento-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.mantenimiento .mantenimiento-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-4);
+  border-block-end: 3px solid transparent;
+  color: var(--color-text-soft);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    border-color var(--motion-duration) ease,
+    color var(--motion-duration) ease;
+}
+
+/* Campos. */
+.mantenimiento .mantenimiento-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.mantenimiento .mantenimiento-field label {
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.mantenimiento .mantenimiento-field input,
+.mantenimiento .mantenimiento-field select,
+.mantenimiento .mantenimiento-field textarea {
+  inline-size: 100%;
+  min-block-size: var(--target-size);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font: inherit;
+  /* 16px o más evita el zoom automático de iOS al enfocar el campo. */
+  font-size: max(1rem, 16px);
+  background: #fff;
+  transition: border-color var(--motion-duration) ease;
+}
+
+.mantenimiento .mantenimiento-field textarea {
+  min-block-size: 6rem;
+  resize: vertical;
+}
+
+.mantenimiento .mantenimiento-field input::placeholder,
+.mantenimiento .mantenimiento-field textarea::placeholder {
+  color: var(--color-muted);
+}
+
+.mantenimiento .mantenimiento-field input:hover,
+.mantenimiento .mantenimiento-field select:hover,
+.mantenimiento .mantenimiento-field textarea:hover {
+  border-color: var(--color-primary);
+}
+
+.mantenimiento .mantenimiento-field-error {
+  color: var(--color-error);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.mantenimiento .mantenimiento-hint {
+  margin: 0;
+  color: var(--color-text-soft);
+}
+
+/* Tabla de órdenes. */
+.mantenimiento .mantenimiento-table {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.mantenimiento .mantenimiento-table table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.mantenimiento .mantenimiento-table th,
+.mantenimiento .mantenimiento-table td {
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.mantenimiento .mantenimiento-table thead th {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--color-background);
+}
+
+.mantenimiento .mantenimiento-table .mantenimiento-number {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.mantenimiento .mantenimiento-nowrap {
+  white-space: nowrap;
+}
+
+/* La descripción se parte en varias líneas sin ensanchar la tabla. */
+.mantenimiento .mantenimiento-wrap {
+  min-inline-size: 12rem;
+  overflow-wrap: anywhere;
+}
+
+.mantenimiento .mantenimiento-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.mantenimiento .mantenimiento-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.mantenimiento .mantenimiento-pagination a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-3);
+  color: var(--color-primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+/* Botones. */
+.mantenimiento .mantenimiento-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--color-primary);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--motion-duration) ease,
+    border-color var(--motion-duration) ease,
+    color var(--motion-duration) ease;
+}
+
+.mantenimiento .mantenimiento-button:hover {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-dark);
+}
+
+.mantenimiento .mantenimiento-button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* Estados. */
+.mantenimiento .mantenimiento-tabs a:hover {
+  color: var(--color-primary);
+}
+
+.mantenimiento .mantenimiento-tabs a[aria-current='page'] {
+  border-block-end-color: var(--color-primary);
+  color: var(--color-primary-dark);
+}
+
+.mantenimiento .mantenimiento-pagination a:hover {
+  color: var(--color-primary-dark);
+}
+
+.mantenimiento .mantenimiento-field input[aria-invalid='true'],
+.mantenimiento .mantenimiento-field select[aria-invalid='true'],
+.mantenimiento .mantenimiento-field textarea[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+/* Avisos: el error de la API y las reservas próximas que la orden puede afectar. */
+.mantenimiento .mantenimiento-aviso,
+.mantenimiento .mantenimiento-message:not(:empty) {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid #d8c5b0;
+  border-radius: var(--radius);
+  color: #604421;
+  background: #fff6eb;
+}
+
+.mantenimiento .mantenimiento-aviso p {
+  margin: 0 0 var(--space-2);
+}
+
+.mantenimiento .mantenimiento-aviso ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  font-variant-numeric: tabular-nums;
+}
+
+.mantenimiento .mantenimiento-aviso a {
+  color: #604421;
+}
+
+/* Región viva del aviso de cierre: siempre presente, aunque esté vacía, para que se anuncie. */
+.mantenimiento .mantenimiento-status {
+  margin: var(--space-2) 0 0;
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
+.mantenimiento .mantenimiento-badge {
+  display: inline-block;
+  padding: 0.125rem var(--space-2);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mantenimiento .mantenimiento-badge[data-estado='abierta'] {
+  color: #604421;
+  background: #fff6eb;
+}
+
+.mantenimiento .mantenimiento-badge[data-estado='cerrada'] {
+  color: #135939;
+  background: #ebf7f1;
+}
+
+/* Breakpoints: en móvil, el botón de cada formulario ocupa todo el ancho. */
+.mantenimiento .mantenimiento-form .mantenimiento-button {
+  inline-size: 100%;
+}
+
+@media (min-width: 40rem) {
+  .mantenimiento .mantenimiento-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mantenimiento .mantenimiento-form .mantenimiento-button {
+    inline-size: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mantenimiento .mantenimiento-tabs a,
+  .mantenimiento .mantenimiento-field input,
+  .mantenimiento .mantenimiento-field select,
+  .mantenimiento .mantenimiento-field textarea,
+  .mantenimiento .mantenimiento-button {
+    transition: none;
+  }
+}

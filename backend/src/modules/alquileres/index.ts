@@ -8,3 +8,4 @@ export {
   type LineaPorVencer,
   type LineaVencida,
 } from './vencimientos.ts'
+export { reservasProximas } from './reservas-proximas.ts'
