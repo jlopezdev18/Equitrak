@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import type { Conexion, Transaccion } from '../../shared/db.ts'
 import { alquileres, lineasAlquiler } from './schema.ts'
 
@@ -47,6 +47,44 @@ export function buscarLineas(db: Conexion, alquilerId: number): Promise<FilaLine
     .from(lineasAlquiler)
     .where(eq(lineasAlquiler.alquilerId, alquilerId))
     .orderBy(asc(lineasAlquiler.id))
+}
+
+/**
+ * El alquiler, bloqueado en modo compartido hasta que termine la transacción:
+ * nadie puede cancelarlo mientras tanto, pero sí entregar otras de sus líneas.
+ * Null si no existe.
+ */
+export async function bloquearAlquiler(tx: Transaccion, id: number): Promise<FilaAlquiler | null> {
+  const [alquiler] = await tx.select().from(alquileres).where(eq(alquileres.id, id)).for('share')
+  return alquiler ?? null
+}
+
+/**
+ * La línea del alquiler, bloqueada hasta que termine la transacción para que dos
+ * entregas simultáneas no partan las dos de la línea reservada. Null si no existe
+ * o es de otro alquiler.
+ */
+export async function bloquearLinea(
+  tx: Transaccion,
+  { alquilerId, lineaId }: { alquilerId: number; lineaId: number },
+): Promise<FilaLinea | null> {
+  const [linea] = await tx
+    .select()
+    .from(lineasAlquiler)
+    .where(and(eq(lineasAlquiler.id, lineaId), eq(lineasAlquiler.alquilerId, alquilerId)))
+    .for('update')
+  return linea ?? null
+}
+
+/** Marca la línea como entregada ese día. */
+export async function marcarEntregada(
+  tx: Transaccion,
+  { lineaId, fechaEntrega }: { lineaId: number; fechaEntrega: string },
+): Promise<void> {
+  await tx
+    .update(lineasAlquiler)
+    .set({ estado: 'entregada', fechaEntrega })
+    .where(eq(lineasAlquiler.id, lineaId))
 }
 
 /**
