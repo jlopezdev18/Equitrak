@@ -79,3 +79,21 @@ export {
   type RangoDeFechas,
 } from './disponibilidad.ts'
 export type { ClienteConAlquileres, PaginaAlquileres, ResumenAlquiler } from './lista-alquileres.ts'
+export {
+  aperturaOrdenSchema,
+  cierreOrdenSchema,
+  estadosOrden,
+  tiposMantenimiento,
+  type DatosApertura,
+  type DatosCierre,
+  type DetalleOrden,
+  type EquipoParaOrden,
+  type EstadoOrden,
+  type OpcionesOrden,
+  type OrdenMantenimiento,
+  type PaginaOrdenes,
+  type ReservaAfectada,
+  type TipoMantenimiento,
+  type ValoresApertura,
+  type ValoresCierre,
+} from './mantenimiento.ts'
