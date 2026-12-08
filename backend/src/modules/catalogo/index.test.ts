@@ -1,8 +1,13 @@
 // Interfaz que usan alquileres y seguimiento (docs/arquitectura/c4.md).
 import { describe, expect, it } from 'vitest'
 import { baseDeLaApi } from '../../test/base-de-pruebas.ts'
-import { crearEquipo } from '../../test/datos-de-prueba.ts'
-import { obtenerEquipo, obtenerEquipos, obtenerTodosLosEquipos } from './index.ts'
+import { crearCategoria, crearEquipo } from '../../test/datos-de-prueba.ts'
+import {
+  obtenerEquipo,
+  obtenerEquipos,
+  obtenerEquiposConAlta,
+  obtenerTodosLosEquipos,
+} from './index.ts'
 
 describe('obtenerEquipo', () => {
   it('devuelve el equipo con su tarifa diaria en lempiras', async () => {
@@ -57,6 +62,45 @@ describe('obtenerTodosLosEquipos', () => {
     expect(equipos.map(({ id, tarifaDiaria }) => ({ id, tarifaDiaria }))).toEqual([
       { id: primero.id, tarifaDiaria: '1800.50' },
       { id: segundo.id, tarifaDiaria: '4500.00' },
+    ])
+  })
+})
+
+describe('obtenerEquiposConAlta', () => {
+  it('devuelve cada equipo con su categoría y el día de su alta en Tegucigalpa', async () => {
+    const excavadoras = await crearCategoria({ nombre: 'Excavadoras' })
+    const compactadoras = await crearCategoria({ nombre: 'Compactadoras' })
+    // 03:00 UTC del 2 de marzo es todavía 1 de marzo en Tegucigalpa (UTC-6).
+    const excavadora = await crearEquipo({
+      categoriaId: excavadoras.id,
+      codigoInterno: 'EXC-001',
+      nombre: 'Excavadora CAT 320',
+      creadoEn: new Date('2027-03-02T03:00:00Z'),
+    })
+    const compactadora = await crearEquipo({
+      categoriaId: compactadoras.id,
+      codigoInterno: 'COM-001',
+      nombre: 'Rodo compactador',
+      creadoEn: new Date('2027-01-15T18:00:00Z'),
+    })
+
+    expect(await obtenerEquiposConAlta(baseDeLaApi())).toEqual([
+      {
+        id: compactadora.id,
+        codigoInterno: 'COM-001',
+        nombre: 'Rodo compactador',
+        categoriaId: compactadoras.id,
+        categoria: 'Compactadoras',
+        fechaAlta: '2027-01-15',
+      },
+      {
+        id: excavadora.id,
+        codigoInterno: 'EXC-001',
+        nombre: 'Excavadora CAT 320',
+        categoriaId: excavadoras.id,
+        categoria: 'Excavadoras',
+        fechaAlta: '2027-03-01',
+      },
     ])
   })
 })
