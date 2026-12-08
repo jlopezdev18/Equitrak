@@ -26,7 +26,10 @@ describe('ejecutarTarea', () => {
 
     await expect(ejecutarTarea(tarea, { env, fallo })).resolves.toBe(0)
 
-    expect(tarea).toHaveBeenCalledWith({ NODE_ENV: 'development', PORT: 8080, DATABASE_URL }, env)
+    expect(tarea).toHaveBeenCalledWith(
+      { NODE_ENV: 'development', PORT: 8080, DATABASE_URL, SMS_PROVEEDOR: 'consola' },
+      env,
+    )
     expect(consolaError).not.toHaveBeenCalled()
   })
 
@@ -48,6 +51,23 @@ describe('ejecutarTarea', () => {
     await expect(ejecutarTarea(async () => {}, { env, fallo })).resolves.toBe(1)
 
     expect(errores()).toContain('DATABASE_URL')
+    expect(errores()).not.toContain('clave-secreta')
+  })
+
+  it('devuelve 1 en producción sin las claves de Twilio y nombra la que falta (ADR 0009)', async () => {
+    const env = {
+      NODE_ENV: 'production',
+      DATABASE_URL,
+      TWILIO_ACCOUNT_SID: '',
+      TWILIO_AUTH_TOKEN: '',
+      TWILIO_FROM: '',
+    }
+    const tarea = vi.fn(async () => {})
+
+    await expect(ejecutarTarea(tarea, { env, fallo })).resolves.toBe(1)
+
+    expect(tarea).not.toHaveBeenCalled()
+    expect(errores()).toContain('TWILIO_AUTH_TOKEN')
     expect(errores()).not.toContain('clave-secreta')
   })
 
