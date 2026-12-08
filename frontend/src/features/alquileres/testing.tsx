@@ -42,6 +42,7 @@ export const alquiler: Alquiler = {
   estado: 'reservado',
   vencido: false,
   total: '15300.50',
+  factura: null,
   lineas: [
     {
       id: 30,

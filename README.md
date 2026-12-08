@@ -196,11 +196,68 @@ La configuración se lee de variables de entorno, o de `backend/.env` si existe,
 se valida con Zod al arrancar. Si una variable falta o no es válida, el servidor
 muestra cuál y no arranca:
 
-| Variable       | Valor por defecto | Descripción                                          |
-| -------------- | ----------------- | ---------------------------------------------------- |
-| `DATABASE_URL` | Obligatoria       | URL de PostgreSQL (`postgres://` o `postgresql://`). |
-| `PORT`         | `3000`            | Puerto del servidor.                                 |
-| `NODE_ENV`     | `development`     | `development`, `test` o `production`.                |
+| Variable                             | Valor por defecto                 | Descripción                                                             |
+| ------------------------------------ | --------------------------------- | ----------------------------------------------------------------------- |
+| `DATABASE_URL`                       | Obligatoria                       | URL de PostgreSQL (`postgres://` o `postgresql://`).                    |
+| `PORT`                               | `3000`                            | Puerto del servidor.                                                    |
+| `NODE_ENV`                           | `development`                     | `development`, `test` o `production`.                                   |
+| `MENSAJES_PROVEEDOR`                 | `consola`; `twilio` en producción | `consola` o `twilio`. En producción solo se acepta `twilio`.            |
+| `TWILIO_ACCOUNT_SID`                 | Obligatoria con `twilio`          | Account SID de Twilio (`AC…`).                                          |
+| `TWILIO_AUTH_TOKEN`                  | Obligatoria con `twilio`          | Auth Token de Twilio.                                                   |
+| `TWILIO_FROM`                        | Obligatoria con `twilio`          | Número de WhatsApp de Twilio en formato E.164, sin `whatsapp:` (`+1…`). |
+| `TWILIO_PLANTILLA_RECORDATORIO`      | Sin plantilla                     | ContentSid (`HX…`) de la plantilla del recordatorio aprobada por Meta.  |
+| `TWILIO_PLANTILLA_AVISO_VENCIMIENTO` | Sin plantilla                     | ContentSid (`HX…`) de la plantilla del aviso de vencimiento.            |
+
+#### Mensajes por WhatsApp
+
+Los recordatorios y los avisos de vencimiento salen por el _adapter_
+`EnviadorMensajes` del módulo `notificaciones`
+([ADR 0017](docs/adr/0017-whatsapp-con-twilio-y-plantillas.md)). Con `consola`, en
+desarrollo y pruebas, cada mensaje se escribe en el log y no se envía nada; las
+pruebas leen los mensajes de `EnviadorMensajesConsola.enviados`. Con `twilio`, la
+API envía por WhatsApp con la API REST de Twilio y, si falla, lanza un
+`ErrorEnvioMensaje` (502 `MENSAJE_NO_ENVIADO`) cuyo detalle no incluye las claves.
+
+WhatsApp solo acepta texto libre durante las 24 horas siguientes al último
+mensaje del cliente; fuera de esa ventana exige una plantilla aprobada por Meta.
+Por eso, si hay una plantilla configurada para el tipo de mensaje, se envía la
+plantilla con sus variables; si no, se envía el texto. El texto de cada plantilla
+está en `backend/src/modules/notificaciones/mensaje.ts` y es el que hay que
+registrar en Meta, con sus variables `{{1}}` (equipo), `{{2}}` (obra) y `{{3}}`
+(fecha de fin).
+
+Para probar un envío real con el sandbox de WhatsApp de Twilio:
+
+1. En la consola de Twilio, abre **Messaging → Try it out → Send a WhatsApp
+   message** y anota el número del sandbox (`+14155238886`) y su palabra de
+   unión.
+2. Desde el WhatsApp del teléfono de destino, envía `join <palabra>` a ese
+   número. La unión caduca a los tres días y abre la ventana de 24 horas.
+3. En `backend/.env`, pon `MENSAJES_PROVEEDOR=twilio`, el Account SID, el Auth
+   Token y `TWILIO_FROM=+14155238886`, sin plantillas: el sandbox no admite
+   plantillas propias.
+4. Desde `backend/`, con el teléfono unido:
+
+   ```bash
+   node --env-file=.env -e "import('./src/shared/config.ts').then(async ({ cargarConfig }) => { const { crearEnviadorMensajes } = await import('./src/modules/notificaciones/index.ts'); await crearEnviadorMensajes(cargarConfig()).enviar('+504XXXXXXXX', { tipo: 'recordatorio', equipo: 'Retroexcavadora', obra: 'Prueba', fechaFin: '2026-12-31' }); console.log('Enviado') })"
+   ```
+
+5. Vuelve a `MENSAJES_PROVEEDOR=consola` para no enviar mensajes reales en
+   desarrollo.
+
+Las cuentas de prueba creadas en la consola nueva de Twilio usan **Try out
+WhatsApp** en lugar del sandbox: la unión es `join twilio-trial` y va a otro
+número, que solo envía las plantillas que ofrece Twilio en esa página. Con ese
+número, el texto falla con el error 21654 (_ContentSid Required_) aunque estés
+dentro de las 24 horas, y un ContentSid que no es de la cuenta falla con el 21655. Hay dos maneras de probar:
+
+- **Texto:** activa el sandbox clásico desde la consola antigua, en
+  <https://www.twilio.com/console/sms/whatsapp/sandbox>, y sigue los pasos
+  anteriores con el `+14155238886`.
+- **Plantilla:** pon en `TWILIO_FROM` el número de Try out WhatsApp y en
+  `TWILIO_PLANTILLA_RECORDATORIO` el ContentSid (`HX…`) de una de las plantillas
+  de esa página. El mensaje llega con el texto de la plantilla de Twilio, no con
+  el de Equitrak.
 
 Todos los errores de la API usan el formato común
 `{ "error": { "codigo", "mensaje", "campos"? } }`, definido en `@equitrak/shared`.
@@ -501,7 +558,11 @@ Se hace una sola vez:
    `orgId` y `projectId` en `.vercel/project.json`.
 2. En Vercel, en **Settings → Environment Variables**, define `DATABASE_URL`
    para _Production_ con la cadena _pooled_ de Neon (host con `-pooler`) del rol
-   `equitrak_api` (ver [Rol de la API](#rol-de-la-api)).
+   `equitrak_api` (ver [Rol de la API](#rol-de-la-api)). Define también
+   `NODE_ENV=production`, `MENSAJES_PROVEEDOR=twilio`, `TWILIO_ACCOUNT_SID`,
+   `TWILIO_AUTH_TOKEN` (márcala como _Sensitive_) y `TWILIO_FROM`: sin las claves
+   de Twilio, la API no arranca en producción. Añade los ContentSid de las
+   plantillas cuando Meta las apruebe.
 3. En GitHub, en **Settings → Secrets and variables → Actions**, crea estos
    secretos:
 

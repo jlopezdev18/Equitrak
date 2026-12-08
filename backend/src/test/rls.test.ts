@@ -5,7 +5,13 @@ import { historialEstado } from '../modules/seguimiento/schema.ts'
 import { lineasFactura, pagos } from '../modules/facturacion/schema.ts'
 import type { Db } from '../shared/db.ts'
 import { baseDeLaApi, baseDePruebas } from './base-de-pruebas.ts'
-import { crearEquipo, crearFactura, crearLinea, crearPersonal } from './datos-de-prueba.ts'
+import {
+  crearEquipo,
+  crearFactura,
+  crearLinea,
+  crearPersonal,
+  crearTasaIsv,
+} from './datos-de-prueba.ts'
 
 /** Filas que afecta la consulta; por defecto, con el rol de la API. */
 async function filasAfectadas(consulta: SQL, conexion: Db = baseDeLaApi()): Promise<number> {
@@ -71,6 +77,13 @@ const tablas = [
     actualizar: sql`update facturas set motivo_anulacion = motivo_anulacion`,
     politicas: ['facturas_insert', 'facturas_select', 'facturas_update'],
     permiteActualizar: true,
+  },
+  {
+    tabla: 'tasas_isv',
+    crear: async () => void (await crearTasaIsv()),
+    actualizar: sql`update tasas_isv set tasa = 0.2`,
+    politicas: ['tasas_isv_insert', 'tasas_isv_select'],
+    permiteActualizar: false,
   },
 ]
 

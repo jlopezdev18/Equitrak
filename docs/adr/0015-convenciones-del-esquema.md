@@ -55,8 +55,8 @@ El esquema completo, con su diagrama, está en
 - **Seguridad a nivel de fila (RLS):** las tablas que no se editan ni se borran
   tienen RLS habilitada y forzada (`FORCE ROW LEVEL SECURITY`), con una política
   por operación permitida:
-  - `historial_estado`, `pagos` y `lineas_factura` solo admiten `SELECT` e
-    `INSERT`. Un `UPDATE` o un `DELETE` no afecta ninguna fila.
+  - `historial_estado`, `pagos`, `lineas_factura` y `tasas_isv` solo admiten
+    `SELECT` e `INSERT`. Un `UPDATE` o un `DELETE` no afecta ninguna fila.
   - `facturas` admite `SELECT`, `INSERT` y `UPDATE` (para anularla), nunca
     `DELETE`.
 

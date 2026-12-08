@@ -14,13 +14,14 @@ lo que implica. La vista general de la arquitectura está en
 | [0006](0006-sesiones-en-servidor.md)                | Sesiones en el servidor y cuentas aprobadas por un admin | Aceptada               |
 | [0007](0007-react-router-loaders-y-actions.md)      | React Router con loaders y actions                       | Aceptada               |
 | [0008](0008-estado-fisico-y-reservado-calculado.md) | Estado físico guardado y «reservado» calculado           | Aceptada               |
-| [0009](0009-sms-y-tareas-programadas.md)            | SMS con Twilio y tareas programadas desde GitHub Actions | Aceptada               |
+| [0009](0009-sms-y-tareas-programadas.md)            | SMS con Twilio y tareas programadas desde GitHub Actions | Sustituida por la 0017 |
 | [0010](0010-pruebas-con-postgresql-real.md)         | Pruebas de integración contra PostgreSQL real            | Aceptada               |
 | [0011](0011-convenciones-de-la-api.md)              | Convenciones de la API                                   | Aceptada               |
 | [0012](0012-fuera-de-alcance.md)                    | Fuera de alcance                                         | Aceptada               |
 | [0013](0013-entrega-y-devolucion-por-linea.md)      | Entrega y devolución por línea de alquiler               | Aceptada               |
 | [0014](0014-despliegue-en-vercel.md)                | Despliegue en Vercel                                     | Aceptada               |
 | [0015](0015-convenciones-del-esquema.md)            | Convenciones del esquema de la base de datos             | Aceptada               |
+| [0017](0017-whatsapp-con-twilio-y-plantillas.md)    | WhatsApp con Twilio, plantillas y tareas programadas     | Aceptada               |
 
 ## Formato
 

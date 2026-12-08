@@ -4,6 +4,7 @@ import { requireAccount, ROOT_ROUTE_ID } from '../auth/session.ts'
 import { catalogoRoutes } from '../catalogo/routes.tsx'
 import { clientRoutes } from '../clientes/routes.tsx'
 import DashboardPage from '../dashboard/DashboardPage.tsx'
+import { facturacionRoutes, tasaIsvRoute } from '../facturacion/routes.tsx'
 import { mantenimientoRoutes } from '../mantenimiento/routes.tsx'
 import { personalRoute } from '../personal/routes.tsx'
 import { reportesRoutes } from '../reportes/routes.tsx'
@@ -22,6 +23,7 @@ const ownRoutes = new Set([
   'equipos',
   'clientes',
   'alquileres',
+  'facturas',
   'mantenimiento',
   'personal',
   'reportes',
@@ -43,6 +45,7 @@ export const appRoutes: RouteObject[] = [
       ...catalogoRoutes,
       clientRoutes,
       alquileresRoutes,
+      facturacionRoutes,
       mantenimientoRoutes,
       ...pendingSections.filter(({ adminOnly }) => !adminOnly).map(pendingRoute),
       {
@@ -50,6 +53,7 @@ export const appRoutes: RouteObject[] = [
         children: [
           personalRoute,
           reportesRoutes,
+          tasaIsvRoute,
           ...pendingSections.filter(({ adminOnly }) => adminOnly).map(pendingRoute),
         ],
       },

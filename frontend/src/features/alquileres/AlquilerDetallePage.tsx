@@ -10,8 +10,19 @@ import { estadoLineaLabels, formatearAtraso, formatearDia } from './formato.ts'
 import type { alquilerLoader } from './loaders.ts'
 
 export default function AlquilerDetallePage() {
-  const { id, clienteId, cliente, obra, estado, vencido, registradoPor, creadoEn, lineas, total } =
-    useLoaderData<typeof alquilerLoader>()
+  const {
+    id,
+    clienteId,
+    cliente,
+    obra,
+    estado,
+    vencido,
+    registradoPor,
+    creadoEn,
+    lineas,
+    total,
+    factura,
+  } = useLoaderData<typeof alquilerLoader>()
   const lineasId = useId()
 
   return (
@@ -46,6 +57,14 @@ export default function AlquilerDetallePage() {
           <dt>Registrado el</dt>
           <dd>{formatDate(creadoEn)}</dd>
         </div>
+        {factura ? (
+          <div>
+            <dt>Factura</dt>
+            <dd>
+              <Link to={`/facturas/${factura.id}`}>{factura.numero}</Link>
+            </dd>
+          </div>
+        ) : null}
       </dl>
       <h2 id={lineasId}>Líneas del alquiler</h2>
       <div className="alquileres-table">
@@ -104,7 +123,10 @@ export default function AlquilerDetallePage() {
         </table>
       </div>
       {estado === 'cancelado' ? null : <Entregas alquilerId={id} lineas={lineas} />}
-      {estado === 'entregado' ? <Devoluciones alquilerId={id} lineas={lineas} /> : null}
+      {/* Sigue en un alquiler devuelto, para que se anuncie el aviso de la última devolución. */}
+      {estado === 'entregado' || estado === 'devuelto' ? (
+        <Devoluciones alquilerId={id} lineas={lineas} />
+      ) : null}
       <CancelarReserva alquilerId={id} estado={estado} numeroDeLineas={lineas.length} />
     </div>
   )

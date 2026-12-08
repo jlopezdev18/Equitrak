@@ -401,6 +401,7 @@ describe('GET /api/alquileres/:id', () => {
       estado: 'reservado',
       vencido: false,
       total: '15000.00',
+      factura: null,
       lineas: [
         {
           id: expect.any(Number),
