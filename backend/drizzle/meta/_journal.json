@@ -57,6 +57,20 @@
       "when": 1796353239862,
       "tag": "0007_rol_equitrak_api",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796707611883,
+      "tag": "0008_tasas_isv",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796707616670,
+      "tag": "0009_forzar_rls_tasas_isv",
+      "breakpoints": true
     }
   ]
 }

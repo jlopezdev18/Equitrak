@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { FacturaDelAlquiler } from './facturas.ts'
 import { notaOpcional } from './seguimiento.ts'
 
 // Reglas de las reservas (docs/alquileres.md). El frontend las usa con
@@ -63,13 +64,16 @@ export function diasDeAlquiler(fechaInicio: string, fechaFin: string): number {
   return Math.round((aUtc(fechaFin) - aUtc(fechaInicio)) / MS_POR_DIA) + 1
 }
 
+// aCentavos y desdeCentavos se exportan para facturas.ts, no desde index.ts.
+
 /** Importe en lempiras (`"4500.50"`) como centavos enteros, para no perder precisión. */
-function aCentavos(importe: string): bigint {
+export function aCentavos(importe: string): bigint {
   const [enteros, decimales = ''] = importe.split('.')
   return BigInt(enteros) * 100n + BigInt(decimales.padEnd(2, '0').slice(0, 2))
 }
 
-function desdeCentavos(centavos: bigint): string {
+/** Centavos enteros como importe en lempiras con 2 decimales: 1350150n → `"13501.50"`. */
+export function desdeCentavos(centavos: bigint): string {
   return `${centavos / 100n}.${(centavos % 100n).toString().padStart(2, '0')}`
 }
 
@@ -223,4 +227,6 @@ export interface Alquiler {
   lineas: LineaDeAlquiler[]
   /** Suma de los importes de las líneas, en lempiras: el total estimado. */
   total: string
+  /** La factura que se emitió al devolver la última línea; null mientras no se emite. */
+  factura: FacturaDelAlquiler | null
 }

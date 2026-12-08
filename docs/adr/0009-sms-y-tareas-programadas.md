@@ -1,6 +1,7 @@
 # ADR 0009: SMS con Twilio y tareas programadas desde GitHub Actions
 
-**Estado:** aceptada · **Fecha:** 2026-11-19
+**Estado:** sustituida por el [ADR 0017](0017-whatsapp-con-twilio-y-plantillas.md) ·
+**Fecha:** 2026-11-19
 
 ## Contexto
 

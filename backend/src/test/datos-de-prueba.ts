@@ -4,7 +4,7 @@ import { alquileres, lineasAlquiler } from '../modules/alquileres/schema.ts'
 import { personal } from '../modules/auth/schema.ts'
 import { categorias, equipos } from '../modules/catalogo/schema.ts'
 import { clientes } from '../modules/clientes/schema.ts'
-import { facturas } from '../modules/facturacion/schema.ts'
+import { facturas, tasasIsv } from '../modules/facturacion/schema.ts'
 import { ordenesMantenimiento } from '../modules/mantenimiento/schema.ts'
 import { baseDePruebas } from './base-de-pruebas.ts'
 
@@ -117,6 +117,16 @@ export async function crearFactura(datos: Partial<typeof facturas.$inferInsert> 
       total: '11500.00',
       ...datos,
     })
+    .returning()
+  return fila
+}
+
+/** Tasa de ISV del 18 % fijada por un admin nuevo, salvo que se indique otra. */
+export async function crearTasaIsv(datos: Partial<typeof tasasIsv.$inferInsert> = {}) {
+  const registradaPor = datos.registradaPor ?? (await crearPersonal({ rol: 'admin' })).id
+  const [fila] = await baseDePruebas()
+    .insert(tasasIsv)
+    .values({ tasa: '0.1800', ...datos, registradaPor })
     .returning()
   return fila
 }

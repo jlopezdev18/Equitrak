@@ -31,7 +31,7 @@ describe('tabla notificaciones_enviadas', () => {
     })
   })
 
-  it('con ON CONFLICT DO NOTHING, una repetición no devuelve fila (ADR 0009)', async () => {
+  it('con ON CONFLICT DO NOTHING, una repetición no devuelve fila (ADR 0017)', async () => {
     const { id: lineaAlquilerId } = await crearLinea()
     const notificacion = { lineaAlquilerId, tipo: 'recordatorio' } as const
     await baseDePruebas().insert(notificacionesEnviadas).values(notificacion)

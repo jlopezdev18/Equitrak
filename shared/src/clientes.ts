@@ -4,7 +4,7 @@ import { z } from 'zod'
 // react-hook-form y el backend con `validar()` (ADR 0002). A diferencia de las de
 // autenticación, normalizan los valores: el teléfono se guarda en E.164.
 
-/** Formato E.164, el que acepta Twilio para enviar SMS (ADR 0009). */
+/** Formato E.164, el que acepta Twilio para enviar por WhatsApp (ADR 0017). */
 const patronE164 = /^\+[1-9]\d{7,14}$/
 
 /** Número local de Honduras: 8 dígitos, al que se antepone +504. */

@@ -21,7 +21,7 @@ un ADR nuevo.
 | Pasarela de pago                                | Los clientes no usan el sistema; los pagos se registran | Un _adapter_ en facturación                         |
 | Factura fiscal del SAR (CAI y rango autorizado) | Las facturas son comprobantes internos                  | Formato de número y datos del CAI en facturación    |
 | Mantenimiento preventivo programado             | Solo se registran órdenes                               | Programación por fecha u horómetro                  |
-| Email                                           | Las notificaciones son por SMS                          | Otra implementación del _adapter_ de notificaciones |
+| Email                                           | Las notificaciones son por WhatsApp                     | Otra implementación del _adapter_ de notificaciones |
 
 Decisiones menores relacionadas:
 

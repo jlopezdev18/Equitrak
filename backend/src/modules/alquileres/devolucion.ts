@@ -4,8 +4,10 @@ import {
   type DatosDevolucion,
   type EstadoLinea,
 } from '@equitrak/shared'
-import type { Db } from '../../shared/db.ts'
+import type { Db, Transaccion } from '../../shared/db.ts'
 import { ErrorApp } from '../../shared/errors.ts'
+import { obtenerEquipos } from '../catalogo/index.ts'
+import { emitirFactura } from '../facturacion/index.ts'
 import {
   cambiarEstado,
   obtenerEstadosFisicos,
@@ -13,8 +15,14 @@ import {
   type EstadoFisico,
 } from '../seguimiento/index.ts'
 import { lineaNoEncontrada } from './entrega.ts'
-import { cargoPorRetraso } from './estado.ts'
-import { bloquearAlquiler, bloquearLinea, marcarDevuelta } from './repository.ts'
+import { cargoPorRetraso, estadoDelAlquiler } from './estado.ts'
+import {
+  bloquearAlquiler,
+  bloquearLineasDelAlquiler,
+  marcarDevuelta,
+  type FilaAlquiler,
+  type FilaLinea,
+} from './repository.ts'
 import { alquilerNoEncontrado, verAlquiler } from './service.ts'
 
 /** Por qué no se devuelve una línea que no está entregada. */
@@ -39,6 +47,39 @@ function notaDeLaDevolucion(alquilerId: number, { condicion, nota }: DatosDevolu
 }
 
 /**
+ * Pide a facturación la factura del alquiler que acaba de quedar devuelto, con
+ * cada línea descrita por el código y el nombre de su equipo, que da catálogo.
+ */
+async function facturar(
+  tx: Transaccion,
+  alquiler: FilaAlquiler,
+  lineas: FilaLinea[],
+  personalId: number,
+): Promise<void> {
+  const equipos = await obtenerEquipos(
+    tx,
+    lineas.map(({ equipoId }) => equipoId),
+  )
+  const equipoPorId = new Map(equipos.map((equipo) => [equipo.id, equipo]))
+  await emitirFactura(
+    tx,
+    alquiler,
+    lineas.map((linea) => {
+      const equipo = equipoPorId.get(linea.equipoId)
+      return {
+        lineaAlquilerId: linea.id,
+        descripcion: equipo ? `${equipo.codigoInterno} ${equipo.nombre}` : '',
+        fechaInicio: linea.fechaInicio,
+        fechaFin: linea.fechaFin,
+        tarifaDiaria: linea.tarifaDiaria,
+        cargoPorRetraso: linea.cargoPorRetraso ?? '0.00',
+      }
+    }),
+    personalId,
+  )
+}
+
+/**
  * Registra la devolución de una línea entregada (ADR 0013): en una sola
  * transacción, la línea pasa a devuelta con la fecha de hoy en Tegucigalpa y su
  * cargo por retraso, y seguimiento deja su equipo en la bodega, disponible si
@@ -47,11 +88,14 @@ function notaDeLaDevolucion(alquilerId: number, { condicion, nota }: DatosDevolu
  * a devuelto, porque su estado se deduce de las líneas.
  *
  * Responde 404 si el alquiler o la línea no existen, y 409 si la línea no está
- * entregada o su equipo ya no figura como alquilado. La línea queda bloqueada
- * mientras tanto, así que una segunda devolución simultánea espera y falla.
+ * entregada o su equipo ya no figura como alquilado.
  *
- * Punto de extensión de la factura (JOS-53): al devolver la última línea, la
- * factura se emitirá dentro de esta misma transacción.
+ * Con la última línea, facturación emite la factura del alquiler en la misma
+ * transacción (JOS-53): si falla, no se registra la devolución. Se bloquean
+ * todas las líneas del alquiler, no solo la que vuelve. Así, una segunda
+ * devolución simultánea de la misma línea espera y falla, y la de otra línea
+ * espera y ve esta ya devuelta: si es la última, emite la factura, y nunca se
+ * emiten dos ni ninguna.
  */
 export async function registrarDevolucion(
   db: Db,
@@ -62,7 +106,8 @@ export async function registrarDevolucion(
   await db.transaction(async (tx) => {
     const alquiler = await bloquearAlquiler(tx, alquilerId)
     if (!alquiler) throw alquilerNoEncontrado()
-    const linea = await bloquearLinea(tx, { alquilerId, lineaId })
+    const lineas = await bloquearLineasDelAlquiler(tx, alquilerId)
+    const linea = lineas.find(({ id }) => id === lineaId)
     if (!linea) throw lineaNoEncontrada()
 
     if (linea.estado !== 'entregada') {
@@ -79,20 +124,29 @@ export async function registrarDevolucion(
     }
 
     const fechaDevolucion = hoyEnTegucigalpa()
-    const conDanos = datos.condicion === 'con_danos'
-    await marcarDevuelta(tx, {
-      lineaId,
+    const devolucion = {
       fechaDevolucion,
       cargoPorRetraso: cargoPorRetraso(linea, fechaDevolucion),
-      devueltaConDanos: conDanos,
-    })
+      devueltaConDanos: datos.condicion === 'con_danos',
+    }
+    await marcarDevuelta(tx, { lineaId, ...devolucion })
     await cambiarEstado(tx, {
       equipoId: linea.equipoId,
-      estadoNuevo: conDanos ? 'en_mantenimiento' : 'disponible',
+      estadoNuevo: devolucion.devueltaConDanos ? 'en_mantenimiento' : 'disponible',
       ubicacion: UBICACION_BODEGA,
       nota: notaDeLaDevolucion(alquilerId, datos),
       personalId,
     })
+
+    // Las líneas como quedan: si todas volvieron, el alquiler pasa a devuelto y se factura.
+    const despues = lineas.map((otra) =>
+      otra.id === lineaId ? { ...otra, estado: 'devuelta' as const, ...devolucion } : otra,
+    )
+    const estadoFinal = estadoDelAlquiler({
+      canceladoEn: alquiler.canceladoEn,
+      lineas: despues.map((fila) => fila.estado),
+    })
+    if (estadoFinal === 'devuelto') await facturar(tx, alquiler, despues, personalId)
   })
 
   return verAlquiler(db, alquilerId)

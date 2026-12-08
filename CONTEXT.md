@@ -28,7 +28,7 @@ _Evitar_: cuenta inactiva, solicitud
 
 **Cliente**:
 Persona o empresa que alquila equipos. No inicia sesión; el personal la
-registra y recibe recordatorios por SMS.
+registra y recibe recordatorios por WhatsApp.
 _Evitar_: usuario, arrendatario, cuenta
 
 ## Equipos
@@ -119,7 +119,8 @@ _Evitar_: recibo, cuenta, cobro
 
 **ISV**:
 Impuesto sobre ventas que la factura muestra sobre el subtotal, con la tasa
-vigente al emitirla.
+vigente al emitirla. La tasa la fija el admin; mientras no fije otra, es el
+15 %.
 _Evitar_: IVA, impuesto (a secas)
 
 **Pago**:
@@ -137,12 +138,12 @@ _Evitar_: reparación, ticket, servicio
 ## Notificaciones y reportes
 
 **Recordatorio**:
-SMS que recibe el cliente un día antes de la fecha de fin de una línea de
+Mensaje de WhatsApp que recibe el cliente un día antes de la fecha de fin de una línea de
 alquiler entregada.
 _Evitar_: alerta, notificación (a secas)
 
 **Aviso de vencimiento**:
-SMS que recibe el cliente cuando una línea de su alquiler pasa a estar vencida.
+Mensaje de WhatsApp que recibe el cliente cuando una línea de su alquiler pasa a estar vencida.
 _Evitar_: cobranza, alerta
 
 **Utilización**:

@@ -11,7 +11,8 @@ export interface DevolucionActionResult extends ClientActionResult {
 /**
  * Registra la devolución de una línea desde el detalle del alquiler, sin navegar:
  * el loader del detalle se vuelve a cargar con la línea devuelta. El aviso dice
- * dónde quedó el equipo y el cargo por retraso que fijó la API.
+ * dónde quedó el equipo, el cargo por retraso que fijó la API y, con la última
+ * línea, el número de la factura que se emitió.
  */
 export async function registrarDevolucionAction({
   params,
@@ -30,9 +31,11 @@ export async function registrarDevolucionAction({
   const equipo = linea ? `${linea.codigoInterno} · ${linea.equipo}` : 'El equipo'
   const destino = datos.condicion === 'con_danos' ? 'en mantenimiento' : 'disponible'
   const cargo = formatearLempiras(linea?.cargoPorRetraso ?? '0.00')
+  // Con la última línea, la API emite la factura del alquiler y la incluye en la respuesta.
+  const factura = result.data.factura ? ` Se emitió la factura ${result.data.factura.numero}.` : ''
   return {
     type: 'success',
-    message: `Devolución registrada: ${equipo} quedó ${destino} en la bodega. Cargo por retraso: ${cargo}.`,
+    message: `Devolución registrada: ${equipo} quedó ${destino} en la bodega. Cargo por retraso: ${cargo}.${factura}`,
     lineaId,
   }
 }
