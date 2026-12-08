@@ -4,6 +4,7 @@ export { crearRutasClientes } from './routes.ts'
 export {
   obtenerCliente,
   obtenerClienteActivo,
+  obtenerClientes,
   obtenerClientesActivos,
   obtenerTelefono,
 } from './service.ts'
