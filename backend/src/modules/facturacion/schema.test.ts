@@ -1,7 +1,13 @@
 import { sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { baseDePruebas } from '../../test/base-de-pruebas.ts'
-import { crearFactura, crearLinea, crearPersonal, errorDeBase } from '../../test/datos-de-prueba.ts'
+import {
+  crearFactura,
+  crearLinea,
+  crearPersonal,
+  crearTasaIsv,
+  errorDeBase,
+} from '../../test/datos-de-prueba.ts'
 import { lineasFactura, numeracionFacturas, pagos } from './schema.ts'
 
 type Conexion = Pick<ReturnType<typeof baseDePruebas>, 'execute'>
@@ -180,5 +186,26 @@ describe('tabla pagos', () => {
       .returning()
 
     expect(filas).toHaveLength(2)
+  })
+})
+
+describe('tabla tasas_isv', () => {
+  it('guarda la tasa con 4 decimales y quién la fijó', async () => {
+    const { id: registradaPor } = await crearPersonal({ rol: 'admin' })
+
+    expect(await crearTasaIsv({ tasa: '0.15', registradaPor })).toMatchObject({
+      tasa: '0.1500',
+      registradaPor,
+    })
+  })
+
+  it.each([
+    ['mayor que 1', '1.0001'],
+    ['negativa', '-0.0100'],
+  ])('rechaza una tasa %s', async (_caso, tasa) => {
+    expect(await errorDeBase(crearTasaIsv({ tasa }))).toEqual({
+      codigo: '23514',
+      restriccion: 'tasas_isv_tasa_valida',
+    })
   })
 })

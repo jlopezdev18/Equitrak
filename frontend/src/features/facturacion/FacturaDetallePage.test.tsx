@@ -1,0 +1,95 @@
+import { screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { factura, renderFacturacionRoute } from './testing.tsx'
+
+/** Pares término-definición de la ficha de la factura. */
+function ficha() {
+  const lista = screen.getAllByRole('definition')[0].closest('dl')
+  if (!lista) throw new Error('No hay ficha de la factura.')
+  return within(lista)
+    .getAllByRole('term')
+    .map((termino) => [termino.textContent, termino.nextElementSibling?.textContent])
+}
+
+/** Texto de cada celda de cada fila, encabezados incluidos. */
+function filas(tabla: HTMLElement) {
+  return within(tabla)
+    .getAllByRole('row')
+    .map((fila) => Array.from(fila.querySelectorAll('th, td'), (celda) => celda.textContent))
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('Detalle de una factura', () => {
+  it('FAC-05: muestra el cliente, cada línea con sus días, su tarifa y su cargo, y el subtotal, el ISV y el total', async () => {
+    renderFacturacionRoute('/facturas/4', {
+      'GET /api/facturas/4': { status: 200, body: factura },
+    })
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Factura EQ-000123' }),
+    ).toBeInTheDocument()
+    expect(ficha()).toEqual([
+      ['Cliente', 'Constructora Lempira'],
+      ['Documento', '08011999123456'],
+      ['Dirección', 'Col. Palmira, Tegucigalpa'],
+      ['Fecha de emisión', '7 dic 2026'],
+      ['Alquiler', 'n.º 12'],
+      ['Emitida por', 'Ana López'],
+      ['Estado', 'Vigente'],
+    ])
+    expect(screen.getByRole('link', { name: 'n.º 12' })).toHaveAttribute('href', '/alquileres/12')
+    expect(filas(screen.getByRole('table', { name: 'Detalle de la factura' }))).toEqual([
+      ['Equipo', 'Días', 'Tarifa diaria', 'Cargo por retraso', 'Importe'],
+      ['EXC-001 Excavadora CAT 320', '10', 'L 1,500.00', 'L 3,000.00', 'L 18,000.00'],
+      ['COM-001 Rodo compactador', '3', 'L 850.50', 'L 0.00', 'L 2,551.50'],
+      ['Subtotal', 'L 20,551.50'],
+      ['ISV (15 %)', 'L 3,082.73'],
+      ['Total', 'L 23,634.23'],
+    ])
+    expect(screen.getByText(/Comprobante interno: no es una factura fiscal/)).toBeInTheDocument()
+  })
+
+  it('FAC-06: «Imprimir» abre el diálogo de impresión del navegador', async () => {
+    const imprimir = vi.spyOn(window, 'print').mockImplementation(() => {})
+    const { user } = renderFacturacionRoute('/facturas/4', {
+      'GET /api/facturas/4': { status: 200, body: factura },
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Imprimir' }))
+
+    expect(imprimir).toHaveBeenCalledTimes(1)
+  })
+
+  it('FAC-07: una factura anulada muestra el motivo', async () => {
+    renderFacturacionRoute('/facturas/4', {
+      'GET /api/facturas/4': {
+        status: 200,
+        body: { ...factura, anulada: true, motivoAnulacion: 'Error en el cliente' },
+      },
+    })
+
+    await screen.findByRole('heading', { level: 1, name: 'Factura EQ-000123' })
+    expect(ficha()).toContainEqual(['Estado', 'Anulada'])
+    expect(ficha()).toContainEqual(['Motivo de la anulación', 'Error en el cliente'])
+  })
+
+  it('FAC-08: una factura que no existe muestra un aviso con el camino de vuelta', async () => {
+    renderFacturacionRoute('/facturas/999', {
+      'GET /api/facturas/999': {
+        status: 404,
+        body: { error: { codigo: 'NO_ENCONTRADO', mensaje: 'La factura no existe.' } },
+      },
+    })
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Factura no encontrada' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Volver a facturas' })).toHaveAttribute(
+      'href',
+      '/facturas',
+    )
+  })
+})

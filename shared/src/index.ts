@@ -102,3 +102,17 @@ export {
   type ValoresApertura,
   type ValoresCierre,
 } from './mantenimiento.ts'
+export {
+  impuestoSobre,
+  numeroDeFactura,
+  porcentajeDeTasa,
+  tasaIsvSchema,
+  type DatosTasaIsv,
+  type DetalleFactura,
+  type FacturaDelAlquiler,
+  type LineaDeFactura,
+  type PaginaFacturas,
+  type ResumenFactura,
+  type TasaIsvVigente,
+  type ValoresTasaIsv,
+} from './facturas.ts'

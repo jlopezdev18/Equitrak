@@ -9,16 +9,16 @@ Cada módulo define sus tablas en `backend/src/modules/<modulo>/schema.ts` y es
 el único que las lee y las escribe ([ADR 0001](../adr/0001-monolito-modular.md)).
 El módulo `reportes` no tiene tablas: pide a los demás sus agregados.
 
-| Módulo           | Tablas                                                       |
-| ---------------- | ------------------------------------------------------------ |
-| `auth`           | `personal`, `sesiones`                                       |
-| `catalogo`       | `categorias`, `equipos`                                      |
-| `seguimiento`    | `estados_equipo`, `historial_estado`                         |
-| `clientes`       | `clientes`                                                   |
-| `alquileres`     | `alquileres`, `lineas_alquiler`                              |
-| `facturacion`    | `facturas`, `lineas_factura`, `pagos`, `numeracion_facturas` |
-| `mantenimiento`  | `ordenes_mantenimiento`                                      |
-| `notificaciones` | `notificaciones_enviadas`                                    |
+| Módulo           | Tablas                                                                    |
+| ---------------- | ------------------------------------------------------------------------- |
+| `auth`           | `personal`, `sesiones`                                                    |
+| `catalogo`       | `categorias`, `equipos`                                                   |
+| `seguimiento`    | `estados_equipo`, `historial_estado`                                      |
+| `clientes`       | `clientes`                                                                |
+| `alquileres`     | `alquileres`, `lineas_alquiler`                                           |
+| `facturacion`    | `facturas`, `lineas_factura`, `pagos`, `numeracion_facturas`, `tasas_isv` |
+| `mantenimiento`  | `ordenes_mantenimiento`                                                   |
+| `notificaciones` | `notificaciones_enviadas`                                                 |
 
 ## 1. Diagrama entidad-relación
 
@@ -42,6 +42,7 @@ erDiagram
   facturas ||--|{ lineas_factura : "detalla"
   lineas_alquiler ||--o| lineas_factura : "se factura en"
   facturas ||--o{ pagos : "recibe"
+  personal ||--o{ tasas_isv : "fija"
   equipos ||--o{ ordenes_mantenimiento : "recibe"
   lineas_alquiler ||--o{ notificaciones_enviadas : "origina"
 
@@ -150,6 +151,11 @@ erDiagram
   numeracion_facturas {
     smallint id PK "siempre 1"
     integer ultimo_numero
+  }
+  tasas_isv {
+    integer id PK
+    numeric tasa "la vigente es la última"
+    integer registrada_por FK
   }
   ordenes_mantenimiento {
     integer id PK
@@ -293,6 +299,14 @@ RETURNING ultimo_numero;
   `CHECK (importe = dias * tarifa_diaria + cargo_por_retraso)`.
 - Índice en `factura_id`.
 - RLS: solo `SELECT` e `INSERT`.
+
+**`tasas_isv`**: cada tasa de ISV que fija el admin (JOS-53). La vigente es la
+última fila; sin ninguna, rige el 15 %. Cada factura copia la suya al emitirse.
+
+- `CHECK (tasa BETWEEN 0 AND 1)`.
+- `registrada_por` es el admin que la fijó.
+- RLS: solo `SELECT` e `INSERT`, así que los cambios de tasa quedan como
+  historial.
 
 **`pagos`**:
 

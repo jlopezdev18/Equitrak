@@ -115,6 +115,28 @@ export const lineasFactura = pgTable(
   ],
 )
 
+/**
+ * Tasas de ISV que ha fijado el admin. Cada cambio añade una fila y nunca se
+ * edita: la vigente es la última, y sin ninguna rige el 15 % (ADR 0012). Las
+ * facturas copian la tasa al emitirse, así que cambiarla no las afecta.
+ */
+export const tasasIsv = pgTable(
+  'tasas_isv',
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    // Por ejemplo 0.1500 para el 15 %.
+    tasa: numeric({ precision: 5, scale: 4 }).notNull(),
+    registradaPor: integer()
+      .notNull()
+      .references(() => personal.id, { onDelete: 'restrict' }),
+    creadoEn: creadoEn(),
+  },
+  (tabla) => [
+    check('tasas_isv_tasa_valida', sql`${tabla.tasa} between 0 and 1`),
+    ...soloLeerYAgregar('tasas_isv'),
+  ],
+)
+
 export const pagos = pgTable(
   'pagos',
   {
