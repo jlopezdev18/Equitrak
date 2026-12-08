@@ -201,6 +201,7 @@ muestra cuál y no arranca:
 | `DATABASE_URL`                       | Obligatoria                       | URL de PostgreSQL (`postgres://` o `postgresql://`).                    |
 | `PORT`                               | `3000`                            | Puerto del servidor.                                                    |
 | `NODE_ENV`                           | `development`                     | `development`, `test` o `production`.                                   |
+| `TAREAS_CLAVE`                       | Obligatoria en producción         | Clave de `POST /api/tareas/recordatorios`, de 32 caracteres o más.      |
 | `MENSAJES_PROVEEDOR`                 | `consola`; `twilio` en producción | `consola` o `twilio`. En producción solo se acepta `twilio`.            |
 | `TWILIO_ACCOUNT_SID`                 | Obligatoria con `twilio`          | Account SID de Twilio (`AC…`).                                          |
 | `TWILIO_AUTH_TOKEN`                  | Obligatoria con `twilio`          | Auth Token de Twilio.                                                   |
@@ -562,7 +563,10 @@ Se hace una sola vez:
    `NODE_ENV=production`, `MENSAJES_PROVEEDOR=twilio`, `TWILIO_ACCOUNT_SID`,
    `TWILIO_AUTH_TOKEN` (márcala como _Sensitive_) y `TWILIO_FROM`: sin las claves
    de Twilio, la API no arranca en producción. Añade los ContentSid de las
-   plantillas cuando Meta las apruebe.
+   plantillas cuando Meta las apruebe. Define también `TAREAS_CLAVE`, marcada
+   como _Sensitive_, con una clave aleatoria como la que genera
+   `node -e "console.log(crypto.randomBytes(32).toString('base64url'))"`: sin
+   ella, la API tampoco arranca en producción.
 3. En GitHub, en **Settings → Secrets and variables → Actions**, crea estos
    secretos:
 
