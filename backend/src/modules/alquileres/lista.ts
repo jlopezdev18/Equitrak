@@ -49,6 +49,10 @@ export const consultaListaSchema = z
 
 export type ConsultaLista = z.output<typeof consultaListaSchema>
 
+function compararTexto(a: string, b: string): number {
+  return a.localeCompare(b)
+}
+
 /** El alquiler en la lista: sus fechas abarcan todas sus líneas. */
 function resumen(
   alquiler: FilaAlquiler,
@@ -57,8 +61,8 @@ function resumen(
   hoy: string,
 ): ResumenAlquiler {
   // Las fechas `AAAA-MM-DD` se ordenan igual como texto que como días.
-  const inicios = lineas.map(({ fechaInicio }) => fechaInicio).toSorted()
-  const fines = lineas.map(({ fechaFin }) => fechaFin).toSorted()
+  const inicios = lineas.map(({ fechaInicio }) => fechaInicio).toSorted(compararTexto)
+  const fines = lineas.map(({ fechaFin }) => fechaFin).toSorted(compararTexto)
   return {
     id: alquiler.id,
     clienteId: alquiler.clienteId,
