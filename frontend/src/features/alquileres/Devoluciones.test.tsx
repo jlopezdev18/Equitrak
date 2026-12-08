@@ -205,4 +205,45 @@ describe('Registrar la devolución de una línea', () => {
     const [linea] = within(seccion).getAllByRole('listitem')
     expect(await within(linea).findByRole('alert')).toHaveTextContent('La línea ya se devolvió.')
   })
+
+  it('DEV-10: devolver la última línea anuncia la factura emitida y el detalle la enlaza', async () => {
+    const soloCompactadora = conLineas(entregado.lineas[1])
+    const devuelto: Alquiler = {
+      ...soloCompactadora,
+      estado: 'devuelto',
+      vencido: false,
+      lineas: [{ ...entregado.lineas[1], estado: 'devuelta', cargoPorRetraso: '0.00' }],
+      factura: { id: 5, numero: 'EQ-000001', total: '2070.58' },
+    }
+    const { user } = renderAlquileresRoute('/alquileres/12', {
+      'GET /api/alquileres/12': [
+        { status: 200, body: soloCompactadora },
+        { status: 200, body: devuelto },
+      ],
+      'POST /api/alquileres/12/lineas/31/devolucion': { status: 200, body: devuelto },
+    })
+    const seccion = await seccionDeDevoluciones()
+    await user.click(
+      within(seccion).getByRole('button', {
+        name: 'Registrar devolución de COM-001 · Rodo compactador',
+      }),
+    )
+    const formulario = within(seccion).getByRole('form', {
+      name: 'Devolución de COM-001 · Rodo compactador',
+    })
+
+    await user.click(within(formulario).getByRole('radio', { name: 'En buen estado' }))
+    await user.click(within(formulario).getByRole('button', { name: 'Confirmar devolución' }))
+
+    expect(
+      await screen.findByText(
+        'Devolución registrada: COM-001 · Rodo compactador quedó disponible en la bodega. Cargo por retraso: L 0.00. Se emitió la factura EQ-000001.',
+      ),
+    ).toHaveAttribute('role', 'status')
+    expect(await screen.findByRole('link', { name: 'EQ-000001' })).toHaveAttribute(
+      'href',
+      '/facturas/5',
+    )
+    expect(within(seccion).getByText('No quedan equipos en la obra.')).toBeInTheDocument()
+  })
 })

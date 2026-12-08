@@ -1,0 +1,363 @@
+/*
+ * Vistas de facturación: la lista, el detalle imprimible de una factura y la
+ * tasa de ISV, con la paleta del layout. El foco visible lo da
+ * `.app-layout :focus-visible` (layout.css). Cada bloque propio deja el mismo
+ * espacio debajo.
+ */
+.facturas {
+  --target-size: 2.75rem;
+  --radius: 0.5rem;
+  --motion-duration: 150ms;
+}
+
+/* Layout. */
+.facturas .facturas-header,
+.facturas .facturas-controles,
+.facturas .facturas-details,
+.facturas .facturas-table,
+.facturas .facturas-form,
+.facturas .facturas-pagination,
+.facturas .facturas-message:not(:empty) {
+  margin-block: 0 var(--space-4);
+}
+
+.facturas h1,
+.facturas h2 {
+  text-wrap: balance;
+}
+
+.facturas .facturas-header,
+.facturas .facturas-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.facturas .facturas-header h1 {
+  margin: 0;
+}
+
+.facturas .facturas-back,
+.facturas .facturas-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  color: var(--color-primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.facturas .facturas-emisor {
+  margin: 0 0 var(--space-1);
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.facturas .facturas-section {
+  margin-block: var(--space-5) 0;
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.facturas .facturas-section h2 {
+  margin-block: 0 var(--space-3);
+  font-size: 1.125rem;
+}
+
+.facturas .facturas-details {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.facturas .facturas-details dt {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.facturas .facturas-details dd {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.facturas .facturas-details a,
+.facturas .facturas-table a {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.facturas .facturas-hint {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-soft);
+}
+
+.facturas .facturas-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Campos. */
+.facturas .facturas-form {
+  display: grid;
+  gap: var(--space-4);
+  max-inline-size: 24rem;
+}
+
+.facturas .facturas-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.facturas .facturas-field label {
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.facturas .facturas-field input {
+  inline-size: 100%;
+  min-block-size: var(--target-size);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font: inherit;
+  /* 16px o más evita el zoom automático de iOS al enfocar el campo. */
+  font-size: max(1rem, 16px);
+  font-variant-numeric: tabular-nums;
+  background: #fff;
+  transition: border-color var(--motion-duration) ease;
+}
+
+.facturas .facturas-field input::placeholder {
+  color: var(--color-muted);
+}
+
+.facturas .facturas-field-error {
+  color: var(--color-error);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* Tablas: la lista de facturas y el detalle de una. */
+.facturas .facturas-table {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.facturas .facturas-table table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.facturas .facturas-table th,
+.facturas .facturas-table td {
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.facturas .facturas-table thead th {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--color-background);
+}
+
+.facturas .facturas-table tfoot th {
+  font-weight: 600;
+  text-align: end;
+}
+
+.facturas .facturas-table .facturas-total th,
+.facturas .facturas-table .facturas-total td {
+  border-block-end: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.facturas .facturas-table .facturas-number {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.facturas .facturas-nowrap {
+  white-space: nowrap;
+}
+
+.facturas .facturas-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.facturas .facturas-pagination a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-3);
+  color: var(--color-primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+/* Botones. */
+.facturas .facturas-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.facturas .facturas-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  color: #fff;
+  font-weight: 600;
+  background: var(--color-primary);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--motion-duration) ease,
+    border-color var(--motion-duration) ease;
+}
+
+/* Estados. */
+.facturas .facturas-button:hover {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-dark);
+}
+
+.facturas .facturas-button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.facturas .facturas-field input:hover {
+  border-color: var(--color-primary);
+}
+
+.facturas .facturas-field input[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.facturas .facturas-pagination a:hover {
+  color: var(--color-primary-dark);
+}
+
+.facturas .facturas-message:not(:empty) {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid #d8c5b0;
+  border-radius: var(--radius);
+  color: #604421;
+  background: #fff6eb;
+}
+
+/* Región viva del aviso de la tasa: siempre presente, aunque esté vacía, para que se anuncie. */
+.facturas .facturas-status {
+  margin: var(--space-2) 0 0;
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
+.facturas .facturas-badge {
+  display: inline-block;
+  padding: 0.125rem var(--space-2);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.facturas .facturas-badge[data-estado='vigente'] {
+  color: #135939;
+  background: #ebf7f1;
+}
+
+.facturas .facturas-badge[data-estado='anulada'] {
+  color: #7a2e20;
+  background: #fbebe7;
+}
+
+/* Breakpoints: en móvil, el botón del formulario ocupa todo el ancho. */
+.facturas .facturas-form .facturas-button {
+  inline-size: 100%;
+}
+
+@media (min-width: 40rem) {
+  .facturas .facturas-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .facturas .facturas-form .facturas-button {
+    inline-size: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .facturas .facturas-field input,
+  .facturas .facturas-button {
+    transition: none;
+  }
+}
+
+/* Impresión: el comprobante en blanco y negro, sin controles ni enlaces subrayados. */
+@media print {
+  .facturas .facturas-controles {
+    display: none;
+  }
+
+  .facturas .facturas-details,
+  .facturas .facturas-table {
+    overflow: visible;
+    border-color: #000;
+  }
+
+  .facturas .facturas-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .facturas .facturas-details a,
+  .facturas .facturas-table a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .facturas .facturas-table thead th,
+  .facturas .facturas-table tr {
+    background: none;
+    break-inside: avoid;
+  }
+
+  .facturas .facturas-badge {
+    padding: 0;
+    color: inherit;
+    background: none;
+  }
+}

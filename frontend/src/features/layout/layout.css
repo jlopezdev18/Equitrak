@@ -264,3 +264,15 @@
     transition: none;
   }
 }
+
+/* Impresión: solo el contenido, sin la cabecera ni la navegación (p. ej. una factura). */
+@media print {
+  .app-layout .skip-link,
+  .app-layout .app-header {
+    display: none;
+  }
+
+  .app-layout .app-content {
+    padding: 0;
+  }
+}
