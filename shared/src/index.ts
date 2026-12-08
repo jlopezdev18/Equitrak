@@ -78,3 +78,4 @@ export {
   type EstadoMostrado,
   type RangoDeFechas,
 } from './disponibilidad.ts'
+export type { ClienteConAlquileres, PaginaAlquileres, ResumenAlquiler } from './lista-alquileres.ts'

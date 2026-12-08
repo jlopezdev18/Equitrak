@@ -1,8 +1,8 @@
-# Alquileres: reservas
+# Alquileres: reservas y lista
 
-**Cards:** JOS-47 (reserva), JOS-50 (cancelación) y JOS-51 (entrega).
-**Estado:** implementado con pruebas automatizadas; revisión visual pendiente
-(VIS-10, VIS-11 y VIS-12).
+**Cards:** JOS-47 (reserva), JOS-49 (lista y vencidos), JOS-50 (cancelación)
+y JOS-51 (entrega). **Estado:** implementado con pruebas automatizadas;
+revisión visual pendiente (VIS-10, VIS-11, VIS-12 y VIS-13).
 
 ## 1. Objetivo
 
@@ -12,10 +12,10 @@ fechas y la tarifa diaria acordada, y se entrega y se devuelve por separado
 (ADR 0013). Un alquiler recién creado es una **reserva**: está en estado
 `reservado` hasta que se entrega su primera línea.
 
-JOS-47 crea la reserva con una o más líneas y muestra su detalle, JOS-50 la
-cancela (sección 6) y JOS-51 entrega sus líneas (sección 7). La lista de
-alquileres (JOS-49) llega con su card, y el estado «reservado» de los equipos
-(JOS-48) se describe en `disponibilidad.md`.
+JOS-47 crea la reserva con una o más líneas y muestra su detalle. JOS-49 lista
+los alquileres con su estado, los filtra y marca los **vencidos**. JOS-50 la
+cancela (sección 6) y JOS-51 entrega sus líneas (sección 7). El estado
+«reservado» de los equipos (JOS-48) se describe en `disponibilidad.md`.
 
 ## 2. Reglas
 
@@ -51,6 +51,12 @@ y la API:
   líneas (ADR 0013): `cancelado` si se canceló; `devuelto` cuando vuelven todas;
   `entregado` desde la primera entrega; y `reservado` mientras ninguna se ha
   entregado.
+- **Alquiler vencido** (`CONTEXT.md`): tiene al menos una línea entregada cuya
+  fecha de fin ya pasó sin devolverse, según el día de hoy en America/Tegucigalpa
+  (`hoyEnTegucigalpa`). Es una condición, no un estado aparte: un alquiler
+  vencido sigue `entregado`. `estaVencido` y `diasDeAtraso` (`estado.ts`) lo
+  deducen; una línea que terminó ayer lleva 1 día de atraso, y una que termina
+  hoy aún no está vencida.
 
 ## 3. API
 
@@ -61,6 +67,8 @@ línea.
 
 | Método y ruta                  | Cuerpo                                                               | Respuesta                                                |
 | ------------------------------ | -------------------------------------------------------------------- | -------------------------------------------------------- |
+| `GET /api/alquileres`          |                                                                      | 200 página de la lista, o 400 si un filtro no es válido  |
+| `GET /api/alquileres/clientes` |                                                                      | 200 `[{ id, nombre }]`: el filtro por cliente            |
 | `GET /api/alquileres/opciones` |                                                                      | 200 `{ clientes, equipos }`: lo que ofrece el formulario |
 | `POST /api/alquileres`         | `{ clienteId, obra, lineas: [{ equipoId, fechaInicio, fechaFin }] }` | 201 alquiler `reservado`, 400 o 409                      |
 | `GET /api/alquileres/:id`      |                                                                      | 200 alquiler con sus líneas, o 404 `NO_ENCONTRADO`       |
@@ -69,8 +77,9 @@ línea.
   (`{ id, nombre, documento }`) y los equipos que no están fuera de servicio,
   ordenados por código interno (`{ id, codigoInterno, nombre, tarifaDiaria }`).
 - El **alquiler** es `{ id, clienteId, cliente, obra, registradoPor, creadoEn,
-estado, lineas, total }`, y cada **línea**, `{ id, equipoId, codigoInterno,
-equipo, fechaInicio, fechaFin, dias, tarifaDiaria, importe, estado }`.
+estado, vencido, lineas, total }`, y cada **línea**, `{ id, equipoId,
+codigoInterno, equipo, fechaInicio, fechaFin, dias, tarifaDiaria, importe,
+estado, diasDeAtraso }`. `diasDeAtraso` es 0 si la línea no está vencida.
   `cliente`, `equipo` y `registradoPor` son nombres; los importes van en
   lempiras con 2 decimales.
 
@@ -89,13 +98,53 @@ tras otra. Si PostgreSQL rechaza una con el código `23P01` de la restricción d
 exclusión, la traduce a `EQUIPO_NO_DISPONIBLE` con el índice de esa línea y la
 transacción se revierte.
 
+### Lista y filtros
+
+`GET /api/alquileres?pagina=&limite=&estado=&cliente=&vencidos=&desde=&hasta=`
+responde `{ datos, pagina, limite, total }` (ADR 0011), del alquiler más
+reciente al más antiguo. Cada alquiler de `datos` es `{ id, clienteId, cliente,
+obra, fechaInicio, fechaFin, estado, vencido, total }`: sus fechas abarcan
+todas sus líneas y `total` es el total estimado.
+
+| Parámetro         | Valores                                            | Muestra                                                     |
+| ----------------- | -------------------------------------------------- | ----------------------------------------------------------- |
+| `pagina`/`limite` | Enteros; `limite` de 1 a 100, 20 por defecto       | Esa página                                                  |
+| `estado`          | `reservado`, `entregado`, `devuelto` o `cancelado` | Los alquileres cuyo estado deducido es ese                  |
+| `cliente`         | Id del cliente                                     | Los alquileres de ese cliente                               |
+| `vencidos`        | `true` o `false`                                   | Solo los vencidos hoy en Tegucigalpa, o solo los que no     |
+| `desde`/`hasta`   | `AAAA-MM-DD`; `hasta` no anterior a `desde`        | Los que tienen alguna línea con días en el rango (incluido) |
+
+Los filtros se combinan y se resuelven en la base, así que `total` y la
+paginación cuentan solo los alquileres que los cumplen. El filtro de estado
+repite en SQL la regla de `estadoDelAlquiler` (`consultas.ts`), y las pruebas
+de la lista comprueban que ambos coinciden. Un filtro no válido responde 400
+`VALIDACION`; un rango invertido lleva el error en `campos.hasta`.
+
+`GET /api/alquileres/clientes` devuelve los clientes que tienen algún
+alquiler, activos o no, ordenados por nombre.
+
+### Interfaz para otros módulos
+
+`backend/src/modules/alquileres/index.ts` exporta, para las notificaciones y
+los reportes:
+
+- `lineasVencidas(db, hoy?)`: las líneas entregadas cuya fecha de fin es
+  anterior a `hoy` (por defecto, hoy en Tegucigalpa), de la más atrasada a la
+  menos, como `{ id, alquilerId, clienteId, equipoId, fechaFin, diasDeAtraso }`.
+- `lineasQueVencenManana(db, hoy?)`: las líneas entregadas cuya fecha de fin es
+  el día siguiente a `hoy`, como `{ id, alquilerId, clienteId, equipoId,
+fechaFin }`. Son las que reciben el recordatorio (ADR 0009).
+
+Ambas usan el índice `lineas_alquiler_estado_fecha_fin_idx`.
+
 ### Dependencias entre módulos
 
 Alquileres usa la interfaz pública (`index.ts`) de otros módulos y ninguno
 depende de él ([c4.md](arquitectura/c4.md), ADR 0001):
 
-- **clientes:** `obtenerCliente` para comprobar que existe y está activo, y
-  `obtenerClientesActivos` (nueva) para las opciones.
+- **clientes:** `obtenerCliente` para comprobar que existe y está activo,
+  `obtenerClientesActivos` para las opciones y `obtenerClientes` (JOS-49) para
+  los nombres de la lista y su filtro.
 - **catálogo:** `obtenerEquipos` para la tarifa vigente, y
   `obtenerTodosLosEquipos` (nueva) para las opciones.
 - **seguimiento:** `obtenerEstadosFisicos` y `equiposConEstado` para descartar
@@ -109,8 +158,16 @@ Viven en `frontend/src/features/alquileres/` y sustituyen la página provisional
 de Alquileres. Los datos llegan con loaders y la reserva se guarda con una
 action (ADR 0007).
 
-- `/alquileres`: entrada de la sección con «Nueva reserva». La lista llegará
-  con JOS-49.
+- `/alquileres`: la lista, con «Nueva reserva».
+  - Filtros con react-hook-form: Estado, Cliente (los que tienen alquileres),
+    Desde, Hasta y «Solo vencidos». Viven en la URL: filtrar vuelve a la
+    primera página, y la paginación los conserva. Una fecha «Hasta» anterior a
+    «Desde» muestra el error junto a ella, con el foco, sin llamar a la API.
+  - Una región `status` cuenta los alquileres, o avisa si aún no hay o si
+    ninguno coincide con los filtros.
+  - La tabla muestra el número (enlace al detalle), el cliente, la obra, las
+    fechas, el estado y el total estimado. Un alquiler vencido lleva la marca
+    «Vencido» junto a su estado, con texto además del color.
 - `/alquileres/nuevo`: formulario con react-hook-form y `reservaSchema`.
   - Cliente y obra, y las líneas con `useFieldArray`: cada una es un grupo
     «Línea N» con su equipo y sus fechas (`<input type="date">`), y muestra sus
@@ -127,7 +184,8 @@ action (ADR 0007).
 - `/alquileres/:id`: cliente (enlace a su ficha), obra, estado, quién lo
   registró y cuándo, y la tabla de líneas con el equipo (enlace a su detalle),
   las fechas, los días, la tarifa, el importe y el estado, con el total
-  estimado al pie.
+  estimado al pie. Si el alquiler está vencido, su estado lleva la marca
+  «Vencido», y cada línea vencida, «Vencida · N días de atraso».
 - Un alquiler que no existe muestra «Alquiler no encontrado» dentro del layout.
   Si la sesión caducó, la vista pasa a `/login`.
 
@@ -136,6 +194,8 @@ action (ADR 0007).
 Automatizados en `frontend/src/features/alquileres/*.test.tsx` y, los de la API,
 en [routes.test.ts](../backend/src/modules/alquileres/routes.test.ts),
 [estado.test.ts](../backend/src/modules/alquileres/estado.test.ts),
+[lista.test.ts](../backend/src/modules/alquileres/lista.test.ts),
+[index.test.ts](../backend/src/modules/alquileres/index.test.ts),
 [schema.test.ts](../backend/src/modules/alquileres/schema.test.ts) y
 [alquileres.test.ts](../shared/src/alquileres.test.ts).
 
@@ -152,6 +212,18 @@ en [routes.test.ts](../backend/src/modules/alquileres/routes.test.ts),
 | ALQ-09 | Abrir el formulario sin clientes activos ni equipos reservables.  | Un aviso para cada caso.                                                                                           |
 | ALQ-10 | Abrir el detalle de un alquiler.                                  | Cliente enlazado, obra, estado «Reservado», quién lo registró, tabla de líneas y total estimado.                   |
 | ALQ-11 | Abrir un alquiler que no existe.                                  | «Alquiler no encontrado» dentro del layout, con «Volver a alquileres».                                             |
+
+Lista de alquileres (JOS-49):
+
+| ID     | Acción o condición                                            | Resultado observable                                                                                              |
+| ------ | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| LIS-01 | Abrir `/alquileres` con un alquiler reservado y otro vencido. | Número, cliente, obra, fechas, estado y total de cada uno; el vencido lleva «Vencido». El número abre el detalle. |
+| LIS-02 | Abrir `/alquileres` sin alquileres.                           | «Aún no hay alquileres registrados.», sin tabla, y «Nueva reserva».                                               |
+| LIS-03 | Filtrar por estado, cliente y rango de fechas.                | La URL y la petición llevan los filtros, y los campos los conservan.                                              |
+| LIS-04 | Marcar «Solo vencidos» y filtrar.                             | Se pide `?vencidos=true` y solo aparecen los vencidos; sin resultados, «Ningún alquiler coincide…».               |
+| LIS-05 | Poner «Hasta» antes de «Desde».                               | El error aparece junto a «Hasta», con el foco en él, y no se llama a la API.                                      |
+| LIS-06 | Pasar a la página siguiente con un filtro.                    | «Página 2 de 3», y la URL conserva el filtro.                                                                     |
+| LIS-07 | Abrir el detalle de un alquiler vencido.                      | «Vencido» junto al estado, y «Vencida · 3 días de atraso» en la línea vencida.                                    |
 
 La API se prueba contra PostgreSQL real:
 
@@ -170,14 +242,28 @@ La API se prueba contra PostgreSQL real:
 - 404 con un id inexistente o inválido, 401 sin sesión, el estado deducido
   (`entregado` con una línea entregada) y las opciones sin clientes inactivos ni
   equipos fuera de servicio.
+- **Lista:** un alquiler sin líneas entregadas es `reservado`; desde la
+  primera entrega, `entregado`; cuando vuelven todas sus líneas, `devuelto`; y
+  si se canceló, `cancelado`. Cada `?estado=` muestra solo los suyos.
+- **Vencidos:** con el reloj a las 21:00 del 11 de marzo en Tegucigalpa (ya 12
+  en UTC), `?vencidos=true` muestra solo los alquileres con una línea entregada
+  que terminó el 10 o antes; no los que terminan el 11, los que no se
+  entregaron ni los devueltos. Siguen siendo `entregado`.
+- Los filtros por cliente y por rango de fechas (incluidos los extremos), su
+  combinación, la paginación y el 400 de cada filtro no válido.
+- El detalle marca `vencido` y da los días de atraso de cada línea.
+- `lineasVencidas` y `lineasQueVencenManana`, con un día fijo y con hoy en
+  Tegucigalpa. Las pruebas preparan las líneas entregadas y devueltas
+  directamente en la base, porque la entrega llega con JOS-51.
 
 ### Revisión visual
 
-| ID     | Comprobación                                                           | Resultado esperado                                                                                                                                            |
-| ------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| VIS-10 | Revisar el formulario de reserva y el detalle en escritorio y a 320px. | Paleta del layout, foco visible, líneas en una fila en escritorio y apiladas en móvil, tabla con desplazamiento horizontal e importes alineados a la derecha. |
+| ID     | Comprobación                                                                 | Resultado esperado                                                                                                                                                                              |
+| ------ | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| VIS-10 | Revisar el formulario de reserva y el detalle en escritorio y a 320px.       | Paleta del layout, foco visible, líneas en una fila en escritorio y apiladas en móvil, tabla con desplazamiento horizontal e importes alineados a la derecha.                                   |
+| VIS-13 | Revisar la lista de alquileres y un detalle vencido en escritorio y a 320px. | Filtros en una columna en móvil y en una fila en escritorio, tabla con desplazamiento horizontal, marca «Vencido» legible con texto y contraste suficiente, y paginación con objetivos de 44px. |
 
-**Estado de VIS-10:** pendiente. jsdom no aplica el CSS, así que las pruebas
+**Estado de VIS-10 y VIS-13:** pendiente. jsdom no aplica el CSS, así que las pruebas
 comprueban el comportamiento pero no la apariencia.
 
 ## 6. Cancelación (JOS-50)

@@ -2,3 +2,9 @@
 export { crearRutasAlquileres } from './routes.ts'
 export { crearRutasDisponibilidad } from './disponibilidad/routes.ts'
 export { equiposConEstadoMostrado, estadosMostrados } from './disponibilidad/service.ts'
+export {
+  lineasQueVencenManana,
+  lineasVencidas,
+  type LineaPorVencer,
+  type LineaVencida,
+} from './vencimientos.ts'

@@ -32,6 +32,36 @@ describe('Detalle del alquiler', () => {
     ).toHaveAttribute('href', '/equipos/5')
   })
 
+  it('LIS-07: marca el alquiler vencido y muestra los días de atraso de su línea vencida', async () => {
+    const [excavadora, compactadora] = alquiler.lineas
+    renderAlquileresRoute('/alquileres/12', {
+      'GET /api/alquileres/12': {
+        status: 200,
+        body: {
+          ...alquiler,
+          estado: 'entregado',
+          vencido: true,
+          lineas: [
+            { ...excavadora, estado: 'entregada', diasDeAtraso: 3 },
+            { ...compactadora, estado: 'entregada', diasDeAtraso: 0 },
+          ],
+        },
+      },
+    })
+
+    const estado = await screen.findByText('Estado', { selector: 'dt' })
+    expect(estado.nextElementSibling).toHaveTextContent('EntregadoVencido')
+    const tabla = screen.getByRole('table', { name: 'Líneas del alquiler' })
+    const [, primera, segunda] = within(tabla).getAllByRole('row')
+    expect(within(primera).getAllByRole('cell').at(-1)).toHaveTextContent(
+      'EntregadaVencida · 3 días de atraso',
+    )
+    expect(within(segunda).getAllByRole('cell').at(-1)).toHaveTextContent(/^Entregada$/)
+    expect(within(tabla).getByRole('row', { name: /Total estimado/ })).toHaveTextContent(
+      'L 15,300.50',
+    )
+  })
+
   it('ALQ-11: un alquiler que no existe muestra el aviso dentro del layout', async () => {
     renderAlquileresRoute('/alquileres/999', {
       'GET /api/alquileres/999': {

@@ -28,3 +28,8 @@ export function formatearDia(fecha: string): string {
 export function formatearDias(dias: number): string {
   return dias === 1 ? '1 día' : `${dias} días`
 }
+
+/** «Vencida · 1 día de atraso» o «Vencida · 3 días de atraso». */
+export function formatearAtraso(dias: number): string {
+  return `Vencida · ${formatearDias(dias)} de atraso`
+}

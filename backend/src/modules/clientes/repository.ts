@@ -1,4 +1,4 @@
-import { and, asc, count, eq, ilike, or, type SQL } from 'drizzle-orm'
+import { and, asc, count, eq, ilike, inArray, or, type SQL } from 'drizzle-orm'
 import type { DatosCliente } from '@equitrak/shared'
 import type { Db } from '../../shared/db.ts'
 import { clientes } from './schema.ts'
@@ -67,6 +67,16 @@ export function buscarClientesActivos(db: Db): Promise<Cliente[]> {
     .select()
     .from(clientes)
     .where(eq(clientes.activo, true))
+    .orderBy(asc(clientes.nombre), asc(clientes.id))
+}
+
+/** Los clientes de esos ids que existen, ordenados por nombre. */
+export async function buscarClientes(db: Db, ids: readonly number[]): Promise<Cliente[]> {
+  if (ids.length === 0) return []
+  return db
+    .select()
+    .from(clientes)
+    .where(inArray(clientes.id, [...ids]))
     .orderBy(asc(clientes.nombre), asc(clientes.id))
 }
 

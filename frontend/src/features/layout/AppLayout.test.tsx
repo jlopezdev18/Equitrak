@@ -22,6 +22,8 @@ async function renderWithSession(path = '/dashboard', sessionAccount: object = a
     'GET /api/equipos': { status: 200, body: { datos: [], pagina: 1, limite: 20, total: 0 } },
     'GET /api/categorias': { status: 200, body: [] },
     'GET /api/personal': { status: 200, body: { datos: [], pagina: 1, limite: 20, total: 0 } },
+    'GET /api/alquileres': { status: 200, body: { datos: [], pagina: 1, limite: 20, total: 0 } },
+    'GET /api/alquileres/clientes': { status: 200, body: [] },
   })
   const user = userEvent.setup()
   const router = createMemoryRouter(routes, { initialEntries: [path] })

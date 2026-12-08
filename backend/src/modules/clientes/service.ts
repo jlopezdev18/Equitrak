@@ -4,6 +4,7 @@ import { ErrorApp } from '../../shared/errors.ts'
 import {
   actualizarCliente,
   buscarCliente,
+  buscarClientes,
   buscarClientesActivos,
   esDocumentoRepetido,
   insertarCliente,
@@ -23,6 +24,14 @@ export function clienteNoEncontrado(): ErrorApp {
 /** El cliente con ese id, o null si no existe. Lo usan alquileres y facturación. */
 export function obtenerCliente(db: Db, id: number): Promise<Cliente | null> {
   return buscarCliente(db, id)
+}
+
+/**
+ * Los clientes pedidos que existen, activos o no, ordenados por nombre. Lo usa
+ * alquileres para mostrar el cliente de cada alquiler de su lista.
+ */
+export function obtenerClientes(db: Db, ids: readonly number[]): Promise<Cliente[]> {
+  return buscarClientes(db, ids)
 }
 
 /**

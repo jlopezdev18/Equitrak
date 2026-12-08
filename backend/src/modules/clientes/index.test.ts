@@ -5,6 +5,7 @@ import { crearCliente } from '../../test/datos-de-prueba.ts'
 import {
   obtenerCliente,
   obtenerClienteActivo,
+  obtenerClientes,
   obtenerClientesActivos,
   obtenerTelefono,
 } from './index.ts'
@@ -22,6 +23,24 @@ describe('obtenerCliente', () => {
 
   it('devuelve null si no existe', async () => {
     expect(await obtenerCliente(baseDeLaApi(), 999)).toBeNull()
+  })
+})
+
+describe('obtenerClientes', () => {
+  it('devuelve los clientes pedidos que existen, activos o no, ordenados por nombre', async () => {
+    const bruno = await crearCliente({ nombre: 'Bruno Mejía' })
+    const carla = await crearCliente({ nombre: 'Carla Paz', activo: false })
+    await crearCliente({ nombre: 'Ana Reyes' })
+
+    const clientes = await obtenerClientes(baseDeLaApi(), [carla.id, bruno.id, 999])
+
+    expect(clientes.map(({ id }) => id)).toEqual([bruno.id, carla.id])
+  })
+
+  it('devuelve una lista vacía si no se pide ninguno', async () => {
+    await crearCliente()
+
+    expect(await obtenerClientes(baseDeLaApi(), [])).toEqual([])
   })
 })
 
