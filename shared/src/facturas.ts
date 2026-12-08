@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { aCentavos, desdeCentavos } from './alquileres.ts'
+import type { AnulacionDeFactura } from './anulacion.ts'
 import type { Pago } from './pagos.ts'
 
 // Facturas (docs/facturacion.md, ADR 0012 y 0013): comprobantes internos con
@@ -147,6 +148,8 @@ export interface DetalleFactura extends ResumenFactura {
   /** Nombre de quien registró la devolución que la emitió. */
   emitidaPor: string
   motivoAnulacion: string | null
+  /** Fecha, motivo y admin de la anulación; null mientras la factura está vigente. */
+  anulacion: AnulacionDeFactura | null
   lineas: LineaDeFactura[]
   /** Pagos de la factura, en el orden en que se registraron. */
   pagos: Pago[]

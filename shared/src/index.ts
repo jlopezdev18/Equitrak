@@ -134,6 +134,12 @@ export {
   type ValoresTasaIsv,
 } from './facturas.ts'
 export {
+  anulacionSchema,
+  type AnulacionDeFactura,
+  type DatosAnulacion,
+  type ValoresAnulacion,
+} from './anulacion.ts'
+export {
   excedeElSaldo,
   filtrosDePago,
   metodosPago,

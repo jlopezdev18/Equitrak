@@ -45,6 +45,7 @@ export const factura: DetalleFactura = {
   isv: '3082.73',
   emitidaPor: 'Ana López',
   motivoAnulacion: null,
+  anulacion: null,
   lineas: [
     {
       id: 1,

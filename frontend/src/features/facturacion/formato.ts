@@ -47,7 +47,7 @@ export function contarFacturas(total: number): string {
 }
 
 /** Día de un instante ISO en Tegucigalpa, como «7 dic 2026». */
-function diaDelInstante(instante: string): string {
+export function diaDelInstante(instante: string): string {
   return formatearDia(
     new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Tegucigalpa' }).format(
       new Date(instante),
