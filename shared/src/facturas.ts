@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { aCentavos, desdeCentavos } from './alquileres.ts'
+import type { Pago } from './pagos.ts'
 
 // Facturas (docs/facturacion.md, ADR 0012 y 0013): comprobantes internos con
 // subtotal, ISV y total. El frontend usa estas reglas con react-hook-form y el
@@ -116,6 +117,10 @@ export interface ResumenFactura {
   fechaEmision: string
   total: string
   anulada: boolean
+  /** El total menos la suma de sus pagos (JOS-56). */
+  saldo: string
+  /** Si el saldo es 0: la factura aparece como «Pagada». */
+  pagada: boolean
 }
 
 /** Línea de la factura: la copia de una línea del alquiler al emitirla. */
@@ -143,6 +148,8 @@ export interface DetalleFactura extends ResumenFactura {
   emitidaPor: string
   motivoAnulacion: string | null
   lineas: LineaDeFactura[]
+  /** Pagos de la factura, en el orden en que se registraron. */
+  pagos: Pago[]
 }
 
 /** Página de facturas, de la más reciente a la más antigua. */

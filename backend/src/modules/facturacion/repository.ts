@@ -1,12 +1,18 @@
-import { count, desc, eq, sql } from 'drizzle-orm'
+import type { FiltroDePago } from '@equitrak/shared'
+import { and, asc, count, desc, eq, getTableColumns, isNull, sql, type SQL } from 'drizzle-orm'
 import type { Conexion, Db, Transaccion } from '../../shared/db.ts'
-import { facturas, lineasFactura, tasasIsv } from './schema.ts'
+import { facturas, lineasFactura, pagos, tasasIsv } from './schema.ts'
 
 export type FilaTasaIsv = typeof tasasIsv.$inferSelect
 
 export type FilaFactura = typeof facturas.$inferSelect
 
+/** La factura con su saldo, como la da la lista. */
+export type FilaFacturaConSaldo = FilaFactura & { saldo: string }
+
 export type FilaLineaFactura = typeof lineasFactura.$inferSelect
+
+export type FilaPago = typeof pagos.$inferSelect
 
 /** La última tasa de ISV que fijó el admin, o null si no ha fijado ninguna. */
 export async function buscarTasaVigente(db: Conexion): Promise<FilaTasaIsv | null> {
@@ -73,19 +79,60 @@ export function buscarLineasFactura(db: Conexion, facturaId: number): Promise<Fi
     .orderBy(lineasFactura.id)
 }
 
-/** Página de facturas, de la de mayor número a la de menor, con el total para paginar. */
+/**
+ * La factura bloqueada en exclusiva hasta que termine la transacción: un pago
+ * simultáneo espera a que termine y ve el saldo que dejó. Null si no existe.
+ */
+export async function bloquearFactura(tx: Transaccion, id: number): Promise<FilaFactura | null> {
+  const [fila] = await tx.select().from(facturas).where(eq(facturas.id, id)).for('update')
+  return fila ?? null
+}
+
+/** Pagos de la factura en el orden en que se registraron. */
+export function buscarPagos(db: Conexion, facturaId: number): Promise<FilaPago[]> {
+  return db.select().from(pagos).where(eq(pagos.facturaId, facturaId)).orderBy(asc(pagos.id))
+}
+
+export async function insertarPago(
+  tx: Transaccion,
+  datos: typeof pagos.$inferInsert,
+): Promise<FilaPago> {
+  const [fila] = await tx.insert(pagos).values(datos).returning()
+  return fila
+}
+
+/**
+ * Saldo de cada factura en la consulta: el total menos la suma de sus pagos.
+ * Las columnas van con su tabla, porque Drizzle no las califica en una consulta
+ * de una sola tabla y la subconsulta las confundiría.
+ */
+const saldo = sql<string>`"facturas"."total" - coalesce((select sum("pagos"."monto") from "pagos" where "pagos"."factura_id" = "facturas"."id"), 0)`
+
+/** Facturas vigentes pagadas (saldo 0) o con saldo pendiente; sin filtro, todas. */
+function condicionDePago(pago: FiltroDePago | undefined): SQL | undefined {
+  if (!pago) return undefined
+  return and(isNull(facturas.anuladaEn), pago === 'pagada' ? sql`${saldo} = 0` : sql`${saldo} > 0`)
+}
+
+/**
+ * Página de facturas, de la de mayor número a la de menor, cada una con su
+ * saldo, y el total para paginar. Con `pago`, solo las vigentes pagadas o con
+ * saldo pendiente.
+ */
 export async function buscarPaginaDeFacturas(
   db: Db,
-  { pagina, limite }: { pagina: number; limite: number },
-): Promise<{ datos: FilaFactura[]; total: number }> {
+  { pagina, limite, pago }: { pagina: number; limite: number; pago?: FiltroDePago },
+): Promise<{ datos: FilaFacturaConSaldo[]; total: number }> {
+  const condicion = condicionDePago(pago)
   const [datos, [{ total }]] = await Promise.all([
     db
-      .select()
+      .select({ ...getTableColumns(facturas), saldo })
       .from(facturas)
+      .where(condicion)
       .orderBy(desc(facturas.numero))
       .limit(limite)
       .offset((pagina - 1) * limite),
-    db.select({ total: count() }).from(facturas),
+    db.select({ total: count() }).from(facturas).where(condicion),
   ])
   return { datos, total }
 }
