@@ -65,3 +65,49 @@ export function esSolape(error: unknown): boolean {
     causa.constraint === RESTRICCION_SIN_SOLAPES
   )
 }
+
+/**
+ * El alquiler que se va a cancelar, bloqueado en exclusiva hasta que termine la
+ * transacción: una segunda cancelación o una entrega simultáneas esperan a que
+ * termine y ven el alquiler ya cancelado. Null si no existe.
+ */
+export async function bloquearAlquilerParaCancelar(
+  tx: Transaccion,
+  id: number,
+): Promise<FilaAlquiler | null> {
+  const [alquiler] = await tx.select().from(alquileres).where(eq(alquileres.id, id)).for('update')
+  return alquiler ?? null
+}
+
+/**
+ * Estado de cada línea del alquiler, con las líneas bloqueadas hasta que termine
+ * la transacción: si otra transacción está entregando una, espera a que termine
+ * y lee el estado con que quedó.
+ */
+export async function bloquearLineasDelAlquiler(
+  tx: Transaccion,
+  alquilerId: number,
+): Promise<FilaLinea['estado'][]> {
+  const filas = await tx
+    .select({ estado: lineasAlquiler.estado })
+    .from(lineasAlquiler)
+    .where(eq(lineasAlquiler.alquilerId, alquilerId))
+    .orderBy(asc(lineasAlquiler.id))
+    .for('update')
+  return filas.map(({ estado }) => estado)
+}
+
+/** Marca el alquiler como cancelado ahora por ese miembro del personal y cancela todas sus líneas. */
+export async function guardarCancelacion(
+  tx: Transaccion,
+  { alquilerId, personalId }: { alquilerId: number; personalId: number },
+): Promise<void> {
+  await tx
+    .update(alquileres)
+    .set({ canceladoEn: new Date(), canceladoPor: personalId })
+    .where(eq(alquileres.id, alquilerId))
+  await tx
+    .update(lineasAlquiler)
+    .set({ estado: 'cancelada' })
+    .where(eq(lineasAlquiler.alquilerId, alquilerId))
+}
