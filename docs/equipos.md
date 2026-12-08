@@ -123,7 +123,8 @@ provisional de Equipos. Los datos llegan con loaders y se guardan con actions
   admin puede cambiar la tarifa diaria.».
 - `/equipos/:id`: código interno, número de serie, categoría, tarifa diaria,
   estado, ubicación declarada y fecha de alta, con «Editar». Debajo,
-  «Actualizar ubicación» y el historial de estado (sección 6).
+  «Actualizar ubicación», las órdenes de mantenimiento del equipo
+  ([mantenimiento.md](mantenimiento.md)) y el historial de estado (sección 6).
 - Un equipo que no existe muestra «Equipo no encontrado» dentro del layout. Si
   la sesión caducó, la vista pasa a `/login`.
 - Los estilos están en `equipos/equipos.css`, acotados a `.equipos`.
