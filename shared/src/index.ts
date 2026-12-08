@@ -91,6 +91,17 @@ export type {
   TrabajoDelDia,
 } from './dashboard.ts'
 export {
+  agrupacionesUtilizacion,
+  consultaUtilizacionSchema,
+  porcentajeDeUtilizacion,
+  type AgrupacionUtilizacion,
+  type ConsultaUtilizacion,
+  type ReporteUtilizacion,
+  type UtilizacionCategoria,
+  type UtilizacionEquipo,
+  type ValoresConsultaUtilizacion,
+} from './reportes.ts'
+export {
   aperturaOrdenSchema,
   cierreOrdenSchema,
   estadosOrden,

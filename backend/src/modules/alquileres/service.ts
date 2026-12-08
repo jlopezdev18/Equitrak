@@ -19,6 +19,7 @@ import { diasDeAtraso, estadoDelAlquiler, estaVencido } from './estado.ts'
 import {
   buscarAlquiler,
   buscarLineas,
+  esInterbloqueo,
   esSolape,
   insertarAlquiler,
   insertarLinea,
@@ -131,24 +132,44 @@ export async function crearReserva(
   await verificarCliente(db, clienteId)
   const tarifas = await tarifasVigentes(db, lineas)
 
-  const alquilerId = await db.transaction(async (tx) => {
-    const id = await insertarAlquiler(tx, { clienteId, obra, registradoPor: personalId })
-    // Una a una, para saber qué línea rechaza la restricción.
-    for (const [indice, linea] of lineas.entries()) {
-      try {
-        await insertarLinea(tx, {
-          ...linea,
-          alquilerId: id,
-          tarifaDiaria: tarifas.get(linea.equipoId) ?? '',
-        })
-      } catch (error) {
-        throw esSolape(error) ? equipoNoDisponible(indice) : error
+  const alquilerId = await reintentarSiHayInterbloqueo(() =>
+    db.transaction(async (tx) => {
+      const id = await insertarAlquiler(tx, { clienteId, obra, registradoPor: personalId })
+      // Una a una, para saber qué línea rechaza la restricción.
+      for (const [indice, linea] of lineas.entries()) {
+        try {
+          await insertarLinea(tx, {
+            ...linea,
+            alquilerId: id,
+            tarifaDiaria: tarifas.get(linea.equipoId) ?? '',
+          })
+        } catch (error) {
+          throw esSolape(error) ? equipoNoDisponible(indice) : error
+        }
       }
-    }
-    return id
-  })
+      return id
+    }),
+  )
 
   return verAlquiler(db, alquilerId)
+}
+
+const INTENTOS_ANTE_INTERBLOQUEO = 3
+
+/**
+ * Repite la transacción si PostgreSQL la abortó por un interbloqueo. Dos reservas
+ * simultáneas que chocan pueden esperarse la una a la otra al comprobar la
+ * restricción de exclusión; PostgreSQL aborta una, y al repetirla ya ve la línea
+ * de la otra confirmada y la rechaza como solape (409).
+ */
+async function reintentarSiHayInterbloqueo<T>(transaccion: () => Promise<T>): Promise<T> {
+  for (let intento = 1; ; intento++) {
+    try {
+      return await transaccion()
+    } catch (error) {
+      if (!esInterbloqueo(error) || intento === INTENTOS_ANTE_INTERBLOQUEO) throw error
+    }
+  }
 }
 
 /**
