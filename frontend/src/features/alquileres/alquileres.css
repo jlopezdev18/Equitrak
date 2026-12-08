@@ -161,6 +161,12 @@
   gap: var(--space-3);
 }
 
+/* Aviso de la línea, debajo de sus campos y a todo su ancho. */
+.alquileres .alquileres-linea-nota {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 .alquileres .alquileres-linea-importe {
   margin: 0;
   color: var(--color-text-soft);

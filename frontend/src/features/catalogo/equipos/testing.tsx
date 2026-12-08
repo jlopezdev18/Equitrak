@@ -29,6 +29,7 @@ export const equipo: Equipo = {
   nombre: 'Excavadora CAT 320',
   tarifaDiaria: '4500.00',
   estadoFisico: 'disponible',
+  estadoMostrado: 'disponible',
   ubicacionDeclarada: 'Bodega',
   creadoEn: '2026-12-01T15:00:00.000Z',
 }
@@ -43,6 +44,7 @@ export const compactadora: Equipo = {
   nombre: 'Rodo compactador BW 120',
   tarifaDiaria: '1800.50',
   estadoFisico: 'en_mantenimiento',
+  estadoMostrado: 'en_mantenimiento',
   ubicacionDeclarada: 'Taller',
 }
 

@@ -1,8 +1,8 @@
-import { estadosFisicos, type Categoria } from '@equitrak/shared'
+import { estadosMostrados, type Categoria } from '@equitrak/shared'
 import { useId } from 'react'
 import { useForm } from 'react-hook-form'
 import { useSearchParams } from 'react-router'
-import { estadoFisicoLabels } from './formato.ts'
+import { estadoLabels } from './formato.ts'
 
 /** Valores del formulario, como los parámetros de la URL; '' es «todos». */
 interface SearchValues {
@@ -64,9 +64,9 @@ export default function EquiposBusqueda({ categorias }: { categorias: Categoria[
         <label htmlFor={estadoId}>Estado</label>
         <select id={estadoId} {...register('estado')}>
           <option value="">Todos</option>
-          {estadosFisicos.map((estado) => (
+          {estadosMostrados.map((estado) => (
             <option key={estado} value={estado}>
-              {estadoFisicoLabels[estado]}
+              {estadoLabels[estado]}
             </option>
           ))}
         </select>

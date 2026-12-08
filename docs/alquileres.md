@@ -115,7 +115,9 @@ action (ADR 0007).
     días y su importe estimado. «Añadir equipo» agrega una línea y pasa el foco
     a su equipo; «Quitar» aparece cuando hay más de una.
   - Solo ofrece los clientes activos y los equipos que no están fuera de
-    servicio, con su tarifa diaria. Si no hay, lo avisa.
+    servicio, con su tarifa diaria. Si no hay, lo avisa. Con las dos fechas de
+    una línea, esa línea solo ofrece los equipos libres en ellas
+    ([disponibilidad.md](disponibilidad.md)).
   - El total estimado es una región `status` que se actualiza al escribir.
   - Los errores, locales o de la API, aparecen junto a su campo y el foco pasa
     al primero. Un `EQUIPO_NO_DISPONIBLE` aparece junto al equipo de esa línea.

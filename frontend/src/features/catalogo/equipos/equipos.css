@@ -303,6 +303,11 @@
   background: #ebf7f1;
 }
 
+.equipos .equipos-badge[data-estado='reservado'] {
+  color: #4b2a85;
+  background: #f3effb;
+}
+
 .equipos .equipos-badge[data-estado='alquilado'] {
   color: #0b4a6f;
   background: #e8f3fa;

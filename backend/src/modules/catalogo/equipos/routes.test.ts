@@ -1,8 +1,13 @@
-import type { ValoresEquipo } from '@equitrak/shared'
+import { hoyEnTegucigalpa, sumarDias, type ValoresEquipo } from '@equitrak/shared'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { baseDePruebas, crearAppDePrueba } from '../../../test/base-de-pruebas.ts'
-import { crearCategoria, crearEquipo, crearPersonal } from '../../../test/datos-de-prueba.ts'
+import {
+  crearCategoria,
+  crearEquipo,
+  crearLinea,
+  crearPersonal,
+} from '../../../test/datos-de-prueba.ts'
 import { sesiones } from '../../auth/schema.ts'
 import { generarToken, hashDelToken } from '../../auth/sesiones.ts'
 import { estadosEquipo, historialEstado } from '../../seguimiento/schema.ts'
@@ -50,6 +55,11 @@ async function equipoRegistrado(
       ...estado,
     })
   return equipo
+}
+
+/** Día que queda a `n` días de hoy en Tegucigalpa, para que las pruebas no caduquen. */
+function dia(n: number): string {
+  return sumarDias(hoyEnTegucigalpa(), n)
 }
 
 function datosEquipo(categoriaId: number, datos: Partial<ValoresEquipo> = {}): ValoresEquipo {
@@ -126,6 +136,7 @@ describe('POST /api/equipos', () => {
       nombre: 'Excavadora CAT 320',
       tarifaDiaria: '4500.50',
       estadoFisico: 'disponible',
+      estadoMostrado: 'disponible',
       ubicacionDeclarada: 'Bodega',
       creadoEn: expect.any(String),
     })
@@ -228,6 +239,7 @@ describe('GET /api/equipos', () => {
         nombre: 'Rodo compactador',
         tarifaDiaria: '1800.00',
         estadoFisico: 'alquilado',
+        estadoMostrado: 'alquilado',
         ubicacionDeclarada: 'Residencial Los Pinos',
         creadoEn: expect.any(String),
       },
@@ -247,7 +259,7 @@ describe('GET /api/equipos', () => {
     expect(porDefecto.body).toMatchObject({ pagina: 1, limite: 20, total: 2 })
   })
 
-  it.each(['pagina=0', 'limite=101', 'categoria=abc', 'categoria=0', 'estado=reservado'])(
+  it.each(['pagina=0', 'limite=101', 'categoria=abc', 'categoria=0', 'estado=perdido'])(
     'responde 400 con ?%s',
     async (consulta) => {
       const respuesta = await (await api()).listar(`?${consulta}`)
@@ -283,6 +295,38 @@ describe('GET /api/equipos', () => {
     expect(alquilados.body).toMatchObject({ datos: [], total: 0 })
   })
 
+  it('muestra reservado un equipo disponible con una reserva futura (ADR 0008)', async () => {
+    const reservado = await equipoRegistrado({ codigoInterno: 'EXC-001' })
+    await equipoRegistrado({ codigoInterno: 'EXC-002' })
+    const alquilado = await equipoRegistrado(
+      { codigoInterno: 'EXC-003' },
+      { estadoFisico: 'alquilado' },
+    )
+    await crearLinea({ equipoId: reservado.id, fechaInicio: dia(3), fechaFin: dia(5) })
+    await crearLinea({ equipoId: alquilado.id, fechaInicio: dia(7), fechaFin: dia(9) })
+
+    const respuesta = await (await api()).listar()
+
+    expect(respuesta.body.datos).toMatchObject([
+      { codigoInterno: 'EXC-001', estadoFisico: 'disponible', estadoMostrado: 'reservado' },
+      { codigoInterno: 'EXC-002', estadoFisico: 'disponible', estadoMostrado: 'disponible' },
+      { codigoInterno: 'EXC-003', estadoFisico: 'alquilado', estadoMostrado: 'alquilado' },
+    ])
+  })
+
+  it('filtra por estado mostrado: reservado y disponible reparten los equipos disponibles', async () => {
+    const reservado = await equipoRegistrado({ codigoInterno: 'EXC-001' })
+    await equipoRegistrado({ codigoInterno: 'EXC-002' })
+    await equipoRegistrado({ codigoInterno: 'EXC-003' }, { estadoFisico: 'alquilado' })
+    await crearLinea({ equipoId: reservado.id, fechaInicio: dia(3), fechaFin: dia(5) })
+
+    const reservados = await (await api()).listar('?estado=reservado')
+    const disponibles = await (await api()).listar('?estado=disponible')
+
+    expect(reservados.body).toMatchObject({ datos: [{ codigoInterno: 'EXC-001' }], total: 1 })
+    expect(disponibles.body).toMatchObject({ datos: [{ codigoInterno: 'EXC-002' }], total: 1 })
+  })
+
   it.each([
     ['el código interno, sin distinguir mayúsculas', 'exc-0'],
     ['el número de serie', '320D2'],
@@ -315,7 +359,12 @@ describe('GET /api/equipos', () => {
     const respuesta = await (await api()).listar()
 
     expect(respuesta.body.datos).toMatchObject([
-      { codigoInterno: 'EXC-001', estadoFisico: 'disponible', ubicacionDeclarada: 'Bodega' },
+      {
+        codigoInterno: 'EXC-001',
+        estadoFisico: 'disponible',
+        estadoMostrado: 'disponible',
+        ubicacionDeclarada: 'Bodega',
+      },
     ])
   })
 })
@@ -335,7 +384,20 @@ describe('GET /api/equipos/:id', () => {
       codigoInterno: 'EXC-001',
       tarifaDiaria: '4500.00',
       estadoFisico: 'alquilado',
+      estadoMostrado: 'alquilado',
       ubicacionDeclarada: 'Residencial Los Pinos',
+    })
+  })
+
+  it('muestra reservado un equipo disponible con una reserva futura', async () => {
+    const { id } = await equipoRegistrado()
+    await crearLinea({ equipoId: id, fechaInicio: dia(3), fechaFin: dia(5) })
+
+    const respuesta = await (await api()).ver(id)
+
+    expect(respuesta.body).toMatchObject({
+      estadoFisico: 'disponible',
+      estadoMostrado: 'reservado',
     })
   })
 
