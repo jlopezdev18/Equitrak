@@ -119,7 +119,8 @@ _Evitar_: recibo, cuenta, cobro
 
 **ISV**:
 Impuesto sobre ventas que la factura muestra sobre el subtotal, con la tasa
-vigente al emitirla.
+vigente al emitirla. La tasa la fija el admin; mientras no fije otra, es el
+15 %.
 _Evitar_: IVA, impuesto (a secas)
 
 **Pago**:

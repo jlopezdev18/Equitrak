@@ -42,6 +42,7 @@ flowchart LR
     definirTarifas(["Definir categorías y tarifas"])
     darDeBaja(["Dar de baja un equipo"])
     anularFactura(["Anular factura"])
+    fijarTasaIsv(["Fijar la tasa de ISV"])
     consultarReportes(["Consultar reportes"])
 
     enviarSms(["Enviar recordatorios<br/>y avisos de vencimiento"])
@@ -65,6 +66,7 @@ flowchart LR
   admin --- definirTarifas
   admin --- darDeBaja
   admin --- anularFactura
+  admin --- fijarTasaIsv
   admin --- consultarReportes
 
   reloj --- enviarSms

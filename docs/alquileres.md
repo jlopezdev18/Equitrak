@@ -77,10 +77,11 @@ línea.
   (`{ id, nombre, documento }`) y los equipos que no están fuera de servicio,
   ordenados por código interno (`{ id, codigoInterno, nombre, tarifaDiaria }`).
 - El **alquiler** es `{ id, clienteId, cliente, obra, registradoPor, creadoEn,
-estado, vencido, lineas, total }`, y cada **línea**, `{ id, equipoId,
+estado, vencido, lineas, total, factura }`, y cada **línea**, `{ id, equipoId,
 codigoInterno, equipo, fechaInicio, fechaFin, dias, tarifaDiaria, importe,
 estado, diasDeAtraso, cargoPorRetraso }`. `diasDeAtraso` es 0 si la línea no
   está vencida, y `cargoPorRetraso` es null hasta que la línea se devuelve.
+  `factura` es null hasta que se emite con la última devolución (sección 8).
   `cliente`, `equipo` y `registradoPor` son nombres; los importes van en
   lempiras con 2 decimales.
 
@@ -152,6 +153,8 @@ depende de él ([c4.md](arquitectura/c4.md), ADR 0001):
   los equipos fuera de servicio. Seguimiento no depende de alquileres
   (ADR 0008).
 - **auth:** `nombresDelPersonal` para mostrar quién registró el alquiler.
+- **facturación:** `emitirFactura` al devolver la última línea y
+  `facturaDelAlquiler` para el detalle (JOS-53, [facturacion.md](facturacion.md)).
 
 ## 4. Vistas
 
@@ -506,14 +509,16 @@ fechaDevolucion)`, la misma función que marca los vencidos. Devolverla
   alquilado en la obra.
 - El alquiler pasa a `devuelto` con la última línea, porque su estado se deduce
   de las líneas (`estadoDelAlquiler`).
-- **Concurrencia:** la transacción bloquea el alquiler (`FOR SHARE`) y la línea
-  (`FOR UPDATE`), como la entrega. Dos devoluciones simultáneas de la misma
-  línea registran una sola.
-- **Factura (JOS-53):** se emitirá en esta misma transacción al devolver la
-  última línea. `registrarDevolucion` (`devolucion.ts`) marca el punto de
-  extensión. Para que dos devoluciones simultáneas de las dos últimas líneas no
-  se salten la factura, JOS-53 debe bloquear todas las líneas del alquiler
-  (`bloquearLineasDelAlquiler`) antes de comprobar si quedan por devolver.
+- **Concurrencia:** la transacción bloquea el alquiler (`FOR SHARE`) y **todas
+  sus líneas** (`FOR UPDATE`, en el orden de sus ids, con
+  `bloquearLineasDelAlquiler`). Dos devoluciones simultáneas de la misma línea
+  registran una sola, y la de otra línea espera y ve la primera ya devuelta.
+- **Factura (JOS-53):** si con esta línea todas quedan devueltas, facturación
+  emite la factura del alquiler en la misma transacción (`emitirFactura`), con
+  el cargo por retraso de cada línea. Si la emisión falla, no se registra la
+  devolución. Gracias al bloqueo de todas las líneas, dos devoluciones
+  simultáneas de las dos últimas emiten exactamente una
+  ([facturacion.md](facturacion.md)).
 - **Orden de mantenimiento (JOS-54):** la devolución con daños no la abre. El
   equipo queda en mantenimiento y JOS-54 permite abrirle una orden sin otro
   cambio de estado.
@@ -526,7 +531,10 @@ fechaDevolucion)`, la misma función que marca los vencidos. Devolverla
 
 `condicion` es `buen_estado` o `con_danos` (`devolucionSchema` en `shared`), y
 `nota` es opcional, de hasta 500 caracteres. Exige sesión y la usa cualquier
-miembro del personal. Errores, siempre sin cambiar nada:
+miembro del personal. El alquiler de la respuesta, como el de
+`GET /api/alquileres/:id`, incluye `factura: { id, numero, total }` desde que
+se emite con la última devolución, o null antes. Errores, siempre sin cambiar
+nada:
 
 | Estado | Código                 | Cuándo                                                                    |
 | ------ | ---------------------- | ------------------------------------------------------------------------- |
@@ -537,10 +545,11 @@ miembro del personal. Errores, siempre sin cambiar nada:
 
 ### Vista
 
-Mientras el alquiler está `entregado`, el detalle tiene, debajo de «Entregas»,
-la sección «Devoluciones» con una fila por línea entregada: su equipo, sus
-fechas y «Registrar devolución». Sin líneas en la obra, dice «No quedan equipos
-en la obra.».
+Mientras el alquiler está `entregado` o `devuelto`, el detalle tiene, debajo de
+«Entregas», la sección «Devoluciones» con una fila por línea entregada: su
+equipo, sus fechas y «Registrar devolución». Sin líneas en la obra, dice «No
+quedan equipos en la obra.». Sigue a la vista en un alquiler devuelto para que
+se anuncie el aviso de la última devolución.
 
 - «Registrar devolución» abre un formulario (react-hook-form con
   `devolucionSchema`) con el foco en la primera condición. Antes de confirmar
@@ -554,6 +563,8 @@ en la obra.».
   disponible (o en mantenimiento) en la bodega. Cargo por retraso: L …», y el
   detalle se vuelve a cargar. En la tabla, una línea devuelta con cargo muestra
   «Cargo por retraso: L …» junto a «Devuelta».
+- Con la última línea, el aviso termina en «Se emitió la factura EQ-000001.» y
+  la ficha del alquiler muestra «Factura» con un enlace a ella.
 - «Cancelar» cierra el formulario y devuelve el foco al botón. Un rechazo de la
   API aparece en un `alert` junto a esa línea.
 
@@ -576,6 +587,7 @@ los del cálculo, en [estado.test.ts](../backend/src/modules/alquileres/estado.t
 | DEV-07 | Confirmar con daños y una nota.                             | Se envían la condición y la nota, el aviso va en `status` y la línea muestra «Devuelta» y su cargo. |
 | DEV-08 | Pulsar «Cancelar».                                          | Se cierra el formulario, el foco vuelve al botón y no se llama a la API.                            |
 | DEV-09 | La API responde 409 `LINEA_NO_DEVOLVIBLE`.                  | El mensaje aparece en un `alert` junto a esa línea.                                                 |
+| DEV-10 | Devolver la última línea.                                   | El aviso nombra la factura emitida y la ficha la enlaza ([facturacion.md](facturacion.md)).         |
 
 La API se prueba contra PostgreSQL real, con el rol de la API:
 
@@ -593,6 +605,8 @@ La API se prueba contra PostgreSQL real, con el rol de la API:
   válidos; y 401 sin sesión.
 - **Transacción y concurrencia:** con el historial forzado a fallar responde 500
   sin cambiar nada, y dos devoluciones simultáneas responden 200 y 409.
+- **Factura:** las pruebas de la emisión al devolver la última línea están en
+  [facturacion.md](facturacion.md).
 
 ### Revisión visual
 
