@@ -1,5 +1,5 @@
 import type { RouteObject } from 'react-router'
-import { crearReservaAction } from './actions.ts'
+import { cancelarReservaAction, crearReservaAction } from './actions.ts'
 import AlquilerDetallePage from './AlquilerDetallePage.tsx'
 import AlquileresErrorBoundary from './AlquileresErrorBoundary.tsx'
 import AlquileresPage from './AlquileresPage.tsx'
@@ -23,6 +23,8 @@ export const alquileresRoutes: RouteObject = {
     // Sin vista: la consulta cada línea de la reserva al cambiar sus fechas.
     { path: 'nuevo/disponibles', loader: equiposLibresLoader },
     { path: ':id', loader: alquilerLoader, Component: AlquilerDetallePage },
+    // Solo recibe el envío de la cancelación desde el detalle.
+    { path: ':id/cancelacion', action: cancelarReservaAction },
     // Solo recibe el envío de «Registrar entrega» desde el detalle.
     { path: ':id/lineas/:linea/entrega', action: registrarEntregaAction },
   ],

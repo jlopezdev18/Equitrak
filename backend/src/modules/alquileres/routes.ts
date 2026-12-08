@@ -3,6 +3,7 @@ import { Router } from 'express'
 import type { Db } from '../../shared/db.ts'
 import { validar, type ErrorApp } from '../../shared/errors.ts'
 import { cuentaActual, requiereSesion } from '../auth/index.ts'
+import { cancelarAlquiler } from './cancelacion.ts'
 import { lineaNoEncontrada, registrarEntrega } from './entrega.ts'
 import { alquilerNoEncontrado, crearReserva, opcionesDeReserva, verAlquiler } from './service.ts'
 
@@ -29,6 +30,10 @@ export function crearRutasAlquileres(db: Db) {
   rutas.post('/', async (req, res) => {
     const datos = validar(reservaSchema, req.body)
     res.status(201).json(await crearReserva(db, datos, cuentaActual(res).id))
+  })
+
+  rutas.post('/:id/cancelacion', async (req, res) => {
+    res.json(await cancelarAlquiler(db, idDe(req.params.id), cuentaActual(res).id))
   })
 
   rutas.get('/:id', async (req, res) => {
