@@ -13,6 +13,7 @@ import { ErrorApp } from '../../shared/errors.ts'
 import { nombresDelPersonal } from '../auth/index.ts'
 import { obtenerEquipos, obtenerTodosLosEquipos } from '../catalogo/index.ts'
 import { obtenerCliente, obtenerClientesActivos } from '../clientes/index.ts'
+import { facturaDelAlquiler } from '../facturacion/index.ts'
 import { equiposConEstado, obtenerEstadosFisicos } from '../seguimiento/index.ts'
 import { diasDeAtraso, estadoDelAlquiler, estaVencido } from './estado.ts'
 import {
@@ -152,20 +153,22 @@ export async function crearReserva(
 
 /**
  * El alquiler con sus líneas, su estado deducido, si está vencido hoy en
- * Tegucigalpa, los días de atraso de cada línea y el total estimado.
+ * Tegucigalpa, los días de atraso de cada línea, el total estimado y su factura,
+ * que da facturación cuando el alquiler ya está devuelto.
  */
 export async function verAlquiler(db: Db, id: number): Promise<Alquiler> {
   const alquiler = await buscarAlquiler(db, id)
   if (!alquiler) throw alquilerNoEncontrado()
 
   const filas = await buscarLineas(db, id)
-  const [cliente, equipos, personal] = await Promise.all([
+  const [cliente, equipos, personal, factura] = await Promise.all([
     obtenerCliente(db, alquiler.clienteId),
     obtenerEquipos(
       db,
       filas.map(({ equipoId }) => equipoId),
     ),
     nombresDelPersonal(db, [alquiler.registradoPor]),
+    facturaDelAlquiler(db, id),
   ])
   const equiposPorId = new Map(equipos.map((equipo) => [equipo.id, equipo]))
   const hoy = hoyEnTegucigalpa()
@@ -203,5 +206,6 @@ export async function verAlquiler(db: Db, id: number): Promise<Alquiler> {
     vencido: estaVencido(filas, hoy),
     lineas,
     total: sumarImportes(lineas.map(({ importe }) => importe)),
+    factura,
   }
 }

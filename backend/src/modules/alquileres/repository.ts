@@ -139,21 +139,21 @@ export async function bloquearAlquilerParaCancelar(
 }
 
 /**
- * Estado de cada línea del alquiler, con las líneas bloqueadas hasta que termine
- * la transacción: si otra transacción está entregando una, espera a que termine
- * y lee el estado con que quedó.
+ * Las líneas del alquiler en el orden en que se crearon, bloqueadas hasta que
+ * termine la transacción. Si otra transacción está entregando o devolviendo una,
+ * espera a que termine y lee la línea como quedó. Se bloquean siempre en el mismo
+ * orden, así que dos transacciones que bloquean todas no se esperan en círculo.
  */
-export async function bloquearLineasDelAlquiler(
+export function bloquearLineasDelAlquiler(
   tx: Transaccion,
   alquilerId: number,
-): Promise<FilaLinea['estado'][]> {
-  const filas = await tx
-    .select({ estado: lineasAlquiler.estado })
+): Promise<FilaLinea[]> {
+  return tx
+    .select()
     .from(lineasAlquiler)
     .where(eq(lineasAlquiler.alquilerId, alquilerId))
     .orderBy(asc(lineasAlquiler.id))
     .for('update')
-  return filas.map(({ estado }) => estado)
 }
 
 /** Marca el alquiler como cancelado ahora por ese miembro del personal y cancela todas sus líneas. */

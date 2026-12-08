@@ -14,6 +14,7 @@ import {
 } from '../../test/datos-de-prueba.ts'
 import { sesiones } from '../auth/schema.ts'
 import { generarToken, hashDelToken } from '../auth/sesiones.ts'
+import { lineasDeLaFactura, facturasGuardadas } from '../facturacion/testing.ts'
 import { estadosEquipo, historialEstado } from '../seguimiento/schema.ts'
 import { lineasAlquiler } from './schema.ts'
 
@@ -383,6 +384,168 @@ describe('POST /api/alquileres/:id/lineas/:linea/devolucion', () => {
         estadoFisico: 'alquilado',
         ubicacionDeclarada: 'Residencial Los Pinos',
       })
+    })
+  })
+})
+
+describe('factura al devolver la última línea', () => {
+  /** Segunda línea entregada del mismo alquiler, con su propio equipo en la obra. */
+  async function otraLineaEntregada(
+    alquilerId: number,
+    datos: Partial<typeof lineasAlquiler.$inferInsert> = {},
+  ) {
+    const equipo = await equipoEn('alquilado', 'Residencial Los Pinos')
+    return crearLinea({
+      alquilerId,
+      equipoId: equipo.id,
+      fechaInicio: dia(-5),
+      fechaFin: dia(2),
+      tarifaDiaria: '1500.00',
+      estado: 'entregada',
+      fechaEntrega: dia(-5),
+      ...datos,
+    })
+  }
+
+  it('devolver la única línea emite la factura y la incluye en la respuesta', async () => {
+    const { alquiler, linea } = await lineaEntregada()
+
+    const respuesta = await api().devolver(alquiler.id, linea.id)
+
+    const [factura] = await facturasGuardadas()
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body.factura).toEqual({
+      id: factura.id,
+      numero: 'EQ-000001',
+      total: '13800.00',
+    })
+    // 8 días de L 1,500.00 sin cargo por retraso, más el 15 % de ISV.
+    expect(factura).toMatchObject({
+      alquilerId: alquiler.id,
+      clienteId: alquiler.clienteId,
+      subtotal: '12000.00',
+      tasaIsv: '0.1500',
+      isv: '1800.00',
+      emitidaPor: personalId,
+    })
+  })
+
+  it('devolver una línea mientras otra sigue en la obra no emite ninguna; la última emite exactamente una con las dos', async () => {
+    const { alquiler, equipo, linea } = await lineaEntregada({ fechaFin: dia(-2) })
+    const otra = await otraLineaEntregada(alquiler.id)
+
+    const primera = await api().devolver(alquiler.id, linea.id)
+    expect(primera.body.factura).toBeNull()
+    expect(await facturasGuardadas()).toEqual([])
+
+    const ultima = await api().devolver(alquiler.id, otra.id)
+
+    const facturas = await facturasGuardadas()
+    expect(facturas).toHaveLength(1)
+    expect(ultima.body.factura).toMatchObject({ id: facturas[0].id, numero: 'EQ-000001' })
+    // La primera volvió 2 días tarde: 4 días de alquiler más L 3,000.00 de cargo.
+    expect(await lineasDeLaFactura(facturas[0].id)).toEqual([
+      expect.objectContaining({
+        lineaAlquilerId: linea.id,
+        descripcion: `${equipo.codigoInterno} Excavadora CAT 320`,
+        dias: 4,
+        cargoPorRetraso: '3000.00',
+        importe: '9000.00',
+      }),
+      expect.objectContaining({
+        lineaAlquilerId: otra.id,
+        dias: 8,
+        cargoPorRetraso: '0.00',
+        importe: '12000.00',
+      }),
+    ])
+    expect(facturas[0]).toMatchObject({ subtotal: '21000.00', isv: '3150.00', total: '24150.00' })
+  })
+
+  it('no emite factura mientras quede una línea sin entregar', async () => {
+    const { alquiler, linea } = await lineaEntregada()
+    await otraLineaEntregada(alquiler.id, {
+      estado: 'reservada',
+      fechaEntrega: null,
+      fechaInicio: dia(5),
+      fechaFin: dia(8),
+    })
+
+    const respuesta = await api().devolver(alquiler.id, linea.id)
+
+    expect(respuesta.body).toMatchObject({ estado: 'entregado', factura: null })
+    expect(await facturasGuardadas()).toEqual([])
+  })
+
+  it('el detalle del alquiler devuelto muestra su factura', async () => {
+    const { alquiler, linea } = await lineaEntregada()
+    const { body: devuelto } = await api().devolver(alquiler.id, linea.id)
+
+    const respuesta = await request(crearAppDePrueba())
+      .get(`/api/alquileres/${alquiler.id}`)
+      .set('Cookie', cookie)
+
+    expect(respuesta.body.factura).toEqual(devuelto.factura)
+  })
+
+  it('dos devoluciones simultáneas de las dos últimas líneas emiten una sola factura', async () => {
+    const { alquiler, linea } = await lineaEntregada()
+    const otra = await otraLineaEntregada(alquiler.id)
+
+    const respuestas = await Promise.all([
+      api().devolver(alquiler.id, linea.id),
+      api().devolver(alquiler.id, otra.id),
+    ])
+
+    expect(respuestas.map(({ status }) => status)).toEqual([200, 200])
+    const facturas = await facturasGuardadas()
+    expect(facturas).toHaveLength(1)
+    expect(await lineasDeLaFactura(facturas[0].id)).toHaveLength(2)
+  })
+
+  it('numera sin huecos ni repetidos las facturas de devoluciones simultáneas', async () => {
+    const devoluciones = await Promise.all(Array.from({ length: 4 }, () => lineaEntregada()))
+
+    const respuestas = await Promise.all(
+      devoluciones.map(({ alquiler, linea }) => api().devolver(alquiler.id, linea.id)),
+    )
+
+    expect(respuestas.map(({ body }) => body.factura.numero).toSorted()).toEqual([
+      'EQ-000001',
+      'EQ-000002',
+      'EQ-000003',
+      'EQ-000004',
+    ])
+  })
+
+  describe('si falla la emisión de la factura', () => {
+    beforeEach(async () => {
+      await baseDePruebas().execute(sql`
+        create function fallar_factura() returns trigger language plpgsql as $$
+        begin
+          raise exception 'Falla forzada de la factura';
+        end
+        $$`)
+      await baseDePruebas().execute(sql`
+        create trigger fallar_factura before insert on facturas
+        for each row execute function fallar_factura()`)
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+
+    afterEach(async () => {
+      await baseDePruebas().execute(sql`drop trigger if exists fallar_factura on facturas`)
+      await baseDePruebas().execute(sql`drop function if exists fallar_factura()`)
+      vi.restoreAllMocks()
+    })
+
+    it('responde 500 y no registra la devolución', async () => {
+      const { alquiler, equipo, linea } = await lineaEntregada()
+
+      const respuesta = await api().devolver(alquiler.id, linea.id)
+
+      expect(respuesta.status).toBe(500)
+      expect(await lineaGuardada(linea.id)).toMatchObject({ estado: 'entregada' })
+      expect(await estadoDelEquipo(equipo.id)).toMatchObject({ estadoFisico: 'alquilado' })
     })
   })
 })

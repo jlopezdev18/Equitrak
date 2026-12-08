@@ -40,8 +40,8 @@ export async function cancelarAlquiler(
     if (!alquiler) throw alquilerNoEncontrado()
     if (alquiler.canceladoEn) throw yaCancelado()
 
-    const estados = await bloquearLineasDelAlquiler(tx, alquilerId)
-    if (estados.some((estado) => estado !== 'reservada')) throw conEntregas()
+    const lineas = await bloquearLineasDelAlquiler(tx, alquilerId)
+    if (lineas.some(({ estado }) => estado !== 'reservada')) throw conEntregas()
 
     await guardarCancelacion(tx, { alquilerId, personalId })
   })
