@@ -1,4 +1,9 @@
-import { diasDeAlquiler, type EstadoAlquiler, type EstadoLinea } from '@equitrak/shared'
+import {
+  diasDeAlquiler,
+  importeDeLinea,
+  type EstadoAlquiler,
+  type EstadoLinea,
+} from '@equitrak/shared'
 
 interface AlquilerConLineas {
   canceladoEn: Date | null
@@ -28,12 +33,25 @@ export function estadoDelAlquiler({ canceladoEn, lineas }: AlquilerConLineas): E
 /**
  * Días de atraso de una línea vencida: entregada y con la fecha de fin antes de
  * `hoy` (en Tegucigalpa). Si terminó ayer, 1. Una línea que no está vencida, 0.
+ * Con la fecha de devolución en lugar de hoy, son los días que se cobran.
  */
 export function diasDeAtraso({ estado, fechaFin }: LineaConFin, hoy: string): number {
   // Las fechas `AAAA-MM-DD` se ordenan igual como texto que como días.
   if (estado !== 'entregada' || fechaFin >= hoy) return 0
   // Días de fecha de fin a hoy, sin contar el de la fecha de fin.
   return diasDeAlquiler(fechaFin, hoy) - 1
+}
+
+/**
+ * Cargo por retraso de una línea entregada que se devuelve en `fechaDevolucion`
+ * (CONTEXT.md): su tarifa diaria por los días de atraso, con 2 decimales.
+ * Devolverla hasta su fecha de fin no genera cargo: `"0.00"`.
+ */
+export function cargoPorRetraso(
+  linea: LineaConFin & { tarifaDiaria: string },
+  fechaDevolucion: string,
+): string {
+  return importeDeLinea(linea.tarifaDiaria, diasDeAtraso(linea, fechaDevolucion))
 }
 
 /**

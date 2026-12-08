@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { account, noSession } from '../../../test/api.ts'
-import { compactadora, equipo, renderEquiposRoute } from './testing.tsx'
+import { compactadora, equipo, ordenesDelEquipoUrl, renderEquiposRoute } from './testing.tsx'
 
 /** Pares término-definición de la ficha del equipo. */
 function details() {
@@ -55,6 +55,10 @@ describe('Detalle del equipo', () => {
     renderEquiposRoute('/equipos/999', {
       'GET /api/equipos/999': noEncontrado,
       'GET /api/equipos/999/historial': noEncontrado,
+      [`GET ${ordenesDelEquipoUrl(999)}`]: {
+        status: 200,
+        body: { datos: [], pagina: 1, limite: 100, total: 0 },
+      },
     })
 
     expect(
