@@ -2,6 +2,7 @@
 // setup.ts vacía la base antes de cada prueba y cierra la conexión al terminar.
 import { sql } from 'drizzle-orm'
 import { crearApp, type Dependencias } from '../app.ts'
+import { EnviadorMensajesConsola } from '../modules/notificaciones/index.ts'
 import { crearDb, ROL_API, type Db } from '../shared/db.ts'
 
 const URL_POR_DEFECTO = 'postgres://equitrak:equitrak@localhost:5433/equitrak_test'
@@ -45,10 +46,17 @@ export function baseDeLaApi(): Db {
 
 /**
  * Aplicación conectada a la base de pruebas con el rol de la API. La cookie de
- * sesión no es `Secure`, como en local, salvo que la prueba lo pida.
+ * sesión no es `Secure`, como en local, salvo que la prueba lo pida. Sin clave
+ * de las tareas, y con un enviador de consola que no escribe en el log.
  */
 export function crearAppDePrueba(opciones: Partial<Omit<Dependencias, 'db'>> = {}) {
-  return crearApp({ db: baseDeLaApi(), cookieSegura: false, ...opciones })
+  return crearApp({
+    db: baseDeLaApi(),
+    cookieSegura: false,
+    claveTareas: undefined,
+    enviadorMensajes: new EnviadorMensajesConsola(() => {}),
+    ...opciones,
+  })
 }
 
 /** Vacía todas las tablas del esquema public y reinicia sus contadores de id. */
