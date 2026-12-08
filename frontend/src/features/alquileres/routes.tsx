@@ -3,6 +3,7 @@ import { cancelarReservaAction, crearReservaAction } from './actions.ts'
 import AlquilerDetallePage from './AlquilerDetallePage.tsx'
 import AlquileresErrorBoundary from './AlquileresErrorBoundary.tsx'
 import AlquileresPage from './AlquileresPage.tsx'
+import { registrarDevolucionAction } from './devolucion.ts'
 import { registrarEntregaAction } from './entrega.ts'
 import { alquileresLoader, alquilerLoader, equiposLibresLoader, opcionesLoader } from './loaders.ts'
 import NuevaReservaPage from './NuevaReservaPage.tsx'
@@ -28,5 +29,7 @@ export const alquileresRoutes: RouteObject = {
     { path: ':id/cancelacion', action: cancelarReservaAction },
     // Solo recibe el envío de «Registrar entrega» desde el detalle.
     { path: ':id/lineas/:linea/entrega', action: registrarEntregaAction },
+    // Solo recibe el envío de «Registrar devolución» desde el detalle.
+    { path: ':id/lineas/:linea/devolucion', action: registrarDevolucionAction },
   ],
 }

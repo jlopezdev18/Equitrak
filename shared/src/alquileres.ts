@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { notaOpcional } from './seguimiento.ts'
 
 // Reglas de las reservas (docs/alquileres.md). El frontend las usa con
 // react-hook-form y el backend con `validar()` (ADR 0002). Las fechas son días
@@ -93,6 +94,7 @@ const mensajes = {
   finAnterior: 'La fecha de fin no puede ser anterior a la de inicio.',
   sinLineas: 'Agregue al menos un equipo.',
   demasiadasLineas: `Una reserva admite como máximo ${MAXIMO_DE_LINEAS} equipos.`,
+  condicion: 'Por favor, indique la condición del equipo.',
 }
 
 /** Id elegido en un `<select>` (texto) o enviado por la API (número). */
@@ -140,6 +142,26 @@ export type ValoresReserva = z.input<typeof reservaSchema>
 /** Datos ya normalizados que recibe POST /api/alquileres. */
 export type DatosReserva = z.output<typeof reservaSchema>
 
+/** Condición en que vuelve el equipo de una línea: decide si queda disponible o en mantenimiento. */
+export const condicionesDevolucion = ['buen_estado', 'con_danos'] as const
+
+export type CondicionDevolucion = (typeof condicionesDevolucion)[number]
+
+/**
+ * Devolución de una línea entregada: la condición del equipo y una nota opcional
+ * que queda en su historial.
+ */
+export const devolucionSchema = z.object({
+  condicion: z.enum(condicionesDevolucion, mensajes.condicion),
+  nota: notaOpcional,
+})
+
+/** Valores del formulario de devolución tal como se escriben. */
+export type ValoresDevolucion = z.input<typeof devolucionSchema>
+
+/** Datos ya normalizados que recibe POST /api/alquileres/:id/lineas/:linea/devolucion. */
+export type DatosDevolucion = z.output<typeof devolucionSchema>
+
 /** Cliente activo que se puede elegir en una reserva. */
 export interface ClienteReservable {
   id: number
@@ -180,6 +202,8 @@ export interface LineaDeAlquiler {
   estado: EstadoLinea
   /** Días desde la fecha de fin si la línea está vencida (entregada y sin devolver); si no, 0. */
   diasDeAtraso: number
+  /** Cargo por retraso en lempiras, que se fija al devolver la línea; null mientras no se devuelve. */
+  cargoPorRetraso: string | null
 }
 
 /** Alquiler con sus líneas, como lo devuelven POST /api/alquileres y GET /api/alquileres/:id. */

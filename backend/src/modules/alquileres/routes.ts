@@ -1,9 +1,10 @@
-import { reservaSchema } from '@equitrak/shared'
+import { devolucionSchema, reservaSchema } from '@equitrak/shared'
 import { Router } from 'express'
 import type { Db } from '../../shared/db.ts'
 import { validar, type ErrorApp } from '../../shared/errors.ts'
 import { cuentaActual, requiereSesion } from '../auth/index.ts'
 import { cancelarAlquiler } from './cancelacion.ts'
+import { registrarDevolucion } from './devolucion.ts'
 import { lineaNoEncontrada, registrarEntrega } from './entrega.ts'
 import { clientesConAlquileres, consultaListaSchema, listarAlquileres } from './lista.ts'
 import { alquilerNoEncontrado, crearReserva, opcionesDeReserva, verAlquiler } from './service.ts'
@@ -53,6 +54,13 @@ export function crearRutasAlquileres(db: Db) {
     const alquilerId = idDe(req.params.id)
     const lineaId = idDe(req.params.linea, lineaNoEncontrada)
     res.json(await registrarEntrega(db, { alquilerId, lineaId }, cuentaActual(res).id))
+  })
+
+  rutas.post('/:id/lineas/:linea/devolucion', async (req, res) => {
+    const alquilerId = idDe(req.params.id)
+    const lineaId = idDe(req.params.linea, lineaNoEncontrada)
+    const datos = validar(devolucionSchema, req.body)
+    res.json(await registrarDevolucion(db, { alquilerId, lineaId }, datos, cuentaActual(res).id))
   })
 
   return rutas

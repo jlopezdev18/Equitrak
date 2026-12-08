@@ -1,0 +1,184 @@
+/*
+ * Sección «Devoluciones» del detalle del alquiler: una fila por línea entregada
+ * con «Registrar devolución» y su formulario. Usa los campos, botones y avisos de
+ * alquileres.css; el foco visible lo da `.app-layout :focus-visible` (layout.css).
+ */
+
+/* Layout. */
+.alquileres .alquileres-devoluciones {
+  margin-block: var(--space-5) 0;
+}
+
+.alquileres .alquileres-devoluciones-lista {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alquileres .alquileres-devolucion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.alquileres .alquileres-devolucion-linea {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.alquileres .alquileres-devolucion-equipo {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.alquileres .alquileres-devolucion-fechas {
+  color: var(--color-text-soft);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Formulario: atraso y cargo, condición del equipo y nota. */
+.alquileres .alquileres-devolucion-form {
+  display: grid;
+  gap: var(--space-3);
+  inline-size: 100%;
+  max-inline-size: 32rem;
+  padding: var(--space-3);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  background: #eef5f5;
+}
+
+.alquileres .alquileres-devolucion-cargo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+
+.alquileres .alquileres-devolucion-cargo dt {
+  color: var(--color-text-soft);
+  font-size: 0.875rem;
+}
+
+.alquileres .alquileres-devolucion-cargo dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.alquileres .alquileres-devolucion-condicion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.alquileres .alquileres-devolucion-condicion legend {
+  margin-block-end: var(--space-1);
+  padding: 0;
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.alquileres .alquileres-devolucion-condicion label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--target-size);
+  cursor: pointer;
+}
+
+.alquileres .alquileres-devolucion-condicion input {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.alquileres .alquileres-devolucion-form textarea {
+  inline-size: 100%;
+  min-block-size: var(--target-size);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font: inherit;
+  /* 16px o más evita el zoom automático de iOS al enfocar el campo. */
+  font-size: max(1rem, 16px);
+  background: #fff;
+  resize: vertical;
+  transition: border-color var(--motion-duration) ease;
+}
+
+.alquileres .alquileres-devolucion-form textarea:hover {
+  border-color: var(--color-primary);
+}
+
+.alquileres .alquileres-devolucion-form .alquileres-actions {
+  margin: 0;
+}
+
+/* Estados. */
+.alquileres .alquileres-devoluciones .alquileres-hint {
+  margin: 0;
+  color: var(--color-text-soft);
+}
+
+.alquileres .alquileres-devolucion-condicion .alquileres-field-error {
+  flex-basis: 100%;
+}
+
+.alquileres .alquileres-devolucion > .alquileres-field-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.alquileres .alquileres-devolucion-form textarea[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+/* Región viva del aviso: siempre presente, aunque esté vacía, para que se anuncie. */
+.alquileres .alquileres-devoluciones .alquileres-status {
+  margin: var(--space-2) 0 0;
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
+/* Cargo por retraso de una línea devuelta, en la tabla de líneas. */
+.alquileres .alquileres-cargo {
+  color: var(--color-text-soft);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+/* Breakpoints: en móvil, el botón ocupa todo el ancho de la fila. */
+.alquileres .alquileres-devolucion > .alquileres-button {
+  inline-size: 100%;
+}
+
+@media (min-width: 40rem) {
+  .alquileres .alquileres-devolucion > .alquileres-button {
+    inline-size: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alquileres .alquileres-devolucion-form textarea {
+    transition: none;
+  }
+}

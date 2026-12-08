@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  devolucionSchema,
   diasDeAlquiler,
   hoyEnTegucigalpa,
   importeDeLinea,
@@ -165,6 +166,48 @@ describe('reservaSchema', () => {
 
     expect(mensajes(valores({ lineas }))).toEqual({
       'lineas.0.equipoId': 'Por favor, elija el equipo.',
+    })
+  })
+})
+
+describe('devolucionSchema', () => {
+  it('acepta la condición del equipo y guarda la nota sin los espacios externos', () => {
+    expect(devolucionSchema.parse({ condicion: 'con_danos', nota: ' Llanta ponchada. ' })).toEqual({
+      condicion: 'con_danos',
+      nota: 'Llanta ponchada.',
+    })
+  })
+
+  it.each([undefined, null, '', '   '])('deja la nota en null si es %j', (nota) => {
+    expect(devolucionSchema.parse({ condicion: 'buen_estado', nota })).toEqual({
+      condicion: 'buen_estado',
+      nota: null,
+    })
+  })
+
+  it.each([undefined, '', 'regular'])('pide la condición si es %j', (condicion) => {
+    const resultado = devolucionSchema.safeParse({ condicion })
+
+    expect(resultado.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ['condicion'],
+        message: 'Por favor, indique la condición del equipo.',
+      }),
+    ])
+  })
+
+  it('limita la nota a 500 caracteres', () => {
+    expect(
+      devolucionSchema.safeParse({ condicion: 'buen_estado', nota: 'a'.repeat(500) }).success,
+    ).toBe(true)
+    const resultado = devolucionSchema.safeParse({
+      condicion: 'buen_estado',
+      nota: 'a'.repeat(501),
+    })
+
+    expect(resultado.error?.issues[0]).toMatchObject({
+      path: ['nota'],
+      message: 'La nota debe tener como máximo 500 caracteres.',
     })
   })
 })

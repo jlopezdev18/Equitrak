@@ -13,8 +13,11 @@ const mensajes = {
   motivoLargo: 'El motivo debe tener como máximo 500 caracteres.',
 }
 
-/** Nota opcional de un cambio: vacía, null o sin enviar se guarda como null. */
-const notaOpcional = z
+/**
+ * Nota opcional de un cambio: vacía, null o sin enviar se guarda como null. La
+ * comparte la devolución de una línea, cuya nota queda en el historial del equipo.
+ */
+export const notaOpcional = z
   .string()
   .trim()
   .max(500, mensajes.notaLarga)

@@ -414,6 +414,7 @@ describe('GET /api/alquileres/:id', () => {
           importe: '15000.00',
           estado: 'reservada',
           diasDeAtraso: 0,
+          cargoPorRetraso: null,
         },
       ],
     })
