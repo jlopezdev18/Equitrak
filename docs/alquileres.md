@@ -127,17 +127,28 @@ alquiler, activos o no, ordenados por nombre.
 
 ### Interfaz para otros módulos
 
-`backend/src/modules/alquileres/index.ts` exporta, para las notificaciones y
-los reportes:
+`backend/src/modules/alquileres/index.ts` exporta, para las notificaciones, los
+reportes y el dashboard:
 
 - `lineasVencidas(db, hoy?)`: las líneas entregadas cuya fecha de fin es
   anterior a `hoy` (por defecto, hoy en Tegucigalpa), de la más atrasada a la
-  menos, como `{ id, alquilerId, clienteId, equipoId, fechaFin, diasDeAtraso }`.
+  menos, como `{ id, alquilerId, clienteId, equipoId, obra, fechaFin,
+diasDeAtraso }`.
 - `lineasQueVencenManana(db, hoy?)`: las líneas entregadas cuya fecha de fin es
-  el día siguiente a `hoy`, como `{ id, alquilerId, clienteId, equipoId,
+  el día siguiente a `hoy`, como `{ id, alquilerId, clienteId, equipoId, obra,
 fechaFin }`. Son las que reciben el recordatorio (ADR 0017).
 
-Ambas usan el índice `lineas_alquiler_estado_fecha_fin_idx`.
+Ambas usan el índice `lineas_alquiler_estado_fecha_fin_idx`. Para el trabajo del
+día del dashboard (JOS-59, [dashboard.md](dashboard.md)), `agenda.ts` añade:
+
+- `entregasPrevistas(db, desde, hasta)`: las líneas reservadas que empiezan
+  entre los dos días, ambos incluidos, de la que empieza antes a la que empieza
+  después.
+- `devolucionesPrevistas(db, desde, hasta)`: las líneas entregadas que terminan
+  entre los dos días, de la que termina antes a la que termina después.
+
+Las dos devuelven `{ id, alquilerId, clienteId, equipoId, obra, fechaInicio,
+fechaFin }`; las líneas canceladas y las devueltas no cuentan.
 
 - `diasAlquiladosPorEquipo(db, { desde, hasta }, hoy?)` (JOS-61): `Map` de id
   de equipo a los días del rango, ambos incluidos, en que tenía una línea
