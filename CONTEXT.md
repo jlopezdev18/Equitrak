@@ -133,6 +133,11 @@ Abono que el cliente hace a una factura en efectivo o por transferencia; una
 factura admite varios pagos parciales.
 _Evitar_: cobro, abono, transacción
 
+**Saldo**:
+Lo que falta por pagar de una factura: su total menos la suma de sus pagos.
+Una factura vigente con saldo 0 está **pagada**.
+_Evitar_: deuda, balance, adeudo
+
 ## Mantenimiento
 
 **Orden de mantenimiento**:
@@ -153,5 +158,7 @@ _Evitar_: cobranza, alerta
 
 **Utilización**:
 Porcentaje de días en que un equipo o una categoría estuvo alquilado dentro de
-un rango de fechas.
+un rango de fechas. Un día cuenta si el equipo tenía una línea entregada, de la
+entrega a la devolución; los días posibles van desde su alta, y los equipos
+fuera de servicio no cuentan.
 _Evitar_: ocupación, rendimiento

@@ -1,0 +1,87 @@
+/*
+ * Sección «Pagos» del detalle de una factura: el resumen del saldo, la tabla de
+ * pagos y el formulario para registrar otro. Usa la tabla, los campos, los
+ * botones y los avisos de facturacion.css; el foco visible lo da
+ * `.app-layout :focus-visible` (layout.css).
+ */
+
+/* Layout: total, pagado y saldo pendiente en una fila que se ajusta al ancho. */
+.facturas .facturas-pagos-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin: 0 0 var(--space-4);
+}
+
+.facturas .facturas-pagos-resumen dt {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.facturas .facturas-pagos-resumen dd {
+  margin: var(--space-1) 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.facturas .facturas-pagos-saldo dd {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+/* Campos: el monto con su ayuda y el método como botones de opción. */
+.facturas .facturas-field-hint {
+  color: var(--color-text-soft);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.facturas .facturas-metodo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.facturas .facturas-metodo legend {
+  margin-block-end: var(--space-1);
+  padding: 0;
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.facturas .facturas-metodo label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--target-size);
+  cursor: pointer;
+}
+
+.facturas .facturas-metodo input {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.facturas .facturas-metodo .facturas-field-error {
+  flex-basis: 100%;
+}
+
+/* Estados: el grupo de métodos marcado como inválido. */
+.facturas .facturas-metodo[aria-invalid='true'] legend {
+  color: var(--color-error);
+}
+
+/* Impresión: el resumen y la tabla de pagos se imprimen; el formulario y el aviso, no. */
+@media print {
+  .facturas .facturas-pago-form,
+  .facturas .facturas-pagos .facturas-status {
+    display: none;
+  }
+}

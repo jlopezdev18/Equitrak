@@ -1,0 +1,286 @@
+/*
+ * Vistas de reportes: el formulario del rango, el gráfico de barras y la tabla
+ * ordenable de la utilización, con la paleta del layout. El foco visible lo da
+ * `.app-layout :focus-visible` (layout.css). Cada bloque propio deja el mismo
+ * espacio debajo.
+ */
+.reportes {
+  --target-size: 2.75rem;
+  --radius: 0.5rem;
+  --motion-duration: 150ms;
+  --bar-thickness: 1rem;
+}
+
+/* Layout. */
+.reportes .reportes-hint,
+.reportes .reportes-filtros,
+.reportes .reportes-status,
+.reportes .reportes-grafico,
+.reportes .reportes-table {
+  margin-block: 0 var(--space-4);
+}
+
+.reportes h1 {
+  margin-block-end: var(--space-2);
+  text-wrap: balance;
+}
+
+.reportes .reportes-hint {
+  max-inline-size: 70ch;
+  color: var(--color-text-soft);
+}
+
+.reportes .reportes-status {
+  color: var(--color-text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.reportes .reportes-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Campos. */
+.reportes .reportes-filtros {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.reportes .reportes-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.reportes .reportes-field label {
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.reportes .reportes-field input,
+.reportes .reportes-field select {
+  inline-size: 100%;
+  min-block-size: var(--target-size);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font: inherit;
+  /* 16px o más evita el zoom automático de iOS al enfocar el campo. */
+  font-size: max(1rem, 16px);
+  background: #fff;
+  transition: border-color var(--motion-duration) ease;
+}
+
+.reportes .reportes-field-error {
+  color: var(--color-error);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* Gráfico de barras: una fila por equipo o categoría, con su nombre, la barra y la cifra. */
+.reportes .reportes-grafico {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.reportes .reportes-grafico figcaption {
+  margin-block-end: var(--space-3);
+  font-weight: 600;
+}
+
+.reportes .reportes-barras {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reportes .reportes-barra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.5rem;
+  grid-template-areas:
+    'etiqueta etiqueta'
+    'pista cifra';
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+}
+
+.reportes .reportes-barra-etiqueta {
+  grid-area: etiqueta;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reportes .reportes-barra-pista {
+  display: block;
+  grid-area: pista;
+  inline-size: 100%;
+  block-size: var(--bar-thickness);
+  overflow: visible;
+}
+
+.reportes .reportes-barra-guia {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.reportes .reportes-barra-valor {
+  fill: var(--color-primary);
+}
+
+.reportes .reportes-barra-cifra {
+  grid-area: cifra;
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* Tabla ordenable. */
+.reportes .reportes-table {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.reportes .reportes-table table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.reportes .reportes-table th,
+.reportes .reportes-table td {
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.reportes .reportes-table thead th {
+  padding-block: 0;
+  background: var(--color-background);
+}
+
+.reportes .reportes-table thead button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--target-size);
+  padding: 0;
+  border: 0;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--motion-duration) ease;
+}
+
+.reportes .reportes-table .reportes-number {
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* La flecha de una columna sin ordenar guarda su sitio para que el encabezado no salte. */
+.reportes .reportes-sort[data-activo='false'] {
+  visibility: hidden;
+}
+
+/* Botones. */
+.reportes .reportes-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--color-primary);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--motion-duration) ease,
+    border-color var(--motion-duration) ease;
+}
+
+/* Estados. */
+.reportes .reportes-field input:hover,
+.reportes .reportes-field select:hover {
+  border-color: var(--color-primary);
+}
+
+.reportes .reportes-field input[aria-invalid='true'],
+.reportes .reportes-field select[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.reportes .reportes-table thead button:hover,
+.reportes .reportes-table th[aria-sort] button {
+  color: var(--color-primary-dark);
+}
+
+.reportes .reportes-button:hover {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-dark);
+}
+
+.reportes .reportes-button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* Breakpoints: el formulario en una fila y, en pantallas anchas, el nombre junto a la barra. */
+@media (min-width: 40rem) {
+  .reportes .reportes-filtros {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  }
+
+  /* El botón se alinea con los campos, debajo de sus etiquetas. */
+  .reportes .reportes-filtros .reportes-button {
+    margin-block-start: calc(0.875rem * 1.5 + var(--space-1));
+  }
+
+  .reportes .reportes-barra {
+    grid-template-columns: minmax(8rem, 16rem) minmax(0, 1fr) 4.5rem;
+    grid-template-areas: 'etiqueta pista cifra';
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reportes .reportes-field input,
+  .reportes .reportes-field select,
+  .reportes .reportes-table thead button,
+  .reportes .reportes-button {
+    transition: none;
+  }
+}

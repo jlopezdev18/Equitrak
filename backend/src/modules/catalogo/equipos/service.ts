@@ -1,9 +1,16 @@
-import type { DatosEquipo, EstadoFisico, EstadoMostrado, Rol } from '@equitrak/shared'
+import {
+  hoyEnTegucigalpa,
+  type DatosEquipo,
+  type EstadoFisico,
+  type EstadoMostrado,
+  type Rol,
+} from '@equitrak/shared'
 import type { Conexion, Db, Transaccion } from '../../../shared/db.ts'
 import { ErrorApp } from '../../../shared/errors.ts'
 import {
   actualizarEquipo,
   buscarEquipo,
+  buscarEquiposConCategoria,
   buscarEquiposDelCatalogo,
   buscarTodosLosEquipos,
   errorDeEscritura,
@@ -126,6 +133,29 @@ export function obtenerEquipos(db: Conexion, ids: number[]): Promise<EquipoDelCa
 /** Todos los equipos, ordenados por código interno, para elegirlos en una reserva. */
 export function obtenerTodosLosEquipos(db: Conexion): Promise<EquipoDelCatalogo[]> {
   return buscarTodosLosEquipos(db)
+}
+
+/** Equipo con su categoría y el día de su alta, para los reportes. */
+export interface EquipoConAlta {
+  id: number
+  codigoInterno: string
+  nombre: string
+  categoriaId: number
+  categoria: string
+  /** Día del alta en Tegucigalpa, `AAAA-MM-DD`. */
+  fechaAlta: string
+}
+
+/**
+ * Todos los equipos, ordenados por código interno, con su categoría y el día en
+ * que se dieron de alta: el reporte de utilización cuenta sus días desde entonces.
+ */
+export async function obtenerEquiposConAlta(db: Conexion): Promise<EquipoConAlta[]> {
+  const filas = await buscarEquiposConCategoria(db)
+  return filas.map(({ creadoEn, ...equipo }) => ({
+    ...equipo,
+    fechaAlta: hoyEnTegucigalpa(creadoEn),
+  }))
 }
 
 /** Página de equipos con su estado. El filtro de estado mostrado lo resuelve alquileres. */

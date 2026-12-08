@@ -8,8 +8,10 @@ import {
 import { crearRutasAuth, crearRutasPersonal } from './modules/auth/index.ts'
 import { crearRutasCategorias, crearRutasEquipos } from './modules/catalogo/index.ts'
 import { crearRutasClientes } from './modules/clientes/index.ts'
+import { crearRutasDashboard } from './modules/dashboard/index.ts'
 import { crearRutasFacturas, crearRutasTasasIsv } from './modules/facturacion/index.ts'
 import { crearRutasMantenimiento } from './modules/mantenimiento/index.ts'
+import { crearRutasReportes } from './modules/reportes/index.ts'
 import { crearRutasSalud } from './modules/salud/index.ts'
 import {
   crearRutasSeguimiento,
@@ -39,8 +41,10 @@ export function crearApp({ db, cookieSegura }: Dependencias) {
   api.use('/clientes', crearRutasClientes(db))
   api.use('/alquileres', crearRutasAlquileres(db))
   api.use('/ordenes-mantenimiento', crearRutasMantenimiento(db))
+  api.use('/reportes', crearRutasReportes(db))
   api.use('/facturas', crearRutasFacturas(db))
   api.use('/tasas-isv', crearRutasTasasIsv(db))
+  api.use('/dashboard', crearRutasDashboard(db))
   // Historial y ubicación de cada equipo, y los equipos libres en unas fechas: van antes
   // de catálogo, que atiende el resto de /equipos.
   api.use('/equipos', crearRutasSeguimiento(db))

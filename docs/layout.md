@@ -61,8 +61,8 @@ del middleware, en
 | APP-02 | Usar cada enlace de la navegación.                             | Se abre su sección y su enlace queda marcado con `aria-current="page"`.                               |
 | APP-03 | Navegar entre secciones.                                       | `GET /api/auth/yo` se consulta una sola vez.                                                          |
 | APP-04 | Abrir una sección sin sesión.                                  | La vista pasa a `/login`.                                                                             |
-| APP-05 | Abrir el layout con sesión de admin.                           | Aparecen además Personal y Reportes, y se pueden abrir.                                               |
-| APP-06 | Un empleado abre `/personal` o `/reportes`.                    | Aviso «Acceso denegado» sin cambiar la URL ni mostrar los enlaces de admin.                           |
+| APP-05 | Abrir el layout con sesión de admin.                           | Aparecen además Personal y Reportes, y se pueden abrir (Reportes lleva al reporte de utilización).    |
+| APP-06 | Un empleado abre `/personal` o `/reportes/utilizacion`.        | Aviso «Acceso denegado» sin cambiar la URL ni mostrar los enlaces de admin.                           |
 | APP-07 | Pulsar Tab al abrir una vista y activar «Saltar al contenido». | El enlace es el primer elemento enfocable y el foco pasa al contenido principal.                      |
 | APP-08 | Abrir y cerrar «Menú», elegir una sección o pulsar Escape.     | `aria-expanded` refleja el estado; elegir una sección lo cierra y Escape lo cierra y enfoca el botón. |
 

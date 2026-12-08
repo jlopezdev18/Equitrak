@@ -5,8 +5,10 @@ export { crearRutasEquipos } from './equipos/routes.ts'
 export {
   obtenerEquipo,
   obtenerEquipos,
+  obtenerEquiposConAlta,
   obtenerTodosLosEquipos,
   type Alquileres,
   type Dependencias,
+  type EquipoConAlta,
   type Seguimiento,
 } from './equipos/service.ts'

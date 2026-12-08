@@ -1,5 +1,7 @@
 import { anulacionSchema, tasaIsvSchema } from '@equitrak/shared'
 import { Router, type Request } from 'express'
+import { pagoSchema, tasaIsvSchema } from '@equitrak/shared'
+import { Router } from 'express'
 import type { Db } from '../../shared/db.ts'
 import { validar } from '../../shared/errors.ts'
 import { cuentaActual, requiereRol, requiereSesion } from '../auth/index.ts'
@@ -10,6 +12,7 @@ import {
   listarFacturas,
   verFactura,
 } from './facturas.ts'
+import { registrarPago } from './pagos.ts'
 import { fijarTasaIsv, verTasaIsvVigente } from './tasa-isv.ts'
 
 /** Mayor valor de una columna `integer` de PostgreSQL. */
@@ -43,6 +46,10 @@ export function crearRutasFacturas(db: Db) {
     const id = idDe(req.params.id)
     const datos = validar(anulacionSchema, req.body)
     res.json(await anularFactura(db, id, datos, cuentaActual(res).id))
+  rutas.post('/:id/pagos', async (req, res) => {
+    const id = idDe(req.params.id)
+    const datos = validar(pagoSchema, req.body)
+    res.status(201).json(await registrarPago(db, id, datos, cuentaActual(res).id))
   })
 
   return rutas

@@ -84,6 +84,23 @@ export {
   type RangoDeFechas,
 } from './disponibilidad.ts'
 export type { ClienteConAlquileres, PaginaAlquileres, ResumenAlquiler } from './lista-alquileres.ts'
+export type {
+  Dashboard,
+  LineaDelDashboard,
+  LineaVencidaDelDashboard,
+  TrabajoDelDia,
+} from './dashboard.ts'
+export {
+  agrupacionesUtilizacion,
+  consultaUtilizacionSchema,
+  porcentajeDeUtilizacion,
+  type AgrupacionUtilizacion,
+  type ConsultaUtilizacion,
+  type ReporteUtilizacion,
+  type UtilizacionCategoria,
+  type UtilizacionEquipo,
+  type ValoresConsultaUtilizacion,
+} from './reportes.ts'
 export {
   aperturaOrdenSchema,
   cierreOrdenSchema,
@@ -122,3 +139,14 @@ export {
   type DatosAnulacion,
   type ValoresAnulacion,
 } from './anulacion.ts'
+  excedeElSaldo,
+  filtrosDePago,
+  metodosPago,
+  pagoSchema,
+  saldoDeFactura,
+  type DatosPago,
+  type FiltroDePago,
+  type MetodoPago,
+  type Pago,
+  type ValoresPago,
+} from './pagos.ts'

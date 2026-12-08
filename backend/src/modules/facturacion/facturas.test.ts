@@ -1,4 +1,5 @@
-// Lista y detalle de facturas (JOS-53): todo el personal con sesión las consulta.
+// Lista y detalle de facturas (JOS-53), con su saldo y sus pagos (JOS-56): todo
+// el personal con sesión las consulta.
 import request from 'supertest'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { baseDePruebas, crearAppDePrueba } from '../../test/base-de-pruebas.ts'
@@ -9,7 +10,7 @@ import {
   crearPersonal,
 } from '../../test/datos-de-prueba.ts'
 import { lineasFactura } from './schema.ts'
-import { iniciarSesion } from './testing.ts'
+import { agregarPago, iniciarSesion } from './testing.ts'
 
 let cookie: string
 
@@ -47,6 +48,8 @@ describe('GET /api/facturas', () => {
           fechaEmision: '2027-03-12',
           total: '11500.00',
           anulada: false,
+          saldo: '11500.00',
+          pagada: false,
         },
         expect.objectContaining({ id: primera.id, numero: 'EQ-000001' }),
       ],
@@ -81,6 +84,70 @@ describe('GET /api/facturas', () => {
 
     expect(respuesta.status).toBe(400)
     expect(respuesta.body.error.codigo).toBe('VALIDACION')
+  })
+})
+
+describe('GET /api/facturas: saldo y filtro por pago (JOS-56)', () => {
+  /** Una factura con saldo pendiente, una pagada en dos pagos y una anulada pagada en parte. */
+  async function facturasConPagos() {
+    const pendiente = await crearFactura({ numero: 1 })
+    await agregarPago({ facturaId: pendiente.id, monto: '1500.00' })
+    const pagada = await crearFactura({ numero: 2 })
+    await agregarPago({ facturaId: pagada.id, monto: '11000.00' })
+    await agregarPago({ facturaId: pagada.id, monto: '500.00' })
+    const { id: anuladaPor } = await crearPersonal({ rol: 'admin' })
+    const anulada = await crearFactura({
+      numero: 3,
+      anuladaEn: new Date(),
+      anuladaPor,
+      motivoAnulacion: 'Error',
+    })
+    await agregarPago({ facturaId: anulada.id, monto: '100.00' })
+  }
+
+  function resumenes(datos: { numero: string; saldo: string; pagada: boolean }[]) {
+    return datos.map(({ numero, saldo, pagada }) => ({ numero, saldo, pagada }))
+  }
+
+  it('da el saldo de cada factura: el total menos sus pagos; con saldo 0, pagada', async () => {
+    await facturasConPagos()
+
+    const respuesta = await api().get('/api/facturas')
+
+    expect(resumenes(respuesta.body.datos)).toEqual([
+      { numero: 'EQ-000003', saldo: '11400.00', pagada: false },
+      { numero: 'EQ-000002', saldo: '0.00', pagada: true },
+      { numero: 'EQ-000001', saldo: '10000.00', pagada: false },
+    ])
+  })
+
+  it('con ?pago=pagada, solo las vigentes con saldo 0', async () => {
+    await facturasConPagos()
+
+    const respuesta = await api().get('/api/facturas?pago=pagada')
+
+    expect(resumenes(respuesta.body.datos)).toEqual([
+      { numero: 'EQ-000002', saldo: '0.00', pagada: true },
+    ])
+    expect(respuesta.body.total).toBe(1)
+  })
+
+  it('con ?pago=pendiente, solo las vigentes con saldo pendiente', async () => {
+    await facturasConPagos()
+
+    const respuesta = await api().get('/api/facturas?pago=pendiente')
+
+    expect(resumenes(respuesta.body.datos)).toEqual([
+      { numero: 'EQ-000001', saldo: '10000.00', pagada: false },
+    ])
+    expect(respuesta.body.total).toBe(1)
+  })
+
+  it('responde 400 con un filtro de pago desconocido', async () => {
+    const respuesta = await api().get('/api/facturas?pago=anulada')
+
+    expect(respuesta.status).toBe(400)
+    expect(respuesta.body.error.campos).toHaveProperty('pago')
   })
 })
 
@@ -141,6 +208,52 @@ describe('GET /api/facturas/:id', () => {
           tarifaDiaria: '1500.00',
           cargoPorRetraso: '3000.00',
           importe: '18000.00',
+        },
+      ],
+      saldo: '20700.00',
+      pagada: false,
+      pagos: [],
+    })
+  })
+
+  it('muestra sus pagos con quién registró cada uno, y el saldo que queda (JOS-56)', async () => {
+    const factura = await crearFactura({ total: '11500.00' })
+    const { id: ana } = await crearPersonal({ nombreCompleto: 'Ana López' })
+    const { id: luis } = await crearPersonal({ nombreCompleto: 'Luis Mejía' })
+    await agregarPago({
+      facturaId: factura.id,
+      fecha: '2027-03-15',
+      monto: '5000.00',
+      metodo: 'transferencia',
+      registradoPor: ana,
+    })
+    await agregarPago({
+      facturaId: factura.id,
+      fecha: '2027-03-20',
+      monto: '1500.50',
+      registradoPor: luis,
+    })
+
+    const respuesta = await api().get(`/api/facturas/${factura.id}`)
+
+    expect(respuesta.body).toMatchObject({
+      total: '11500.00',
+      saldo: '4999.50',
+      pagada: false,
+      pagos: [
+        {
+          id: expect.any(Number),
+          fecha: '2027-03-15',
+          monto: '5000.00',
+          metodo: 'transferencia',
+          registradoPor: 'Ana López',
+        },
+        {
+          id: expect.any(Number),
+          fecha: '2027-03-20',
+          monto: '1500.50',
+          metodo: 'efectivo',
+          registradoPor: 'Luis Mejía',
         },
       ],
     })
