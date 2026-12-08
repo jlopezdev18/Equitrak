@@ -14,12 +14,29 @@ interface FakeResponse {
   body: string
   ok: boolean
   clone: () => FakeResponse
+  text: () => Promise<string>
 }
 
 type Listener = (event: unknown) => void
 
 function response(body: string, ok = true): FakeResponse {
-  return { body, ok, clone: () => response(body, ok) }
+  return { body, ok, clone: () => response(body, ok), text: async () => body }
+}
+
+/** El index.html que sirve Vercel en cada ruta de la app, con los assets de la compilación. */
+const shellHtml = `<!doctype html>
+<html lang="es">
+  <head>
+    <script type="module" crossorigin src="/assets/index-abc123.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-def456.css">
+  </head>
+  <body><div id="root"></div></body>
+</html>`
+
+/** La red: el shell en las rutas de la app y un texto con la ruta en lo demás. */
+function desdeLaRed(input: FakeRequest): FakeResponse {
+  const { pathname } = new URL(input.url)
+  return pathname === '/' ? response(shellHtml) : response(`red ${pathname}`)
 }
 
 function request(path: string, { method = 'GET', mode = 'cors' } = {}): FakeRequest {
@@ -36,6 +53,7 @@ function createCaches() {
     const store = stores.get(name) ?? new Map<string, FakeResponse>()
     stores.set(name, store)
     return {
+      match: async (input: FakeRequest | string) => store.get(key(input)),
       put: async (input: FakeRequest | string, value: FakeResponse) => {
         store.set(key(input), value)
       },
@@ -73,7 +91,10 @@ function loadServiceWorker() {
     skipWaiting: vi.fn(async () => {}),
     clients: { claim: vi.fn(async () => {}) },
   }
-  new Function('self', 'caches', 'fetch', serviceWorkerSource)(self, caches, network)
+  // sw.js pide el shell a la red con una URL; la red simulada recibe siempre un request.
+  const fetch = (input: FakeRequest | string) =>
+    network(typeof input === 'string' ? request(input) : input)
+  new Function('self', 'caches', 'fetch', serviceWorkerSource)(self, caches, fetch)
 }
 
 function dispatchLifecycle(type: 'install' | 'activate') {
@@ -94,14 +115,26 @@ async function dispatchFetch(input: FakeRequest): Promise<FakeResponse | null> {
 
 beforeEach(async () => {
   caches = createCaches()
-  network = vi.fn(async (input: FakeRequest) => response(`red ${new URL(input.url).pathname}`))
+  network = vi.fn(async (input: FakeRequest) => desdeLaRed(input))
   loadServiceWorker()
   await dispatchLifecycle('install')
 })
 
 describe('service worker', () => {
-  it('guarda la página offline al instalarse', async () => {
-    expect(caches.cachedUrls()).toContain(`${origin}/offline.html`)
+  it('usa la caché equitrak-v2', async () => {
+    expect(await caches.keys()).toEqual(['equitrak-v2'])
+  })
+
+  it('al instalarse guarda el shell de la app, sus assets y la página offline', async () => {
+    expect(caches.cachedUrls()).toEqual(
+      expect.arrayContaining([
+        `${origin}/`,
+        `${origin}/assets/index-abc123.js`,
+        `${origin}/assets/index-def456.css`,
+        `${origin}/offline.html`,
+        `${origin}/equitrak.svg`,
+      ]),
+    )
   })
 
   it.each([
@@ -120,46 +153,68 @@ describe('service worker', () => {
     expect(await dispatchFetch(request('/api/auth/yo'))).toBeNull()
   })
 
-  it('carga las páginas de la red primero y guarda una copia', async () => {
-    const page = await dispatchFetch(request('/login', { mode: 'navigate' }))
+  it('carga las páginas de la red primero y guarda la respuesta como el shell', async () => {
+    network.mockResolvedValue(response('shell nuevo'))
 
-    expect(page?.body).toBe('red /login')
-    expect(caches.cachedUrls()).toContain(`${origin}/login`)
+    const page = await dispatchFetch(request('/dashboard', { mode: 'navigate' }))
+
+    expect(page?.body).toBe('shell nuevo')
+    expect((await caches.match(`${origin}/`))?.body).toBe('shell nuevo')
+    expect(caches.cachedUrls()).not.toContain(`${origin}/dashboard`)
   })
 
-  it('no guarda una página que respondió con error', async () => {
+  it('no guarda como shell una página que respondió con error', async () => {
     network.mockResolvedValue(response('no encontrada', false))
 
     await dispatchFetch(request('/no-existe', { mode: 'navigate' }))
 
-    expect(caches.cachedUrls()).not.toContain(`${origin}/no-existe`)
+    expect((await caches.match(`${origin}/`))?.body).toBe(shellHtml)
   })
 
-  it('sin conexión abre la copia de una página ya visitada', async () => {
-    await dispatchFetch(request('/login', { mode: 'navigate' }))
-    network.mockRejectedValue(new TypeError('Failed to fetch'))
+  it('no guarda como shell un archivo estático abierto en una pestaña', async () => {
+    await dispatchFetch(request('/robots.txt', { mode: 'navigate' }))
 
-    const page = await dispatchFetch(request('/login', { mode: 'navigate' }))
-
-    expect(page?.body).toBe('red /login')
+    expect((await caches.match(`${origin}/`))?.body).toBe(shellHtml)
   })
 
-  it('sin conexión muestra la página offline en una página sin copia', async () => {
-    network.mockRejectedValue(new TypeError('Failed to fetch'))
+  it.each(['/', '/login', '/registro'])(
+    'sin conexión abre %s con el shell guardado: no necesita la API',
+    async (path) => {
+      network.mockRejectedValue(new TypeError('Failed to fetch'))
 
-    const page = await dispatchFetch(request('/dashboard', { mode: 'navigate' }))
+      const page = await dispatchFetch(request(path, { mode: 'navigate' }))
 
-    expect(page?.body).toBe('precache /offline.html')
-  })
+      expect(page?.body).toBe(shellHtml)
+    },
+  )
+
+  it.each(['/dashboard', '/alquileres/4', '/reportes/utilizacion'])(
+    'sin conexión muestra la página offline en %s, que necesita la sesión y los datos de la API',
+    async (path) => {
+      await dispatchFetch(request(path, { mode: 'navigate' }))
+      network.mockRejectedValue(new TypeError('Failed to fetch'))
+
+      const page = await dispatchFetch(request(path, { mode: 'navigate' }))
+
+      expect(page?.body).toBe('precache /offline.html')
+    },
+  )
 
   it('sirve los assets con hash desde la caché después de la primera descarga', async () => {
-    await dispatchFetch(request('/assets/index-abc123.js'))
+    await dispatchFetch(request('/assets/otro-789.js'))
+    network.mockRejectedValue(new TypeError('Failed to fetch'))
+
+    const asset = await dispatchFetch(request('/assets/otro-789.js'))
+
+    expect(asset?.body).toBe('red /assets/otro-789.js')
+  })
+
+  it('sin conexión sirve los assets del shell guardados al instalarse', async () => {
     network.mockRejectedValue(new TypeError('Failed to fetch'))
 
     const asset = await dispatchFetch(request('/assets/index-abc123.js'))
 
-    expect(asset?.body).toBe('red /assets/index-abc123.js')
-    expect(network).toHaveBeenCalledTimes(1)
+    expect(asset?.body).toBe('precache /assets/index-abc123.js')
   })
 
   it('no intercepta otros orígenes', async () => {
@@ -167,11 +222,11 @@ describe('service worker', () => {
   })
 
   it('borra las cachés de versiones anteriores al activarse', async () => {
-    await (await caches.open('equitrak-antigua')).put('/viejo.js', response('viejo'))
+    await (await caches.open('equitrak-v1')).put('/viejo.js', response('viejo'))
 
     await dispatchLifecycle('activate')
 
-    expect(await caches.keys()).not.toContain('equitrak-antigua')
+    expect(await caches.keys()).toEqual(['equitrak-v2'])
     expect(caches.cachedUrls()).toContain(`${origin}/offline.html`)
   })
 })
