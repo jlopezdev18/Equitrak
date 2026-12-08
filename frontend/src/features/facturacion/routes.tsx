@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router'
 import { fijarTasaIsvAction } from './actions.ts'
+import { anularFacturaAction } from './anulacion.ts'
 import FacturaDetallePage from './FacturaDetallePage.tsx'
 import FacturacionErrorBoundary from './FacturacionErrorBoundary.tsx'
 import FacturasPage from './FacturasPage.tsx'
@@ -14,6 +15,8 @@ export const facturacionRoutes: RouteObject = {
   children: [
     { index: true, loader: facturasLoader, Component: FacturasPage },
     { path: ':id', loader: facturaLoader, Component: FacturaDetallePage },
+    // Solo recibe el envío de la anulación desde el detalle.
+    { path: ':id/anulacion', action: anularFacturaAction },
   ],
 }
 
