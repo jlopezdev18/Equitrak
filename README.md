@@ -515,11 +515,8 @@ estáticos están en `frontend/public/` y Vite los copia tal cual a la raíz:
 de producción.
 
 El service worker solo se registra en producción
-(`frontend/src/registerServiceWorker.ts`). Carga las páginas primero de la red y
-guarda una copia; sin conexión, abre la copia de una página ya visitada o, si no
-hay, `offline.html`. Los archivos de `/assets/` salen de la caché. Nunca responde
-ni guarda nada de `/api`, porque son datos privados de la sesión. Para invalidar
-lo que guardó, cambia la constante `CACHE` de `sw.js`.
+(`frontend/src/registerServiceWorker.ts`); su funcionamiento se explica en la
+sección siguiente.
 
 Las rutas que no existen muestran «Página no encontrada» con estado `404`. El
 `config.json` sirve `index.html` con `200` en las rutas del frontend, y
@@ -529,6 +526,66 @@ la sustituye al cargar. Las rutas del frontend están en
 `shared/src/rutas-del-frontend.ts`; al añadir una ruta de primer nivel en
 `frontend/src/routes.tsx`, añádela también ahí. La prueba
 `frontend/src/routes.vercel.test.ts` falla si no coinciden.
+
+### PWA y funcionamiento offline
+
+| Dato                 | Valor                                                             |
+| -------------------- | ----------------------------------------------------------------- |
+| Service worker       | `frontend/public/sw.js`, servido en `/sw.js`                      |
+| Caché                | `equitrak-v2` (constante `CACHE`; `caches.open(CACHE)`)           |
+| `start_url`          | `/` (`frontend/public/manifest.webmanifest`), que lleva al login  |
+| Estrategia de rutas  | Primero la red (_network first_) para las páginas                 |
+| Estrategia de assets | Primero la caché (_cache first_) para `/assets/`, que llevan hash |
+
+**Cómo funciona.** Al instalarse, el service worker descarga el `index.html` de
+la SPA (el _shell_), los archivos de `/assets/` que enlaza, `offline.html` y el
+logo, y los guarda en `equitrak-v2`. Cada página se pide primero a la red. Como
+Vercel responde el mismo `index.html` en todas las rutas de la app, cada
+respuesta correcta renueva el shell guardado. Los archivos de `/assets/` salen
+de la caché: Vite pone un hash en cada nombre, así que un archivo guardado nunca
+queda viejo. Al activarse, borra las cachés de versiones anteriores.
+
+**Qué funciona sin internet:**
+
+- Abrir la app instalada, que entra por `start_url` (`/`) y lleva al login.
+- `/login` y `/registro`: se ven completos, y al enviar avisan de que no hay
+  conexión sin perder lo escrito.
+- `offline.html` en cualquier otra ruta, con «Reintentar».
+
+**Qué no funciona:** el dashboard, los equipos, los clientes, los alquileres,
+las facturas, el mantenimiento, el personal y los reportes. Sin conexión
+muestran `offline.html`, aunque se hayan visitado antes.
+
+**Por qué la frontera está ahí:** esas vistas necesitan `/api` para todo: la
+sesión, los datos y los cambios. Las respuestas de `/api` nunca pasan por el
+service worker ni se guardan, por dos razones:
+
+- Son **datos privados de la sesión**: en un equipo compartido, otra persona
+  vería los clientes y las facturas de quien usó la app antes.
+- Quedarían **viejos sin avisar**: un equipo que parece disponible ya puede
+  estar reservado, y una reserva hecha con esos datos chocaría con otra.
+
+Abrir esas rutas con el shell guardado tampoco serviría: la app no podría
+comprobar la sesión y mostraría un error. `offline.html` explica qué pasa y
+deja reintentar. Trabajar sin conexión, con una cola de cambios que se envía al
+volver la red, es la card JOS-28.
+
+**Para cambiar lo guardado,** cambia `CACHE` (`equitrak-v3`, y así) y actualiza
+`frontend/src/serviceWorker.test.ts`, que prueba la estrategia con una Cache
+Storage simulada, y `frontend/src/pwa.test.ts`, que prueba el manifest.
+
+**Comprobar el sitio en vivo** después de desplegar:
+
+```bash
+curl -s https://equitrak-xi.vercel.app/sw.js | grep "const CACHE"
+curl -s https://equitrak-xi.vercel.app/manifest.webmanifest | grep start_url
+```
+
+El primero muestra `const CACHE = 'equitrak-v2'` y el segundo,
+`"start_url": "/"`. En Chrome, DevTools > Application > Service workers y Cache
+storage muestran el service worker activo y la caché `equitrak-v2`; con
+«Offline» marcado en Network, `/login` abre y `/dashboard` muestra «Sin
+conexión».
 
 `/` y `/login` reciben `login.html`, con el formulario de inicio de sesión ya en
 el HTML. Al compilar, `vite.config.ts` compila
