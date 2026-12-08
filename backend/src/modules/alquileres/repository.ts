@@ -126,6 +126,16 @@ export function esSolape(error: unknown): boolean {
 }
 
 /**
+ * Si PostgreSQL abortó la transacción por un interbloqueo (código 40P01). Pasa
+ * cuando dos reservas insertan a la vez líneas que chocan: cada una espera a la
+ * otra al comprobar la restricción de exclusión y PostgreSQL aborta una.
+ */
+export function esInterbloqueo(error: unknown): boolean {
+  const causa = error instanceof Error && error.cause ? error.cause : error
+  return typeof causa === 'object' && causa !== null && 'code' in causa && causa.code === '40P01'
+}
+
+/**
  * El alquiler que se va a cancelar, bloqueado en exclusiva hasta que termine la
  * transacción: una segunda cancelación o una entrega simultáneas esperan a que
  * termine y ven el alquiler ya cancelado. Null si no existe.
