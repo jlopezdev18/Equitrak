@@ -55,6 +55,7 @@ export const alquiler: Alquiler = {
       importe: '13500.00',
       estado: 'reservada',
       diasDeAtraso: 0,
+      cargoPorRetraso: null,
     },
     {
       id: 31,
@@ -68,6 +69,7 @@ export const alquiler: Alquiler = {
       importe: '1800.50',
       estado: 'reservada',
       diasDeAtraso: 0,
+      cargoPorRetraso: null,
     },
   ],
 }
