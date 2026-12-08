@@ -1,7 +1,7 @@
 # Alquileres: reservas
 
-**Card:** JOS-47. **Estado:** implementado con pruebas automatizadas; revisión
-visual pendiente (VIS-10).
+**Cards:** JOS-47 (reserva) y JOS-50 (cancelación). **Estado:** implementado
+con pruebas automatizadas; revisión visual pendiente (VIS-10 y VIS-11).
 
 ## 1. Objetivo
 
@@ -11,9 +11,9 @@ fechas y la tarifa diaria acordada, y se entrega y se devuelve por separado
 (ADR 0013). Un alquiler recién creado es una **reserva**: está en estado
 `reservado` hasta que se entrega su primera línea.
 
-Esta card crea la reserva con una o más líneas y muestra su detalle. La lista
-de alquileres (JOS-49), el estado «reservado» de los equipos (JOS-48), la
-cancelación (JOS-50) y la entrega (JOS-51) llegan con sus cards.
+JOS-47 crea la reserva con una o más líneas y muestra su detalle, y JOS-50 la
+cancela (sección 6). La lista de alquileres (JOS-49), el estado «reservado» de
+los equipos (JOS-48) y la entrega (JOS-51) llegan con sus cards.
 
 ## 2. Reglas
 
@@ -175,3 +175,106 @@ La API se prueba contra PostgreSQL real:
 
 **Estado de VIS-10:** pendiente. jsdom no aplica el CSS, así que las pruebas
 comprueban el comportamiento pero no la apariencia.
+
+## 6. Cancelación (JOS-50)
+
+El personal cancela una reserva desde su detalle. El alquiler queda
+**cancelado** y todas sus líneas, **canceladas**, así que dejan de bloquear sus
+fechas y el equipo se puede reservar para esos días. No hay tablas ni
+migraciones nuevas: `alquileres` ya tenía `cancelado_en` y `cancelado_por`, con
+el check `alquileres_cancelacion_completa` que exige los dos o ninguno.
+
+### Reglas
+
+- **Solo una reserva** se cancela: un alquiler con alguna línea entregada o
+  devuelta responde 409 `ALQUILER_CON_ENTREGAS` (ADR 0013), y uno ya cancelado,
+  409 `ALQUILER_CANCELADO`. En los dos casos no cambia nada.
+- Cualquier miembro del personal con sesión puede cancelar, como reservar.
+  `cancelado_por` guarda quién lo hizo y `cancelado_en`, cuándo.
+- **Una transacción:** se marca el alquiler y se cancelan todas sus líneas
+  juntos. `estadoDelAlquiler` devuelve `cancelado` en cuanto `cancelado_en`
+  tiene fecha.
+- **Fechas libres:** la restricción `lineas_alquiler_sin_solapes` solo cuenta
+  las líneas reservadas o entregadas (ADR 0004), así que una reserva nueva con
+  días en común se acepta después de cancelar.
+- **Concurrencia:** `cancelarAlquiler` (`cancelacion.ts`) bloquea el alquiler
+  (`FOR UPDATE`) y después sus líneas (`FOR UPDATE`), y comprueba las reglas con
+  las filas ya bloqueadas. Dos cancelaciones simultáneas responden 200 y 409, y
+  si una entrega tiene bloqueada una línea, la cancelación espera a que termine
+  y responde 409.
+- **Regla para la entrega (JOS-51):** una línea de un alquiler cancelado no se
+  entrega (409). La entrega debe bloquear primero el alquiler (`FOR SHARE` o
+  `FOR UPDATE`) y después la línea, en el mismo orden que la cancelación para
+  no provocar interbloqueos, y rechazarla si `cancelado_en` tiene fecha o la
+  línea ya no está reservada.
+
+### API
+
+Exige sesión (401). Los errores siguen el formato común (ADR 0011), sin
+`campos`.
+
+| Método y ruta                          | Cuerpo | Respuesta                                                                      |
+| -------------------------------------- | ------ | ------------------------------------------------------------------------------ |
+| `POST /api/alquileres/:id/cancelacion` |        | 200 alquiler `cancelado` con sus líneas `cancelada`, 404 `NO_ENCONTRADO` o 409 |
+
+| Estado | Código                  | Mensaje                                                        |
+| ------ | ----------------------- | -------------------------------------------------------------- |
+| 404    | `NO_ENCONTRADO`         | El alquiler no existe. También con un id que no es un entero.  |
+| 409    | `ALQUILER_CANCELADO`    | El alquiler ya está cancelado.                                 |
+| 409    | `ALQUILER_CON_ENTREGAS` | No se puede cancelar: alguna línea del alquiler ya se entregó. |
+
+### Vistas
+
+En `/alquileres/:id`, debajo de la tabla de líneas, el componente
+`CancelarReserva`. Se envía con un fetcher a la action de
+`/alquileres/:id/cancelacion`, que no tiene vista propia, sin salir del detalle.
+
+- «Cancelar reserva» solo aparece mientras el alquiler está `reservado`.
+- Pulsarlo no llama a la API: muestra la confirmación «Confirmar la
+  cancelación», que explica que las líneas quedarán canceladas y sus fechas
+  libres, con «Confirmar cancelación» y «Mantener reserva». El foco pasa a
+  «Confirmar cancelación»; «Mantener reserva» lo devuelve a «Cancelar reserva».
+- Al confirmar, el detalle se vuelve a cargar: el estado pasa a «Cancelado», las
+  líneas a «Cancelada», el botón desaparece y una región `role="status"`
+  anuncia «Reserva cancelada.».
+- Un 409 o la falta de conexión se muestran en un aviso `role="alert"`. Tras un
+  409 el detalle también se vuelve a cargar, así que muestra el estado actual
+  (por ejemplo, «Entregado») sin el botón.
+
+### Casos de prueba
+
+Automatizados en
+[CancelarReserva.test.tsx](../frontend/src/features/alquileres/CancelarReserva.test.tsx)
+y, los del backend, en
+[cancelacion.test.ts](../backend/src/modules/alquileres/cancelacion.test.ts).
+
+| ID     | Acción o condición                                  | Resultado observable                                                                                     |
+| ------ | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| CAN-01 | Pulsar «Cancelar reserva» en un alquiler reservado. | Aparece la confirmación con el número de líneas y el foco en «Confirmar cancelación»; no llama a la API. |
+| CAN-02 | Pulsar «Mantener reserva».                          | Se cierra la confirmación y el foco vuelve a «Cancelar reserva»; no llama a la API.                      |
+| CAN-03 | Confirmar la cancelación.                           | «Reserva cancelada.» en un `status`, estado «Cancelado», líneas «Cancelada» y sin el botón.              |
+| CAN-04 | Abrir un alquiler entregado o cancelado.            | No aparece «Cancelar reserva».                                                                           |
+| CAN-05 | La API responde 409 `ALQUILER_CON_ENTREGAS`.        | El mensaje en un `alert`; el detalle muestra «Entregado» y ya no ofrece cancelar.                        |
+| CAN-06 | Confirmar sin conexión.                             | El aviso de conexión en un `alert`; el estado sigue «Reservado» y la confirmación queda abierta.         |
+
+Del backend, contra PostgreSQL real y con el rol `equitrak_api`: el 200 con el
+alquiler y sus líneas cancelados; `cancelado_en` y `cancelado_por` con el
+miembro del personal de la sesión; una reserva solapada que antes respondía 409
+y después de cancelar responde 201; el 409 `ALQUILER_CON_ENTREGAS` con una línea
+entregada o devuelta, sin cambiar nada; el 409 `ALQUILER_CANCELADO` sin cambiar
+quién lo canceló; el 404 con un id inexistente o inválido; el 401 sin sesión;
+dos cancelaciones simultáneas (200 y 409); y una cancelación que espera a la
+transacción que tiene bloqueada una línea entregándola y responde 409.
+
+`equitrak_api` puede hacer el `UPDATE`: la migración `0007` le concede
+`SELECT, INSERT, UPDATE, DELETE` en todas las tablas, y `alquileres` y
+`lineas_alquiler` no tienen RLS (`0005` solo la activa en facturación y en el
+historial de estado).
+
+### Revisión visual
+
+| ID     | Comprobación                                                          | Resultado esperado                                                                                   |
+| ------ | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| VIS-11 | Revisar «Cancelar reserva» y su confirmación en escritorio y a 320px. | Botones en el color de error, salvo «Mantener reserva»; foco visible; botones sin desbordar a 320px. |
+
+**Estado de VIS-11:** pendiente, por el mismo motivo que VIS-10.
