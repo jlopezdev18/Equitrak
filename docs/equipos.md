@@ -15,7 +15,9 @@ tarifas» de `docs/arquitectura/uml.md`). Las categorías están en
 
 El estado físico y la ubicación declarada no son columnas de `equipos`: los
 guarda el módulo seguimiento en `estados_equipo` y `historial_estado`
-(ADR 0008). Sus reglas, su API y sus vistas están en la sección 6.
+(ADR 0008). Sus reglas, su API y sus vistas están en la sección 6. El estado
+mostrado, que añade «reservado», lo calcula alquileres
+([disponibilidad.md](disponibilidad.md)).
 
 ## 2. Reglas
 
@@ -50,22 +52,22 @@ que usan el formulario y la API (ADR 0002):
 Todas las rutas exigen sesión (401 `NO_AUTENTICADO`) y las usa cualquier miembro
 del personal. Los errores siguen el formato común (ADR 0011).
 
-| Método y ruta          | Cuerpo o consulta                                                     | Respuesta                                                                  |
-| ---------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `GET /api/equipos`     | `?pagina=1&limite=20&busqueda=&categoria=<id>&estado=<estado físico>` | 200 `{ datos, pagina, limite, total }`, ordenada por código interno        |
-| `GET /api/equipos/:id` |                                                                       | 200 equipo, o 404 `NO_ENCONTRADO`                                          |
-| `POST /api/equipos`    | `{ categoriaId, codigoInterno, numeroSerie, nombre, tarifaDiaria }`   | 201 equipo, 400 `VALIDACION`, 409 `CODIGO_REPETIDO` o 409 `SERIE_REPETIDA` |
-| `PUT /api/equipos/:id` | Los mismos campos                                                     | 200 equipo, 400, 403 `ACCESO_DENEGADO` (tarifa de un empleado), 404, o 409 |
+| Método y ruta          | Cuerpo o consulta                                                       | Respuesta                                                                  |
+| ---------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `GET /api/equipos`     | `?pagina=1&limite=20&busqueda=&categoria=<id>&estado=<estado mostrado>` | 200 `{ datos, pagina, limite, total }`, ordenada por código interno        |
+| `GET /api/equipos/:id` |                                                                         | 200 equipo, o 404 `NO_ENCONTRADO`                                          |
+| `POST /api/equipos`    | `{ categoriaId, codigoInterno, numeroSerie, nombre, tarifaDiaria }`     | 201 equipo, 400 `VALIDACION`, 409 `CODIGO_REPETIDO` o 409 `SERIE_REPETIDA` |
+| `PUT /api/equipos/:id` | Los mismos campos                                                       | 200 equipo, 400, 403 `ACCESO_DENEGADO` (tarifa de un empleado), 404, o 409 |
 
 - Cada equipo de la respuesta trae `id`, `categoriaId`, `categoria` (su nombre),
   `codigoInterno`, `numeroSerie`, `nombre`, `tarifaDiaria`, `estadoFisico`,
-  `ubicacionDeclarada` y `creadoEn`.
+  `estadoMostrado`, `ubicacionDeclarada` y `creadoEn`.
 - `limite` va de 1 a 100 y vale 20 si se omite.
 - `busqueda` encuentra el texto en el código interno, el número de serie o el
   nombre, sin distinguir mayúsculas. `%` y `_` se buscan como texto.
-- `estado` es uno de `disponible`, `alquilado`, `en_mantenimiento` o
-  `fuera_de_servicio`. «Reservado» no es un estado físico: lo calculará
-  alquileres (ADR 0008).
+- `estado` es un estado mostrado: `disponible`, `reservado`, `alquilado`,
+  `en_mantenimiento` o `fuera_de_servicio`. «Reservado» no es un estado
+  físico: lo calcula alquileres (ADR 0008, [disponibilidad.md](disponibilidad.md)).
 - Los errores de un campo llevan `campos`: `codigoInterno` o `numeroSerie` en un
   409, `tarifaDiaria` en el 403 y `categoriaId` si la categoría no existe (400).
 
@@ -87,12 +89,19 @@ del personal. Los errores siguen el formato común (ADR 0011).
   Recibe una transacción (`Transaccion` de `shared/db.ts`), así que no puede
   usarse fuera de la del alta.
 - `obtenerEstadosFisicos(db, ids)`: `Map` de id a `{ estadoFisico, ubicacionDeclarada }`.
-- `equiposConEstado(db, estado)`: ids de los equipos en ese estado físico.
 
-Seguimiento depende de catálogo para verificar los equipos
-([c4.md](arquitectura/c4.md)), así que catálogo no importa seguimiento: declara
-la interfaz `Seguimiento` que necesita y `app.ts` le pasa esas tres funciones al
-ensamblar los módulos. Así no hay ciclo entre ellos (ADR 0001).
+`backend/src/modules/alquileres/index.ts` exporta lo que catálogo necesita para
+el estado mostrado ([disponibilidad.md](disponibilidad.md)):
+
+- `estadosMostrados(db, estadosFisicos)`: `Map` de id al estado mostrado.
+- `equiposConEstadoMostrado(db, estado)`: ids de los equipos en ese estado
+  mostrado, para el filtro de la lista.
+
+Seguimiento depende de catálogo para verificar los equipos, y alquileres, para
+leer los equipos y su tarifa ([c4.md](arquitectura/c4.md)), así que catálogo no
+importa ninguno de los dos: declara las interfaces `Seguimiento` y `Alquileres`
+que necesita y `app.ts` le pasa esas cuatro funciones al ensamblar los módulos.
+Así no hay ciclos (ADR 0001).
 
 Un equipo sin fila en `estados_equipo`, que solo puede existir si se insertó sin
 pasar por la API, se muestra como disponible en la bodega, pero no aparece al
@@ -105,7 +114,7 @@ provisional de Equipos. Los datos llegan con loaders y se guardan con actions
 (ADR 0007).
 
 - `/equipos`: tabla con código, nombre, categoría, número de serie, tarifa
-  diaria en lempiras y estado físico. La búsqueda, los filtros de categoría y
+  diaria en lempiras y estado mostrado. La búsqueda, los filtros de categoría y
   estado y la página están en la URL. Enlaza a «Categorías» y a «Nuevo equipo».
 - `/equipos/nuevo` y `/equipos/:id/editar`: formulario con react-hook-form y
   `equipoSchema`. Envía los valores ya normalizados. Los errores, locales o de

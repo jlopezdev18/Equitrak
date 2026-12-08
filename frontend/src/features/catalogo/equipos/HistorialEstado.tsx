@@ -1,7 +1,7 @@
 import type { PaginaHistorial } from '@equitrak/shared'
 import { useId } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import EstadoFisicoBadge from './EstadoFisicoBadge.tsx'
+import EstadoBadge from './EstadoBadge.tsx'
 import { formatearFechaHora } from './formato.ts'
 
 /**
@@ -48,9 +48,9 @@ export default function HistorialEstado({ historial }: { historial: PaginaHistor
                     <td className="equipos-nowrap">
                       <time dateTime={creadoEn}>{formatearFechaHora(creadoEn)}</time>
                     </td>
-                    <td>{estadoAnterior ? <EstadoFisicoBadge estado={estadoAnterior} /> : '—'}</td>
+                    <td>{estadoAnterior ? <EstadoBadge estado={estadoAnterior} /> : '—'}</td>
                     <td>
-                      <EstadoFisicoBadge estado={estadoNuevo} />
+                      <EstadoBadge estado={estadoNuevo} />
                     </td>
                     <td className="equipos-wrap">{ubicacion}</td>
                     <td className="equipos-wrap">{nota ?? '—'}</td>

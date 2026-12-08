@@ -3,7 +3,7 @@ import { Link, useLoaderData } from 'react-router'
 import { useCurrentAccount } from '../../auth/session.ts'
 import { formatDate } from '../../clientes/format.ts'
 import BajaYReactivacion from './BajaYReactivacion.tsx'
-import EstadoFisicoBadge from './EstadoFisicoBadge.tsx'
+import EstadoBadge from './EstadoBadge.tsx'
 import HistorialEstado from './HistorialEstado.tsx'
 import type { equipoLoader } from './loaders.ts'
 import UbicacionDeclarada from './UbicacionDeclarada.tsx'
@@ -19,6 +19,7 @@ export default function EquipoDetallePage() {
     categoria,
     tarifaDiaria,
     estadoFisico,
+    estadoMostrado,
     ubicacionDeclarada,
     creadoEn,
   } = equipo
@@ -50,7 +51,7 @@ export default function EquipoDetallePage() {
         <div>
           <dt>Estado</dt>
           <dd>
-            <EstadoFisicoBadge estado={estadoFisico} />
+            <EstadoBadge estado={estadoMostrado} />
           </dd>
         </div>
         <div>
