@@ -1,5 +1,6 @@
 import {
   diasDeAlquiler,
+  hoyEnTegucigalpa,
   importeDeLinea,
   sumarImportes,
   type Alquiler,
@@ -13,7 +14,7 @@ import { nombresDelPersonal } from '../auth/index.ts'
 import { obtenerEquipos, obtenerTodosLosEquipos } from '../catalogo/index.ts'
 import { obtenerCliente, obtenerClientesActivos } from '../clientes/index.ts'
 import { equiposConEstado, obtenerEstadosFisicos } from '../seguimiento/index.ts'
-import { estadoDelAlquiler } from './estado.ts'
+import { diasDeAtraso, estadoDelAlquiler, estaVencido } from './estado.ts'
 import {
   buscarAlquiler,
   buscarLineas,
@@ -149,7 +150,10 @@ export async function crearReserva(
   return verAlquiler(db, alquilerId)
 }
 
-/** El alquiler con sus líneas, su estado deducido y el total estimado. */
+/**
+ * El alquiler con sus líneas, su estado deducido, si está vencido hoy en
+ * Tegucigalpa, los días de atraso de cada línea y el total estimado.
+ */
 export async function verAlquiler(db: Db, id: number): Promise<Alquiler> {
   const alquiler = await buscarAlquiler(db, id)
   if (!alquiler) throw alquilerNoEncontrado()
@@ -164,6 +168,7 @@ export async function verAlquiler(db: Db, id: number): Promise<Alquiler> {
     nombresDelPersonal(db, [alquiler.registradoPor]),
   ])
   const equiposPorId = new Map(equipos.map((equipo) => [equipo.id, equipo]))
+  const hoy = hoyEnTegucigalpa()
 
   const lineas: LineaDeAlquiler[] = filas.map((fila) => {
     const equipo = equiposPorId.get(fila.equipoId)
@@ -179,6 +184,7 @@ export async function verAlquiler(db: Db, id: number): Promise<Alquiler> {
       tarifaDiaria: fila.tarifaDiaria,
       importe: importeDeLinea(fila.tarifaDiaria, dias),
       estado: fila.estado,
+      diasDeAtraso: diasDeAtraso(fila, hoy),
     }
   })
 
@@ -193,6 +199,7 @@ export async function verAlquiler(db: Db, id: number): Promise<Alquiler> {
       canceladoEn: alquiler.canceladoEn,
       lineas: filas.map(({ estado }) => estado),
     }),
+    vencido: estaVencido(filas, hoy),
     lineas,
     total: sumarImportes(lineas.map(({ importe }) => importe)),
   }

@@ -1,5 +1,13 @@
 // Ayudantes de las pruebas de alquileres: abren una ruta con sesión y la API simulada.
-import { hoyEnTegucigalpa, sumarDias, type Alquiler, type OpcionesReserva } from '@equitrak/shared'
+import {
+  hoyEnTegucigalpa,
+  sumarDias,
+  type Alquiler,
+  type ClienteConAlquileres,
+  type OpcionesReserva,
+  type PaginaAlquileres,
+  type ResumenAlquiler,
+} from '@equitrak/shared'
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
@@ -31,6 +39,7 @@ export const alquiler: Alquiler = {
   registradoPor: 'Ana López',
   creadoEn: '2026-12-07T15:00:00.000Z',
   estado: 'reservado',
+  vencido: false,
   total: '15300.50',
   lineas: [
     {
@@ -44,6 +53,7 @@ export const alquiler: Alquiler = {
       tarifaDiaria: '4500.00',
       importe: '13500.00',
       estado: 'reservada',
+      diasDeAtraso: 0,
     },
     {
       id: 31,
@@ -56,11 +66,55 @@ export const alquiler: Alquiler = {
       tarifaDiaria: '1800.50',
       importe: '1800.50',
       estado: 'reservada',
+      diasDeAtraso: 0,
     },
   ],
 }
 
-/** Abre la ruta con la sesión de un empleado, las opciones de reserva y las respuestas que pida la prueba. */
+/** Alquiler reservado de la lista, como lo devuelve GET /api/alquileres. */
+export const reservado: ResumenAlquiler = {
+  id: 12,
+  clienteId: 7,
+  cliente: 'Constructora Lempira',
+  obra: 'Residencial Los Pinos',
+  fechaInicio: '2026-12-10',
+  fechaFin: '2026-12-12',
+  estado: 'reservado',
+  vencido: false,
+  total: '15300.50',
+}
+
+/** Alquiler entregado con una línea vencida. */
+export const vencido: ResumenAlquiler = {
+  id: 9,
+  clienteId: 8,
+  cliente: 'Ana Reyes',
+  obra: 'Casa Reyes',
+  fechaInicio: '2026-11-20',
+  fechaFin: '2026-12-01',
+  estado: 'entregado',
+  vencido: true,
+  total: '27000.00',
+}
+
+/** Clientes con alquileres, para el filtro de la lista. */
+export const clientesConAlquileres: ClienteConAlquileres[] = [
+  { id: 8, nombre: 'Ana Reyes' },
+  { id: 7, nombre: 'Constructora Lempira' },
+]
+
+/** Página de la lista con esos alquileres; el total es su cantidad salvo que se indique otro. */
+export function paginaAlquileres(
+  datos: ResumenAlquiler[],
+  pagina: Partial<PaginaAlquileres> = {},
+): MockResponse {
+  return { status: 200, body: { datos, pagina: 1, limite: 20, total: datos.length, ...pagina } }
+}
+
+/**
+ * Abre la ruta con la sesión de un empleado, las opciones de reserva, una lista
+ * vacía y las respuestas que pida la prueba.
+ */
 export function renderAlquileresRoute(
   path: string,
   responses: Record<string, MockResponse | MockResponse[]> = {},
@@ -68,6 +122,8 @@ export function renderAlquileresRoute(
   const fetchSpy = mockApi({
     'GET /api/auth/yo': { status: 200, body: account },
     'GET /api/alquileres/opciones': { status: 200, body: opciones },
+    'GET /api/alquileres': paginaAlquileres([]),
+    'GET /api/alquileres/clientes': { status: 200, body: clientesConAlquileres },
     ...responses,
   })
   const user = userEvent.setup()

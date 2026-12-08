@@ -2,11 +2,12 @@ import { formatearLempiras } from '@equitrak/shared'
 import { useId } from 'react'
 import { Link, useLoaderData } from 'react-router'
 import { formatDate } from '../clientes/format.ts'
-import { estadoAlquilerLabels, estadoLineaLabels, formatearDia } from './formato.ts'
+import EstadoDelAlquiler from './EstadoDelAlquiler.tsx'
+import { estadoLineaLabels, formatearAtraso, formatearDia } from './formato.ts'
 import type { alquilerLoader } from './loaders.ts'
 
 export default function AlquilerDetallePage() {
-  const { id, clienteId, cliente, obra, estado, registradoPor, creadoEn, lineas, total } =
+  const { id, clienteId, cliente, obra, estado, vencido, registradoPor, creadoEn, lineas, total } =
     useLoaderData<typeof alquilerLoader>()
   const lineasId = useId()
 
@@ -31,9 +32,7 @@ export default function AlquilerDetallePage() {
         <div>
           <dt>Estado</dt>
           <dd>
-            <span className="alquileres-badge" data-estado={estado}>
-              {estadoAlquilerLabels[estado]}
-            </span>
+            <EstadoDelAlquiler estado={estado} vencido={vencido} />
           </dd>
         </div>
         <div>
@@ -72,7 +71,16 @@ export default function AlquilerDetallePage() {
                 <td className="alquileres-number">{linea.dias}</td>
                 <td className="alquileres-number">{formatearLempiras(linea.tarifaDiaria)}</td>
                 <td className="alquileres-number">{formatearLempiras(linea.importe)}</td>
-                <td>{estadoLineaLabels[linea.estado]}</td>
+                <td>
+                  <span className="alquileres-estado">
+                    {estadoLineaLabels[linea.estado]}
+                    {linea.diasDeAtraso > 0 ? (
+                      <span className="alquileres-badge alquileres-vencido">
+                        {formatearAtraso(linea.diasDeAtraso)}
+                      </span>
+                    ) : null}
+                  </span>
+                </td>
               </tr>
             ))}
           </tbody>

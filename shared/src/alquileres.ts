@@ -178,9 +178,11 @@ export interface LineaDeAlquiler {
   /** Tarifa diaria por días, en lempiras. */
   importe: string
   estado: EstadoLinea
+  /** Días desde la fecha de fin si la línea está vencida (entregada y sin devolver); si no, 0. */
+  diasDeAtraso: number
 }
 
-/** Alquiler con sus líneas, como lo devuelven POST y GET /api/alquileres. */
+/** Alquiler con sus líneas, como lo devuelven POST /api/alquileres y GET /api/alquileres/:id. */
 export interface Alquiler {
   id: number
   clienteId: number
@@ -192,6 +194,8 @@ export interface Alquiler {
   /** Fecha ISO del registro. */
   creadoEn: string
   estado: EstadoAlquiler
+  /** Si alguna línea está vencida: el alquiler vencido es una condición, no un estado. */
+  vencido: boolean
   lineas: LineaDeAlquiler[]
   /** Suma de los importes de las líneas, en lempiras: el total estimado. */
   total: string

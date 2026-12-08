@@ -399,6 +399,7 @@ describe('GET /api/alquileres/:id', () => {
       registradoPor: 'Luis Mejía',
       creadoEn: alquiler.creadoEn.toISOString(),
       estado: 'reservado',
+      vencido: false,
       total: '15000.00',
       lineas: [
         {
@@ -412,6 +413,7 @@ describe('GET /api/alquileres/:id', () => {
           tarifaDiaria: '1500.00',
           importe: '15000.00',
           estado: 'reservada',
+          diasDeAtraso: 0,
         },
       ],
     })
@@ -425,6 +427,30 @@ describe('GET /api/alquileres/:id', () => {
     const respuesta = await api().get(`/api/alquileres/${alquiler.id}`)
 
     expect(respuesta.body.estado).toBe('entregado')
+  })
+
+  it('marca vencido el alquiler y da los días de atraso de su línea vencida, según hoy en Tegucigalpa', async () => {
+    const alquiler = await crearAlquiler()
+    const entregada = { estado: 'entregada', fechaEntrega: dia(-10) } as const
+    await crearLinea({
+      ...entregada,
+      alquilerId: alquiler.id,
+      fechaInicio: dia(-10),
+      fechaFin: dia(-3),
+    })
+    await crearLinea({
+      ...entregada,
+      alquilerId: alquiler.id,
+      fechaInicio: dia(-10),
+      fechaFin: dia(0),
+    })
+
+    const respuesta = await api().get(`/api/alquileres/${alquiler.id}`)
+
+    expect(respuesta.body.vencido).toBe(true)
+    expect(
+      respuesta.body.lineas.map(({ diasDeAtraso }: { diasDeAtraso: number }) => diasDeAtraso),
+    ).toEqual([3, 0])
   })
 
   it.each(['999', 'abc', '0', '2147483648'])('responde 404 para el id %j', async (id) => {

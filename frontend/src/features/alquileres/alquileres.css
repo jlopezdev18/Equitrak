@@ -318,6 +318,19 @@
   background: #eef1f2;
 }
 
+/* Vencido: una condición del alquiler y de su línea, con texto además del color. */
+.alquileres .alquileres-estado {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.alquileres .alquileres-badge.alquileres-vencido {
+  color: var(--color-error);
+  background: #fdeeea;
+}
+
 /* Breakpoints. */
 @media (min-width: 40rem) {
   .alquileres .alquileres-details {
