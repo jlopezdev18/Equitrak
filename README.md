@@ -188,11 +188,25 @@ La configuración se lee de variables de entorno, o de `backend/.env` si existe,
 se valida con Zod al arrancar. Si una variable falta o no es válida, el servidor
 muestra cuál y no arranca:
 
-| Variable       | Valor por defecto | Descripción                                          |
-| -------------- | ----------------- | ---------------------------------------------------- |
-| `DATABASE_URL` | Obligatoria       | URL de PostgreSQL (`postgres://` o `postgresql://`). |
-| `PORT`         | `3000`            | Puerto del servidor.                                 |
-| `NODE_ENV`     | `development`     | `development`, `test` o `production`.                |
+| Variable             | Valor por defecto                 | Descripción                                                   |
+| -------------------- | --------------------------------- | ------------------------------------------------------------- |
+| `DATABASE_URL`       | Obligatoria                       | URL de PostgreSQL (`postgres://` o `postgresql://`).          |
+| `PORT`               | `3000`                            | Puerto del servidor.                                          |
+| `NODE_ENV`           | `development`                     | `development`, `test` o `production`.                         |
+| `SMS_PROVEEDOR`      | `consola`; `twilio` en producción | `consola` o `twilio`. En producción solo se acepta `twilio`.  |
+| `TWILIO_ACCOUNT_SID` | Obligatoria con `twilio`          | Account SID de Twilio (`AC…`).                                |
+| `TWILIO_AUTH_TOKEN`  | Obligatoria con `twilio`          | Auth Token de Twilio.                                         |
+| `TWILIO_FROM`        | Obligatoria con `twilio`          | Número de Twilio que envía los SMS, en formato E.164 (`+1…`). |
+
+Los SMS salen por el _adapter_ `EnviadorSms` del módulo `notificaciones`
+(ADR 0009). Con `consola`, en desarrollo y pruebas, cada SMS se escribe en el log
+y no se envía nada; las pruebas leen los mensajes de `EnviadorSmsConsola.enviados`.
+Con `twilio`, la API llama a la API REST de Twilio y, si falla, lanza un
+`ErrorEnvioSms` (502 `SMS_NO_ENVIADO`) cuyo detalle no incluye las claves.
+
+Para probar un envío real en local, pon `SMS_PROVEEDOR=twilio` y las tres
+variables de Twilio en `backend/.env`. La cuenta de prueba de Twilio solo envía a
+números verificados en **Phone Numbers → Verified Caller IDs**.
 
 Todos los errores de la API usan el formato común
 `{ "error": { "codigo", "mensaje", "campos"? } }`, definido en `@equitrak/shared`.
@@ -381,7 +395,10 @@ Se hace una sola vez:
    `orgId` y `projectId` en `.vercel/project.json`.
 2. En Vercel, en **Settings → Environment Variables**, define `DATABASE_URL`
    para _Production_ con la cadena _pooled_ de Neon (host con `-pooler`) del rol
-   `equitrak_api` (ver [Rol de la API](#rol-de-la-api)).
+   `equitrak_api` (ver [Rol de la API](#rol-de-la-api)). Define también
+   `NODE_ENV=production`, `SMS_PROVEEDOR=twilio`, `TWILIO_ACCOUNT_SID`,
+   `TWILIO_AUTH_TOKEN` y `TWILIO_FROM`: sin las claves de Twilio, la API no
+   arranca en producción.
 3. En GitHub, en **Settings → Secrets and variables → Actions**, crea estos
    secretos:
 
