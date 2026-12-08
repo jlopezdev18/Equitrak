@@ -116,3 +116,15 @@ export {
   type TasaIsvVigente,
   type ValoresTasaIsv,
 } from './facturas.ts'
+export {
+  excedeElSaldo,
+  filtrosDePago,
+  metodosPago,
+  pagoSchema,
+  saldoDeFactura,
+  type DatosPago,
+  type FiltroDePago,
+  type MetodoPago,
+  type Pago,
+  type ValoresPago,
+} from './pagos.ts'
