@@ -1,4 +1,4 @@
-import { equipoSchema, estadosFisicos } from '@equitrak/shared'
+import { equipoSchema, estadosMostrados } from '@equitrak/shared'
 import { Router } from 'express'
 import { z } from 'zod'
 import type { Db } from '../../../shared/db.ts'
@@ -10,7 +10,7 @@ import {
   editarEquipo,
   equipoNoEncontrado,
   verEquipo,
-  type Seguimiento,
+  type Dependencias,
 } from './service.ts'
 
 /** Mayor valor de una columna `integer` de PostgreSQL. */
@@ -22,7 +22,7 @@ const consultaSchema = z.object({
   limite: z.coerce.number().int().min(1).max(100).default(20),
   busqueda: z.string().trim().optional(),
   categoria: z.coerce.number().int().min(1).max(ID_MAXIMO).optional(),
-  estado: z.enum(estadosFisicos).optional(),
+  estado: z.enum(estadosMostrados).optional(),
 })
 
 /** El id de la URL. Uno que no es un entero positivo no puede existir: 404. */
@@ -36,7 +36,7 @@ function idDe(valor: string): number {
  * Rutas de /api/equipos. Todo el personal con sesión lista, da de alta y edita
  * equipos; solo el admin cambia la tarifa diaria.
  */
-export function crearRutasEquipos(db: Db, seguimiento: Seguimiento) {
+export function crearRutasEquipos(db: Db, dependencias: Dependencias) {
   const rutas = Router()
   rutas.use(requiereSesion(db))
 
@@ -44,7 +44,7 @@ export function crearRutasEquipos(db: Db, seguimiento: Seguimiento) {
     const { pagina, limite, categoria, ...filtros } = validar(consultaSchema, req.query)
     const { datos, total } = await buscarEquipos(
       db,
-      seguimiento,
+      dependencias,
       { ...filtros, categoriaId: categoria },
       { pagina, limite },
     )
@@ -53,18 +53,18 @@ export function crearRutasEquipos(db: Db, seguimiento: Seguimiento) {
 
   rutas.post('/', async (req, res) => {
     const datos = validar(equipoSchema, req.body)
-    const equipo = await darDeAltaEquipo(db, seguimiento, datos, cuentaActual(res).id)
+    const equipo = await darDeAltaEquipo(db, dependencias, datos, cuentaActual(res).id)
     res.status(201).json(equipo)
   })
 
   rutas.get('/:id', async (req, res) => {
-    res.json(await verEquipo(db, seguimiento, idDe(req.params.id)))
+    res.json(await verEquipo(db, dependencias, idDe(req.params.id)))
   })
 
   rutas.put('/:id', async (req, res) => {
     const id = idDe(req.params.id)
     const datos = validar(equipoSchema, req.body)
-    res.json(await editarEquipo(db, seguimiento, id, datos, cuentaActual(res).rol))
+    res.json(await editarEquipo(db, dependencias, id, datos, cuentaActual(res).rol))
   })
 
   return rutas
