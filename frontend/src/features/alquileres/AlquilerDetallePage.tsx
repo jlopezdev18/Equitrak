@@ -3,6 +3,7 @@ import { useId } from 'react'
 import { Link, useLoaderData } from 'react-router'
 import { formatDate } from '../clientes/format.ts'
 import CancelarReserva from './CancelarReserva.tsx'
+import Devoluciones from './Devoluciones.tsx'
 import Entregas from './Entregas.tsx'
 import EstadoDelAlquiler from './EstadoDelAlquiler.tsx'
 import { estadoLineaLabels, formatearAtraso, formatearDia } from './formato.ts'
@@ -81,6 +82,11 @@ export default function AlquilerDetallePage() {
                         {formatearAtraso(linea.diasDeAtraso)}
                       </span>
                     ) : null}
+                    {linea.cargoPorRetraso && linea.cargoPorRetraso !== '0.00' ? (
+                      <span className="alquileres-cargo">
+                        {`Cargo por retraso: ${formatearLempiras(linea.cargoPorRetraso)}`}
+                      </span>
+                    ) : null}
                   </span>
                 </td>
               </tr>
@@ -98,6 +104,7 @@ export default function AlquilerDetallePage() {
         </table>
       </div>
       {estado === 'cancelado' ? null : <Entregas alquilerId={id} lineas={lineas} />}
+      {estado === 'entregado' ? <Devoluciones alquilerId={id} lineas={lineas} /> : null}
       <CancelarReserva alquilerId={id} estado={estado} numeroDeLineas={lineas.length} />
     </div>
   )

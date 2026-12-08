@@ -1,8 +1,8 @@
 # Alquileres: reservas y lista
 
-**Cards:** JOS-47 (reserva), JOS-49 (lista y vencidos), JOS-50 (cancelación)
-y JOS-51 (entrega). **Estado:** implementado con pruebas automatizadas;
-revisión visual pendiente (VIS-10, VIS-11, VIS-12 y VIS-13).
+**Cards:** JOS-47 (reserva), JOS-49 (lista y vencidos), JOS-50 (cancelación),
+JOS-51 (entrega) y JOS-52 (devolución). **Estado:** implementado con pruebas
+automatizadas; revisión visual pendiente (VIS-10 a VIS-14).
 
 ## 1. Objetivo
 
@@ -79,7 +79,8 @@ línea.
 - El **alquiler** es `{ id, clienteId, cliente, obra, registradoPor, creadoEn,
 estado, vencido, lineas, total }`, y cada **línea**, `{ id, equipoId,
 codigoInterno, equipo, fechaInicio, fechaFin, dias, tarifaDiaria, importe,
-estado, diasDeAtraso }`. `diasDeAtraso` es 0 si la línea no está vencida.
+estado, diasDeAtraso, cargoPorRetraso }`. `diasDeAtraso` es 0 si la línea no
+  está vencida, y `cargoPorRetraso` es null hasta que la línea se devuelve.
   `cliente`, `equipo` y `registradoPor` son nombres; los importes van en
   lempiras con 2 decimales.
 
@@ -475,3 +476,128 @@ La API se prueba contra PostgreSQL real, con el rol de la API:
 | VIS-11 | Revisar la sección «Entregas» y su confirmación en escritorio y a 320px. | Filas con el equipo y las fechas, botón a todo el ancho en móvil, confirmación resaltada y foco visible. |
 
 **Estado de VIS-11:** pendiente, como VIS-10.
+
+## 8. Devolución de una línea
+
+**Card:** JOS-52. La **devolución** es el momento en que el equipo de una línea
+vuelve a la empresa, y el **cargo por retraso** es la tarifa diaria por cada día
+de atraso (`CONTEXT.md`). Cada línea se devuelve por separado (ADR 0013), como
+en la secuencia de la sección 6 de [uml.md](arquitectura/uml.md).
+
+### Reglas
+
+- Solo se devuelve una línea **entregada**. Su equipo debe figurar como
+  alquilado.
+- La **fecha de devolución** es hoy en Tegucigalpa (`hoyEnTegucigalpa`). Las
+  fechas son días completos, no instantes.
+- **Cargo por retraso:** `cargoPorRetraso(linea, fechaDevolucion)` (`estado.ts`)
+  multiplica la tarifa diaria copiada en la línea por `diasDeAtraso(linea,
+fechaDevolucion)`, la misma función que marca los vencidos. Devolverla
+  hasta su fecha de fin, incluido ese día, cuesta L 0.00. Un día después, una
+  tarifa; 3 días tarde con L 1,500.00 diarios, L 4,500.00.
+- **Condición del equipo:** en buen estado queda **disponible**; con daños, **en
+  mantenimiento**. En ambos casos su ubicación declarada pasa a la bodega
+  (`UBICACION_BODEGA`).
+- En **una sola transacción**, la línea pasa a `devuelta` con su fecha, su cargo
+  y la condición (`devuelta_con_danos`), y seguimiento (`cambiarEstado`) cambia
+  el estado físico del equipo. El historial anota «Devolución del alquiler n.º
+  N en buen estado.» o «… con daños.», seguida de la nota si la hay, a nombre de
+  quien recibe el equipo. Si algo falla, la línea sigue entregada y el equipo,
+  alquilado en la obra.
+- El alquiler pasa a `devuelto` con la última línea, porque su estado se deduce
+  de las líneas (`estadoDelAlquiler`).
+- **Concurrencia:** la transacción bloquea el alquiler (`FOR SHARE`) y la línea
+  (`FOR UPDATE`), como la entrega. Dos devoluciones simultáneas de la misma
+  línea registran una sola.
+- **Factura (JOS-53):** se emitirá en esta misma transacción al devolver la
+  última línea. `registrarDevolucion` (`devolucion.ts`) marca el punto de
+  extensión. Para que dos devoluciones simultáneas de las dos últimas líneas no
+  se salten la factura, JOS-53 debe bloquear todas las líneas del alquiler
+  (`bloquearLineasDelAlquiler`) antes de comprobar si quedan por devolver.
+- **Orden de mantenimiento (JOS-54):** la devolución con daños no la abre. El
+  equipo queda en mantenimiento y JOS-54 permite abrirle una orden sin otro
+  cambio de estado.
+
+### API
+
+| Método y ruta                                       | Cuerpo                | Respuesta                                          |
+| --------------------------------------------------- | --------------------- | -------------------------------------------------- |
+| `POST /api/alquileres/:id/lineas/:linea/devolucion` | `{ condicion, nota }` | 200 alquiler con la línea devuelta, 400, 404 o 409 |
+
+`condicion` es `buen_estado` o `con_danos` (`devolucionSchema` en `shared`), y
+`nota` es opcional, de hasta 500 caracteres. Exige sesión y la usa cualquier
+miembro del personal. Errores, siempre sin cambiar nada:
+
+| Estado | Código                 | Cuándo                                                                    |
+| ------ | ---------------------- | ------------------------------------------------------------------------- |
+| 400    | `VALIDACION`           | Falta la condición, no es válida o la nota pasa de 500 caracteres.        |
+| 404    | `NO_ENCONTRADO`        | El alquiler no existe, o la línea no existe o es de otro alquiler.        |
+| 409    | `LINEA_NO_DEVOLVIBLE`  | La línea aún no se ha entregado, ya se devolvió o está cancelada.         |
+| 409    | `EQUIPO_NO_DEVOLVIBLE` | El equipo no figura como alquilado; por ejemplo, un admin lo dio de baja. |
+
+### Vista
+
+Mientras el alquiler está `entregado`, el detalle tiene, debajo de «Entregas»,
+la sección «Devoluciones» con una fila por línea entregada: su equipo, sus
+fechas y «Registrar devolución». Sin líneas en la obra, dice «No quedan equipos
+en la obra.».
+
+- «Registrar devolución» abre un formulario (react-hook-form con
+  `devolucionSchema`) con el foco en la primera condición. Antes de confirmar
+  muestra los **días de atraso** y el **cargo por retraso**: el atraso lo
+  calcula la API para hoy (`diasDeAtraso` del detalle), así que no depende del
+  reloj del navegador.
+- «Condición del equipo» es un grupo de opciones sin valor inicial: hay que
+  elegir una. Al elegirla se dice dónde quedará el equipo. Sin elegirla, el
+  error se asocia al grupo y no se llama a la API.
+- Al confirmar, la región `status` anuncia «Devolución registrada: … quedó
+  disponible (o en mantenimiento) en la bodega. Cargo por retraso: L …», y el
+  detalle se vuelve a cargar. En la tabla, una línea devuelta con cargo muestra
+  «Cargo por retraso: L …» junto a «Devuelta».
+- «Cancelar» cierra el formulario y devuelve el foco al botón. Un rechazo de la
+  API aparece en un `alert` junto a esa línea.
+
+### Casos de prueba
+
+Automatizados en
+[Devoluciones.test.tsx](../frontend/src/features/alquileres/Devoluciones.test.tsx);
+los de la API, en
+[devolucion.test.ts](../backend/src/modules/alquileres/devolucion.test.ts), y
+los del cálculo, en [estado.test.ts](../backend/src/modules/alquileres/estado.test.ts).
+
+| ID     | Acción o condición                                          | Resultado observable                                                                                |
+| ------ | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| DEV-01 | Abrir un alquiler con una línea entregada y otra reservada. | «Registrar devolución» solo en la entregada.                                                        |
+| DEV-02 | Abrir un alquiler reservado.                                | No aparece la sección «Devoluciones».                                                               |
+| DEV-03 | Abrir el formulario de una línea con 3 días de atraso.      | «3 días» de atraso y su cargo; el foco, en «En buen estado».                                        |
+| DEV-04 | Abrir el formulario de una línea sin atraso.                | «Sin atraso» y «L 0.00».                                                                            |
+| DEV-05 | Confirmar sin elegir la condición.                          | El error describe el grupo «Condición del equipo», marcado como inválido, y no se llama a la API.   |
+| DEV-06 | Elegir «En buen estado» y después «Con daños».              | «… disponible en la bodega.» y después «… en mantenimiento en la bodega.»                           |
+| DEV-07 | Confirmar con daños y una nota.                             | Se envían la condición y la nota, el aviso va en `status` y la línea muestra «Devuelta» y su cargo. |
+| DEV-08 | Pulsar «Cancelar».                                          | Se cierra el formulario, el foco vuelve al botón y no se llama a la API.                            |
+| DEV-09 | La API responde 409 `LINEA_NO_DEVOLVIBLE`.                  | El mensaje aparece en un `alert` junto a esa línea.                                                 |
+
+La API se prueba contra PostgreSQL real, con el rol de la API:
+
+- **Cargo:** L 0.00 al devolver antes o el mismo día de la fecha de fin, y
+  L 4,500.00 al devolver 3 días tarde una línea de L 1,500.00 diarios. Las
+  pruebas unitarias cubren también un día después y el cambio de mes.
+- **Equipo:** en buen estado queda `disponible` en la bodega; con daños, `en_mantenimiento` en la bodega.
+- **Historial:** anota el cambio con la condición, la nota y el miembro del
+  personal de la sesión.
+- **Estado del alquiler:** sigue `entregado` mientras quede otra línea en la
+  obra, y pasa a `devuelto` con la última.
+- **Rechazos:** 409 `LINEA_NO_DEVOLVIBLE` para una línea reservada, devuelta o
+  cancelada; 409 `EQUIPO_NO_DEVOLVIBLE` si el equipo está fuera de servicio;
+  400 sin condición; 404 si el alquiler o la línea no existen o los ids no son
+  válidos; y 401 sin sesión.
+- **Transacción y concurrencia:** con el historial forzado a fallar responde 500
+  sin cambiar nada, y dos devoluciones simultáneas responden 200 y 409.
+
+### Revisión visual
+
+| ID     | Comprobación                                                                   | Resultado esperado                                                                                                             |
+| ------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| VIS-14 | Revisar «Devoluciones» y su formulario en escritorio y a 320px, con un atraso. | Atraso y cargo legibles, opciones de 44px de alto, nota a todo el ancho, botones sin desbordar y foco visible en cada control. |
+
+**Estado de VIS-14:** pendiente, como VIS-10.

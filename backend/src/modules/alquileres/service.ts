@@ -185,6 +185,7 @@ export async function verAlquiler(db: Db, id: number): Promise<Alquiler> {
       importe: importeDeLinea(fila.tarifaDiaria, dias),
       estado: fila.estado,
       diasDeAtraso: diasDeAtraso(fila, hoy),
+      cargoPorRetraso: fila.cargoPorRetraso,
     }
   })
 

@@ -54,6 +54,8 @@ export {
   type ValoresUbicacion,
 } from './seguimiento.ts'
 export {
+  condicionesDevolucion,
+  devolucionSchema,
   diasDeAlquiler,
   estadosAlquiler,
   estadosLinea,
@@ -64,12 +66,15 @@ export {
   sumarImportes,
   type Alquiler,
   type ClienteReservable,
+  type CondicionDevolucion,
+  type DatosDevolucion,
   type DatosReserva,
   type EquipoReservable,
   type EstadoAlquiler,
   type EstadoLinea,
   type LineaDeAlquiler,
   type OpcionesReserva,
+  type ValoresDevolucion,
   type ValoresReserva,
 } from './alquileres.ts'
 export {

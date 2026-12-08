@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diasDeAtraso, estadoDelAlquiler, estaVencido } from './estado.ts'
+import { cargoPorRetraso, diasDeAtraso, estadoDelAlquiler, estaVencido } from './estado.ts'
 
 describe('estadoDelAlquiler (ADR 0013)', () => {
   it.each([
@@ -33,6 +33,26 @@ describe('diasDeAtraso', () => {
     [0, 'cancelada', 'cancelada', '2027-03-01'],
   ] as const)('son %i para una línea %s', (dias, _caso, estado, fechaFin) => {
     expect(diasDeAtraso({ estado, fechaFin }, hoy)).toBe(dias)
+  })
+})
+
+describe('cargoPorRetraso (CONTEXT.md, Cargo por retraso)', () => {
+  const linea = { estado: 'entregada', fechaFin: '2027-03-12', tarifaDiaria: '1500.00' } as const
+
+  it.each([
+    ['0.00', 'se devuelve antes de su fecha de fin', '2027-03-10'],
+    ['0.00', 'se devuelve el mismo día de su fecha de fin', '2027-03-12'],
+    ['1500.00', 'se devuelve un día después', '2027-03-13'],
+    ['4500.00', 'se devuelve 3 días tarde', '2027-03-15'],
+  ] as const)('es L %s si la línea %s', (cargo, _caso, fechaDevolucion) => {
+    expect(cargoPorRetraso(linea, fechaDevolucion)).toBe(cargo)
+  })
+
+  it('cuenta los días de atraso a través del cambio de mes', () => {
+    const deFebrero = { ...linea, fechaFin: '2027-02-27', tarifaDiaria: '850.25' }
+
+    // Del 27 de febrero al 2 de marzo de 2027 hay 3 días de atraso.
+    expect(cargoPorRetraso(deFebrero, '2027-03-02')).toBe('2550.75')
   })
 })
 

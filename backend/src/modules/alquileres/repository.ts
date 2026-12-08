@@ -87,6 +87,27 @@ export async function marcarEntregada(
     .where(eq(lineasAlquiler.id, lineaId))
 }
 
+/** Marca la línea como devuelta ese día, con su cargo por retraso y la condición del equipo. */
+export async function marcarDevuelta(
+  tx: Transaccion,
+  {
+    lineaId,
+    fechaDevolucion,
+    cargoPorRetraso,
+    devueltaConDanos,
+  }: {
+    lineaId: number
+    fechaDevolucion: string
+    cargoPorRetraso: string
+    devueltaConDanos: boolean
+  },
+): Promise<void> {
+  await tx
+    .update(lineasAlquiler)
+    .set({ estado: 'devuelta', fechaDevolucion, cargoPorRetraso, devueltaConDanos })
+    .where(eq(lineasAlquiler.id, lineaId))
+}
+
 /**
  * Si la escritura falló porque el equipo ya tiene otra línea activa con días en
  * común: código 23P01 de la restricción de exclusión. Drizzle envuelve el error
