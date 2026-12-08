@@ -133,7 +133,7 @@ los reportes:
   menos, como `{ id, alquilerId, clienteId, equipoId, fechaFin, diasDeAtraso }`.
 - `lineasQueVencenManana(db, hoy?)`: las líneas entregadas cuya fecha de fin es
   el día siguiente a `hoy`, como `{ id, alquilerId, clienteId, equipoId,
-fechaFin }`. Son las que reciben el recordatorio (ADR 0009).
+fechaFin }`. Son las que reciben el recordatorio (ADR 0017).
 
 Ambas usan el índice `lineas_alquiler_estado_fecha_fin_idx`.
 

@@ -8,7 +8,7 @@ import { lineasAlquiler } from '../alquileres/schema.ts'
 export const tipoNotificacion = pgEnum('tipo_notificacion', ['recordatorio', 'aviso_vencimiento'])
 
 /**
- * Un SMS enviado por línea y tipo (ADR 0009): la tarea registra la fila antes de
+ * Un mensaje enviado por línea y tipo (ADR 0017): la tarea registra la fila antes de
  * enviar, y si Twilio falla la borra para reintentar. creado_en es el envío.
  */
 export const notificacionesEnviadas = pgTable(

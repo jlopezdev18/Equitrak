@@ -58,7 +58,7 @@ export async function lineasVencidas(
 
 /**
  * Líneas entregadas cuya fecha de fin es mañana en Tegucigalpa, o el día después
- * de `hoy`. Las usa el recordatorio por SMS (ADR 0009).
+ * de `hoy`. Las usa el recordatorio por WhatsApp (ADR 0017).
  */
 export function lineasQueVencenManana(
   db: Db,

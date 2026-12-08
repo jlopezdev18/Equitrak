@@ -18,7 +18,7 @@ la API:
   documento, teléfono y dirección. Se guardan sin los espacios externos.
 - El **documento** es único. Un duplicado responde 409 `DOCUMENTO_REGISTRADO`
   con el error en el campo `documento`, y el formulario lo muestra junto a él.
-- El **teléfono** se guarda en E.164, el formato que acepta Twilio (ADR 0009).
+- El **teléfono** se guarda en E.164, el formato que acepta Twilio (ADR 0017).
   `normalizarTelefono` ignora espacios, guiones, puntos y paréntesis:
   - 8 dígitos sin «+» son un número de Honduras: `9999-0000` → `+50499990000`.
   - Con «+», el número ya trae su código de país: `+1 555 123 4567` →
