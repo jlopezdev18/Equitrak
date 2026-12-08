@@ -1,18 +1,20 @@
 import { reservaSchema } from '@equitrak/shared'
 import { Router } from 'express'
 import type { Db } from '../../shared/db.ts'
-import { validar } from '../../shared/errors.ts'
+import { validar, type ErrorApp } from '../../shared/errors.ts'
 import { cuentaActual, requiereSesion } from '../auth/index.ts'
+import { cancelarAlquiler } from './cancelacion.ts'
+import { lineaNoEncontrada, registrarEntrega } from './entrega.ts'
 import { clientesConAlquileres, consultaListaSchema, listarAlquileres } from './lista.ts'
 import { alquilerNoEncontrado, crearReserva, opcionesDeReserva, verAlquiler } from './service.ts'
 
 /** Mayor valor de una columna `integer` de PostgreSQL. */
 const ID_MAXIMO = 2_147_483_647
 
-/** El id de la URL. Uno que no es un entero positivo no puede existir: 404. */
-function idDe(valor: string): number {
+/** Un id de la URL. Uno que no es un entero positivo no puede existir: 404. */
+function idDe(valor: string, noExiste: () => ErrorApp = alquilerNoEncontrado): number {
   const id = Number(valor)
-  if (!/^\d+$/.test(valor) || id < 1 || id > ID_MAXIMO) throw alquilerNoEncontrado()
+  if (!/^\d+$/.test(valor) || id < 1 || id > ID_MAXIMO) throw noExiste()
   return id
 }
 
@@ -39,8 +41,18 @@ export function crearRutasAlquileres(db: Db) {
     res.status(201).json(await crearReserva(db, datos, cuentaActual(res).id))
   })
 
+  rutas.post('/:id/cancelacion', async (req, res) => {
+    res.json(await cancelarAlquiler(db, idDe(req.params.id), cuentaActual(res).id))
+  })
+
   rutas.get('/:id', async (req, res) => {
     res.json(await verAlquiler(db, idDe(req.params.id)))
+  })
+
+  rutas.post('/:id/lineas/:linea/entrega', async (req, res) => {
+    const alquilerId = idDe(req.params.id)
+    const lineaId = idDe(req.params.linea, lineaNoEncontrada)
+    res.json(await registrarEntrega(db, { alquilerId, lineaId }, cuentaActual(res).id))
   })
 
   return rutas

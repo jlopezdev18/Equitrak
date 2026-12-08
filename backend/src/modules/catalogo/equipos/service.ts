@@ -1,4 +1,4 @@
-import type { DatosEquipo, EstadoFisico, Rol } from '@equitrak/shared'
+import type { DatosEquipo, EstadoFisico, EstadoMostrado, Rol } from '@equitrak/shared'
 import type { Conexion, Db, Transaccion } from '../../../shared/db.ts'
 import { ErrorApp } from '../../../shared/errors.ts'
 import {
@@ -28,11 +28,26 @@ interface EstadoActual {
 export interface Seguimiento {
   registrarAlta(tx: Transaccion, alta: { equipoId: number; personalId: number }): Promise<void>
   obtenerEstadosFisicos(db: Db, equipoIds: number[]): Promise<Map<number, EstadoActual>>
-  equiposConEstado(db: Db, estado: EstadoFisico): Promise<number[]>
 }
 
-/** Equipo con su estado físico y su ubicación declarada. */
-export type EquipoConEstado = FilaEquipo & EstadoActual
+/**
+ * Lo que catálogo necesita de alquileres, que calcula el estado mostrado con las
+ * reservas (ADR 0008). Alquileres depende de catálogo para leer los equipos y su
+ * tarifa, así que tampoco lo importa: app.ts le pasa estas funciones.
+ */
+export interface Alquileres {
+  estadosMostrados(
+    db: Db,
+    estadosFisicos: ReadonlyMap<number, EstadoFisico>,
+  ): Promise<Map<number, EstadoMostrado>>
+  equiposConEstadoMostrado(db: Db, estado: EstadoMostrado): Promise<number[]>
+}
+
+/** Funciones de otros módulos que app.ts le pasa a catálogo al ensamblarlos. */
+export type Dependencias = Seguimiento & Alquileres
+
+/** Equipo con su estado físico, el estado que ve el personal y su ubicación declarada. */
+export type EquipoConEstado = FilaEquipo & EstadoActual & { estadoMostrado: EstadoMostrado }
 
 /**
  * Estado de un equipo que seguimiento aún no conoce: solo ocurre con equipos
@@ -70,16 +85,31 @@ function traducirError(error: unknown): unknown {
   return error
 }
 
+/**
+ * Los equipos con su estado físico y su ubicación declarada, que da seguimiento,
+ * y su estado mostrado, que calcula alquileres con ese estado físico.
+ */
 async function conEstados(
   db: Db,
-  seguimiento: Seguimiento,
+  dependencias: Dependencias,
   filas: FilaEquipo[],
 ): Promise<EquipoConEstado[]> {
-  const estados = await seguimiento.obtenerEstadosFisicos(
+  const estados = await dependencias.obtenerEstadosFisicos(
     db,
     filas.map(({ id }) => id),
   )
-  return filas.map((fila) => ({ ...fila, ...(estados.get(fila.id) ?? SIN_ESTADO_REGISTRADO) }))
+  const conEstado = filas.map((fila) => ({
+    ...fila,
+    ...(estados.get(fila.id) ?? SIN_ESTADO_REGISTRADO),
+  }))
+  const mostrados = await dependencias.estadosMostrados(
+    db,
+    new Map(conEstado.map(({ id, estadoFisico }) => [id, estadoFisico])),
+  )
+  return conEstado.map((equipo) => ({
+    ...equipo,
+    estadoMostrado: mostrados.get(equipo.id) ?? equipo.estadoFisico,
+  }))
 }
 
 /** El equipo con ese id, o null. Lo usan alquileres y seguimiento, también dentro de sus transacciones. */
@@ -98,26 +128,26 @@ export function obtenerTodosLosEquipos(db: Conexion): Promise<EquipoDelCatalogo[
   return buscarTodosLosEquipos(db)
 }
 
-/** Página de equipos con su estado. El filtro de estado lo resuelve seguimiento. */
+/** Página de equipos con su estado. El filtro de estado mostrado lo resuelve alquileres. */
 export async function buscarEquipos(
   db: Db,
-  seguimiento: Seguimiento,
-  { estado, ...filtros }: Omit<FiltrosEquipos, 'ids'> & { estado?: EstadoFisico },
+  dependencias: Dependencias,
+  { estado, ...filtros }: Omit<FiltrosEquipos, 'ids'> & { estado?: EstadoMostrado },
   paginacion: { pagina: number; limite: number },
 ): Promise<{ datos: EquipoConEstado[]; total: number }> {
-  const ids = estado ? await seguimiento.equiposConEstado(db, estado) : undefined
+  const ids = estado ? await dependencias.equiposConEstadoMostrado(db, estado) : undefined
   const { datos, total } = await listarEquipos(db, { ...filtros, ids }, paginacion)
-  return { datos: await conEstados(db, seguimiento, datos), total }
+  return { datos: await conEstados(db, dependencias, datos), total }
 }
 
 export async function verEquipo(
   db: Db,
-  seguimiento: Seguimiento,
+  dependencias: Dependencias,
   id: number,
 ): Promise<EquipoConEstado> {
   const equipo = await buscarEquipo(db, id)
   if (!equipo) throw equipoNoEncontrado()
-  const [conEstado] = await conEstados(db, seguimiento, [equipo])
+  const [conEstado] = await conEstados(db, dependencias, [equipo])
   return conEstado
 }
 
@@ -127,7 +157,7 @@ export async function verEquipo(
  */
 export async function darDeAltaEquipo(
   db: Db,
-  seguimiento: Seguimiento,
+  dependencias: Dependencias,
   datos: DatosEquipo,
   personalId: number,
 ): Promise<EquipoConEstado> {
@@ -135,13 +165,13 @@ export async function darDeAltaEquipo(
   try {
     equipoId = await db.transaction(async (tx) => {
       const id = await insertarEquipo(tx, datos)
-      await seguimiento.registrarAlta(tx, { equipoId: id, personalId })
+      await dependencias.registrarAlta(tx, { equipoId: id, personalId })
       return id
     })
   } catch (error) {
     throw traducirError(error)
   }
-  return verEquipo(db, seguimiento, equipoId)
+  return verEquipo(db, dependencias, equipoId)
 }
 
 /**
@@ -150,7 +180,7 @@ export async function darDeAltaEquipo(
  */
 export async function editarEquipo(
   db: Db,
-  seguimiento: Seguimiento,
+  dependencias: Dependencias,
   id: number,
   datos: DatosEquipo,
   rol: Rol,
@@ -169,5 +199,5 @@ export async function editarEquipo(
   } catch (error) {
     throw traducirError(error)
   }
-  return verEquipo(db, seguimiento, id)
+  return verEquipo(db, dependencias, id)
 }

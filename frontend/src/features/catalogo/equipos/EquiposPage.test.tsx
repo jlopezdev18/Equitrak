@@ -103,6 +103,18 @@ describe('Lista de equipos', () => {
         .getAllByRole('option')
         .map((option) => option.textContent),
     ).toEqual(['Todas', 'Compactadoras', 'Excavadoras'])
+    expect(
+      within(screen.getByRole('combobox', { name: 'Estado' }))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual([
+      'Todos',
+      'Disponible',
+      'Reservado',
+      'Alquilado',
+      'En mantenimiento',
+      'Fuera de servicio',
+    ])
     await user.selectOptions(categoria, 'Compactadoras')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Estado' }), 'En mantenimiento')
     await user.click(screen.getByRole('button', { name: 'Buscar' }))
@@ -112,6 +124,31 @@ describe('Lista de equipos', () => {
     expect(router.state.location.search).toBe('?categoria=1&estado=en_mantenimiento')
     expect(screen.getByRole('combobox', { name: 'Categoría' })).toHaveValue('1')
     expect(screen.getByRole('combobox', { name: 'Estado' })).toHaveValue('en_mantenimiento')
+  })
+
+  it('DIS-01: un equipo disponible con una reserva futura se muestra «Reservado»', async () => {
+    renderEquiposRoute('/equipos', {
+      'GET /api/equipos': paginaDeEquipos([{ ...equipo, estadoMostrado: 'reservado' }]),
+    })
+
+    const table = await screen.findByRole('table', { name: 'Equipos' })
+    const [, fila] = within(table).getAllByRole('row')
+    expect(within(fila).getAllByRole('cell').at(-1)).toHaveTextContent('Reservado')
+  })
+
+  it('DIS-02: filtra los equipos reservados', async () => {
+    const { user, fetchSpy } = renderEquiposRoute('/equipos', {
+      'GET /api/equipos': paginaDeEquipos([equipo, compactadora]),
+      'GET /api/equipos?estado=reservado': paginaDeEquipos([
+        { ...equipo, estadoMostrado: 'reservado' },
+      ]),
+    })
+
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Estado' }), 'Reservado')
+    await user.click(screen.getByRole('button', { name: 'Buscar' }))
+
+    expect(await screen.findByText('1 equipo')).toBeInTheDocument()
+    expect(requestsTo(fetchSpy, '/api/equipos?estado=reservado')).toHaveLength(1)
   })
 
   it('EQU-05: pagina la lista y conserva los filtros', async () => {

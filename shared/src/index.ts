@@ -72,4 +72,10 @@ export {
   type OpcionesReserva,
   type ValoresReserva,
 } from './alquileres.ts'
+export {
+  estadosMostrados,
+  rangoDeFechasSchema,
+  type EstadoMostrado,
+  type RangoDeFechas,
+} from './disponibilidad.ts'
 export type { ClienteConAlquileres, PaginaAlquileres, ResumenAlquiler } from './lista-alquileres.ts'

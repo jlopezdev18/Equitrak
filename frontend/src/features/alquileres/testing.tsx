@@ -4,6 +4,7 @@ import {
   sumarDias,
   type Alquiler,
   type ClienteConAlquileres,
+  type EquipoReservable,
   type OpcionesReserva,
   type PaginaAlquileres,
   type ResumenAlquiler,
@@ -111,9 +112,24 @@ export function paginaAlquileres(
   return { status: 200, body: { datos, pagina: 1, limite: 20, total: datos.length, ...pagina } }
 }
 
+/** URL de la API con los equipos libres entre esos días. */
+export function disponiblesUrl(desde: string, hasta: string): string {
+  return `/api/equipos/disponibles?${new URLSearchParams({ desde, hasta })}`
+}
+
+/** Respuesta simulada de GET /api/equipos/disponibles para esos días: todos libres, salvo otros. */
+export function disponibles(
+  desde: string,
+  hasta: string,
+  equipos: EquipoReservable[] = opciones.equipos,
+): Record<string, MockResponse> {
+  return { [`GET ${disponiblesUrl(desde, hasta)}`]: { status: 200, body: equipos } }
+}
+
 /**
  * Abre la ruta con la sesión de un empleado, las opciones de reserva, una lista
- * vacía y las respuestas que pida la prueba.
+ * vacía, todos los equipos libres en las fechas que usan las pruebas y las
+ * respuestas que pida la prueba.
  */
 export function renderAlquileresRoute(
   path: string,
@@ -124,6 +140,8 @@ export function renderAlquileresRoute(
     'GET /api/alquileres/opciones': { status: 200, body: opciones },
     'GET /api/alquileres': paginaAlquileres([]),
     'GET /api/alquileres/clientes': { status: 200, body: clientesConAlquileres },
+    ...disponibles(dia(3), dia(5)),
+    ...disponibles(dia(4), dia(4)),
     ...responses,
   })
   const user = userEvent.setup()

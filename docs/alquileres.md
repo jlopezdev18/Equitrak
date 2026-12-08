@@ -1,8 +1,8 @@
 # Alquileres: reservas y lista
 
-**Cards:** JOS-47 (reservas) y JOS-49 (lista y vencidos). **Estado:**
-implementado con pruebas automatizadas; revisión visual pendiente (VIS-10 y
-VIS-11).
+**Cards:** JOS-47 (reserva), JOS-49 (lista y vencidos), JOS-50 (cancelación)
+y JOS-51 (entrega). **Estado:** implementado con pruebas automatizadas;
+revisión visual pendiente (VIS-10, VIS-11, VIS-12 y VIS-13).
 
 ## 1. Objetivo
 
@@ -13,9 +13,9 @@ fechas y la tarifa diaria acordada, y se entrega y se devuelve por separado
 `reservado` hasta que se entrega su primera línea.
 
 JOS-47 crea la reserva con una o más líneas y muestra su detalle. JOS-49 lista
-los alquileres con su estado, los filtra y marca los **vencidos**. El estado
-«reservado» de los equipos (JOS-48), la cancelación (JOS-50) y la entrega
-(JOS-51) llegan con sus cards.
+los alquileres con su estado, los filtra y marca los **vencidos**. JOS-50 la
+cancela (sección 6) y JOS-51 entrega sus líneas (sección 7). El estado
+«reservado» de los equipos (JOS-48) se describe en `disponibilidad.md`.
 
 ## 2. Reglas
 
@@ -174,7 +174,9 @@ action (ADR 0007).
     días y su importe estimado. «Añadir equipo» agrega una línea y pasa el foco
     a su equipo; «Quitar» aparece cuando hay más de una.
   - Solo ofrece los clientes activos y los equipos que no están fuera de
-    servicio, con su tarifa diaria. Si no hay, lo avisa.
+    servicio, con su tarifa diaria. Si no hay, lo avisa. Con las dos fechas de
+    una línea, esa línea solo ofrece los equipos libres en ellas
+    ([disponibilidad.md](disponibilidad.md)).
   - El total estimado es una región `status` que se actualiza al escribir.
   - Los errores, locales o de la API, aparecen junto a su campo y el foco pasa
     al primero. Un `EQUIPO_NO_DISPONIBLE` aparece junto al equipo de esa línea.
@@ -259,7 +261,217 @@ La API se prueba contra PostgreSQL real:
 | ID     | Comprobación                                                                 | Resultado esperado                                                                                                                                                                              |
 | ------ | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | VIS-10 | Revisar el formulario de reserva y el detalle en escritorio y a 320px.       | Paleta del layout, foco visible, líneas en una fila en escritorio y apiladas en móvil, tabla con desplazamiento horizontal e importes alineados a la derecha.                                   |
-| VIS-11 | Revisar la lista de alquileres y un detalle vencido en escritorio y a 320px. | Filtros en una columna en móvil y en una fila en escritorio, tabla con desplazamiento horizontal, marca «Vencido» legible con texto y contraste suficiente, y paginación con objetivos de 44px. |
+| VIS-13 | Revisar la lista de alquileres y un detalle vencido en escritorio y a 320px. | Filtros en una columna en móvil y en una fila en escritorio, tabla con desplazamiento horizontal, marca «Vencido» legible con texto y contraste suficiente, y paginación con objetivos de 44px. |
 
-**Estado de VIS-10 y VIS-11:** pendiente. jsdom no aplica el CSS, así que las pruebas
+**Estado de VIS-10 y VIS-13:** pendiente. jsdom no aplica el CSS, así que las pruebas
 comprueban el comportamiento pero no la apariencia.
+
+## 6. Cancelación (JOS-50)
+
+El personal cancela una reserva desde su detalle. El alquiler queda
+**cancelado** y todas sus líneas, **canceladas**, así que dejan de bloquear sus
+fechas y el equipo se puede reservar para esos días. No hay tablas ni
+migraciones nuevas: `alquileres` ya tenía `cancelado_en` y `cancelado_por`, con
+el check `alquileres_cancelacion_completa` que exige los dos o ninguno.
+
+### Reglas
+
+- **Solo una reserva** se cancela: un alquiler con alguna línea entregada o
+  devuelta responde 409 `ALQUILER_CON_ENTREGAS` (ADR 0013), y uno ya cancelado,
+  409 `ALQUILER_CANCELADO`. En los dos casos no cambia nada.
+- Cualquier miembro del personal con sesión puede cancelar, como reservar.
+  `cancelado_por` guarda quién lo hizo y `cancelado_en`, cuándo.
+- **Una transacción:** se marca el alquiler y se cancelan todas sus líneas
+  juntos. `estadoDelAlquiler` devuelve `cancelado` en cuanto `cancelado_en`
+  tiene fecha.
+- **Fechas libres:** la restricción `lineas_alquiler_sin_solapes` solo cuenta
+  las líneas reservadas o entregadas (ADR 0004), así que una reserva nueva con
+  días en común se acepta después de cancelar.
+- **Concurrencia:** `cancelarAlquiler` (`cancelacion.ts`) bloquea el alquiler
+  (`FOR UPDATE`) y después sus líneas (`FOR UPDATE`), y comprueba las reglas con
+  las filas ya bloqueadas. Dos cancelaciones simultáneas responden 200 y 409, y
+  si una entrega tiene bloqueada una línea, la cancelación espera a que termine
+  y responde 409.
+- **Regla para la entrega (JOS-51, sección 7):** una línea de un alquiler
+  cancelado no se entrega (409 `ALQUILER_CANCELADO`). La entrega bloquea primero
+  el alquiler (`FOR SHARE`) y después la línea (`FOR UPDATE`), en el mismo orden
+  que la cancelación para no provocar interbloqueos.
+
+### API
+
+Exige sesión (401). Los errores siguen el formato común (ADR 0011), sin
+`campos`.
+
+| Método y ruta                          | Cuerpo | Respuesta                                                                      |
+| -------------------------------------- | ------ | ------------------------------------------------------------------------------ |
+| `POST /api/alquileres/:id/cancelacion` |        | 200 alquiler `cancelado` con sus líneas `cancelada`, 404 `NO_ENCONTRADO` o 409 |
+
+| Estado | Código                  | Mensaje                                                        |
+| ------ | ----------------------- | -------------------------------------------------------------- |
+| 404    | `NO_ENCONTRADO`         | El alquiler no existe. También con un id que no es un entero.  |
+| 409    | `ALQUILER_CANCELADO`    | El alquiler ya está cancelado.                                 |
+| 409    | `ALQUILER_CON_ENTREGAS` | No se puede cancelar: alguna línea del alquiler ya se entregó. |
+
+### Vistas
+
+En `/alquileres/:id`, debajo de la tabla de líneas, el componente
+`CancelarReserva`. Se envía con un fetcher a la action de
+`/alquileres/:id/cancelacion`, que no tiene vista propia, sin salir del detalle.
+
+- «Cancelar reserva» solo aparece mientras el alquiler está `reservado`.
+- Pulsarlo no llama a la API: muestra la confirmación «Confirmar la
+  cancelación», que explica que las líneas quedarán canceladas y sus fechas
+  libres, con «Confirmar cancelación» y «Mantener reserva». El foco pasa a
+  «Confirmar cancelación»; «Mantener reserva» lo devuelve a «Cancelar reserva».
+- Al confirmar, el detalle se vuelve a cargar: el estado pasa a «Cancelado», las
+  líneas a «Cancelada», el botón desaparece y una región `role="status"`
+  anuncia «Reserva cancelada.».
+- Un 409 o la falta de conexión se muestran en un aviso `role="alert"`. Tras un
+  409 el detalle también se vuelve a cargar, así que muestra el estado actual
+  (por ejemplo, «Entregado») sin el botón.
+
+### Casos de prueba
+
+Automatizados en
+[CancelarReserva.test.tsx](../frontend/src/features/alquileres/CancelarReserva.test.tsx)
+y, los del backend, en
+[cancelacion.test.ts](../backend/src/modules/alquileres/cancelacion.test.ts).
+
+| ID     | Acción o condición                                  | Resultado observable                                                                                     |
+| ------ | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| CAN-01 | Pulsar «Cancelar reserva» en un alquiler reservado. | Aparece la confirmación con el número de líneas y el foco en «Confirmar cancelación»; no llama a la API. |
+| CAN-02 | Pulsar «Mantener reserva».                          | Se cierra la confirmación y el foco vuelve a «Cancelar reserva»; no llama a la API.                      |
+| CAN-03 | Confirmar la cancelación.                           | «Reserva cancelada.» en un `status`, estado «Cancelado», líneas «Cancelada» y sin el botón.              |
+| CAN-04 | Abrir un alquiler entregado o cancelado.            | No aparece «Cancelar reserva».                                                                           |
+| CAN-05 | La API responde 409 `ALQUILER_CON_ENTREGAS`.        | El mensaje en un `alert`; el detalle muestra «Entregado» y ya no ofrece cancelar.                        |
+| CAN-06 | Confirmar sin conexión.                             | El aviso de conexión en un `alert`; el estado sigue «Reservado» y la confirmación queda abierta.         |
+
+Del backend, contra PostgreSQL real y con el rol `equitrak_api`: el 200 con el
+alquiler y sus líneas cancelados; `cancelado_en` y `cancelado_por` con el
+miembro del personal de la sesión; una reserva solapada que antes respondía 409
+y después de cancelar responde 201; el 409 `ALQUILER_CON_ENTREGAS` con una línea
+entregada o devuelta, sin cambiar nada; el 409 `ALQUILER_CANCELADO` sin cambiar
+quién lo canceló; el 404 con un id inexistente o inválido; el 401 sin sesión;
+dos cancelaciones simultáneas (200 y 409); y una cancelación que espera a la
+transacción que tiene bloqueada una línea entregándola y responde 409.
+
+`equitrak_api` puede hacer el `UPDATE`: la migración `0007` le concede
+`SELECT, INSERT, UPDATE, DELETE` en todas las tablas, y `alquileres` y
+`lineas_alquiler` no tienen RLS (`0005` solo la activa en facturación y en el
+historial de estado).
+
+### Revisión visual
+
+| ID     | Comprobación                                                          | Resultado esperado                                                                                   |
+| ------ | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| VIS-12 | Revisar «Cancelar reserva» y su confirmación en escritorio y a 320px. | Botones en el color de error, salvo «Mantener reserva»; foco visible; botones sin desbordar a 320px. |
+
+**Estado de VIS-12:** pendiente, por el mismo motivo que VIS-10.
+
+## 7. Entrega de una línea
+
+**Card:** JOS-51. La **entrega** es el momento en que el equipo de una línea
+sale hacia la obra (`CONTEXT.md`). Cada línea se entrega por separado
+(ADR 0013).
+
+### Reglas
+
+- Solo se entrega una línea **reservada** de un alquiler que no está cancelado.
+- **Desde el día de inicio de la línea** en Tegucigalpa (`hoyEnTegucigalpa`),
+  también si ya pasó. Antes no: esos días no están reservados para el equipo
+  ni se cobran. El detalle no ofrece el botón y muestra desde cuándo se puede
+  entregar, y la API responde 409 `ENTREGA_ANTICIPADA`.
+- El **equipo** debe estar disponible. Uno alquilado en otra línea, en
+  mantenimiento o fuera de servicio no se entrega.
+- En **una sola transacción**, la línea pasa a `entregada` con la fecha de
+  entrega de hoy, y seguimiento (`cambiarEstado`) deja el equipo `alquilado` con
+  la obra del alquiler como ubicación declarada. El cambio queda en el historial
+  del equipo con la nota «Entrega del alquiler n.º N.» a nombre de quien
+  entrega. Si algo falla, no queda nada: ni la línea entregada ni el equipo
+  alquilado.
+- El alquiler pasa a `entregado` con la primera entrega, porque su estado se
+  deduce de las líneas (`estadoDelAlquiler`).
+- **Concurrencia:** la transacción bloquea el alquiler (`FOR SHARE`) y la línea
+  (`FOR UPDATE`). Dos entregas simultáneas de la misma línea registran una sola,
+  y una cancelación simultánea espera a que termine la entrega. Seguimiento
+  vuelve a comprobar el estado del equipo con su fila bloqueada.
+
+### API
+
+| Método y ruta                                    | Cuerpo | Respuesta                                      |
+| ------------------------------------------------ | ------ | ---------------------------------------------- |
+| `POST /api/alquileres/:id/lineas/:linea/entrega` |        | 200 alquiler con la línea entregada, 404 o 409 |
+
+Exige sesión y la usa cualquier miembro del personal. Errores, siempre sin
+cambiar nada:
+
+| Estado | Código                 | Cuándo                                                                     |
+| ------ | ---------------------- | -------------------------------------------------------------------------- |
+| 404    | `NO_ENCONTRADO`        | El alquiler no existe, o la línea no existe o es de otro alquiler.         |
+| 409    | `ALQUILER_CANCELADO`   | El alquiler está cancelado.                                                |
+| 409    | `LINEA_NO_ENTREGABLE`  | La línea ya se entregó, ya se devolvió o está cancelada.                   |
+| 409    | `ENTREGA_ANTICIPADA`   | Aún no es el día de inicio de la línea.                                    |
+| 409    | `EQUIPO_NO_ENTREGABLE` | El equipo sigue alquilado, está en mantenimiento o está fuera de servicio. |
+
+Alquileres solo usa de seguimiento `obtenerEstadosFisicos` y `cambiarEstado`,
+que reciben la transacción de la entrega. Seguimiento no depende de alquileres.
+
+### Vista
+
+El detalle del alquiler (`/alquileres/:id`) tiene, debajo de la tabla, la
+sección «Entregas» con una fila por línea reservada: su equipo y sus fechas, y
+«Registrar entrega» desde su día de inicio o, antes, «Se entrega desde el …».
+Está fuera de la tabla para que el botón no quede oculto al desplazarla a
+320px. Un alquiler cancelado no la muestra.
+
+- «Registrar entrega» pide confirmación, porque el equipo solo vuelve con la
+  devolución: «Confirmar entrega» recibe el foco y «Cancelar» lo devuelve al
+  botón.
+- Al confirmar, el aviso «Entrega registrada: … está alquilado en la obra.»
+  aparece en una región `status`, y el detalle se vuelve a cargar con la línea
+  entregada y el alquiler «Entregado».
+- Un rechazo de la API, o la falta de conexión, aparece en un `alert` junto a
+  esa línea.
+
+### Casos de prueba
+
+Automatizados en
+[Entregas.test.tsx](../frontend/src/features/alquileres/Entregas.test.tsx) y,
+los de la API, en
+[entrega.test.ts](../backend/src/modules/alquileres/entrega.test.ts).
+
+| ID     | Acción o condición                                                       | Resultado observable                                                                   |
+| ------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| ENT-01 | Abrir un alquiler con una línea que empieza hoy y otra dentro de 3 días. | «Registrar entrega» solo en la primera; la segunda muestra «Se entrega desde el …».    |
+| ENT-02 | Abrir un alquiler sin líneas reservadas.                                 | «No quedan líneas por entregar.»                                                       |
+| ENT-03 | Abrir un alquiler cancelado.                                             | No aparece la sección «Entregas».                                                      |
+| ENT-04 | Pulsar «Registrar entrega» y «Confirmar entrega».                        | Aviso en la región `status`, la línea pasa a «Entregada» y el alquiler, a «Entregado». |
+| ENT-05 | Pulsar «Registrar entrega» y «Cancelar».                                 | Vuelve el botón, con el foco, y no se llama a la API.                                  |
+| ENT-06 | La API responde 409 `EQUIPO_NO_ENTREGABLE`.                              | El mensaje aparece en un `alert` junto a esa línea, que sigue reservada.               |
+| ENT-07 | Confirmar la entrega sin conexión.                                       | Aviso de conexión en un `alert` junto a la línea.                                      |
+
+La API se prueba contra PostgreSQL real, con el rol de la API:
+
+- 200 con la línea `entregada`, su fecha de entrega de hoy y el alquiler
+  `entregado`, aunque queden otras líneas reservadas. También se entrega una
+  línea que empezó antes de hoy.
+- El equipo queda `alquilado` en la obra (`GET /api/equipos/:id`) y su historial
+  anota el cambio con el miembro del personal de la sesión.
+- 409 `LINEA_NO_ENTREGABLE` para una línea cancelada, entregada o devuelta;
+  409 `EQUIPO_NO_ENTREGABLE` si el equipo está alquilado, en mantenimiento o
+  fuera de servicio; 409 `ALQUILER_CANCELADO`; y 409 `ENTREGA_ANTICIPADA` antes
+  del día de inicio.
+- 404 si el alquiler o la línea no existen, si la línea es de otro alquiler o
+  si los ids no son válidos, y 401 sin sesión.
+- **Transacción:** con la escritura del historial forzada a fallar (un trigger
+  de prueba), responde 500 y ni la línea queda entregada ni el equipo cambia.
+- **Concurrencia:** dos entregas simultáneas de la misma línea responden 200 y
+  409, y el historial tiene un solo cambio.
+
+### Revisión visual
+
+| ID     | Comprobación                                                             | Resultado esperado                                                                                       |
+| ------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| VIS-11 | Revisar la sección «Entregas» y su confirmación en escritorio y a 320px. | Filas con el equipo y las fechas, botón a todo el ancho en móvil, confirmación resaltada y foco visible. |
+
+**Estado de VIS-11:** pendiente, como VIS-10.

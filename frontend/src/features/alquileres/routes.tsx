@@ -1,9 +1,10 @@
 import type { RouteObject } from 'react-router'
-import { crearReservaAction } from './actions.ts'
+import { cancelarReservaAction, crearReservaAction } from './actions.ts'
 import AlquilerDetallePage from './AlquilerDetallePage.tsx'
 import AlquileresErrorBoundary from './AlquileresErrorBoundary.tsx'
 import AlquileresPage from './AlquileresPage.tsx'
-import { alquileresLoader, alquilerLoader, opcionesLoader } from './loaders.ts'
+import { registrarEntregaAction } from './entrega.ts'
+import { alquileresLoader, alquilerLoader, equiposLibresLoader, opcionesLoader } from './loaders.ts'
 import NuevaReservaPage from './NuevaReservaPage.tsx'
 import './alquileres.css'
 import './lista.css'
@@ -20,6 +21,12 @@ export const alquileresRoutes: RouteObject = {
       action: crearReservaAction,
       Component: NuevaReservaPage,
     },
+    // Sin vista: la consulta cada línea de la reserva al cambiar sus fechas.
+    { path: 'nuevo/disponibles', loader: equiposLibresLoader },
     { path: ':id', loader: alquilerLoader, Component: AlquilerDetallePage },
+    // Solo recibe el envío de la cancelación desde el detalle.
+    { path: ':id/cancelacion', action: cancelarReservaAction },
+    // Solo recibe el envío de «Registrar entrega» desde el detalle.
+    { path: ':id/lineas/:linea/entrega', action: registrarEntregaAction },
   ],
 }

@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import type { Conexion, Transaccion } from '../../shared/db.ts'
 import { alquileres, lineasAlquiler } from './schema.ts'
 
@@ -50,6 +50,44 @@ export function buscarLineas(db: Conexion, alquilerId: number): Promise<FilaLine
 }
 
 /**
+ * El alquiler, bloqueado en modo compartido hasta que termine la transacción:
+ * nadie puede cancelarlo mientras tanto, pero sí entregar otras de sus líneas.
+ * Null si no existe.
+ */
+export async function bloquearAlquiler(tx: Transaccion, id: number): Promise<FilaAlquiler | null> {
+  const [alquiler] = await tx.select().from(alquileres).where(eq(alquileres.id, id)).for('share')
+  return alquiler ?? null
+}
+
+/**
+ * La línea del alquiler, bloqueada hasta que termine la transacción para que dos
+ * entregas simultáneas no partan las dos de la línea reservada. Null si no existe
+ * o es de otro alquiler.
+ */
+export async function bloquearLinea(
+  tx: Transaccion,
+  { alquilerId, lineaId }: { alquilerId: number; lineaId: number },
+): Promise<FilaLinea | null> {
+  const [linea] = await tx
+    .select()
+    .from(lineasAlquiler)
+    .where(and(eq(lineasAlquiler.id, lineaId), eq(lineasAlquiler.alquilerId, alquilerId)))
+    .for('update')
+  return linea ?? null
+}
+
+/** Marca la línea como entregada ese día. */
+export async function marcarEntregada(
+  tx: Transaccion,
+  { lineaId, fechaEntrega }: { lineaId: number; fechaEntrega: string },
+): Promise<void> {
+  await tx
+    .update(lineasAlquiler)
+    .set({ estado: 'entregada', fechaEntrega })
+    .where(eq(lineasAlquiler.id, lineaId))
+}
+
+/**
  * Si la escritura falló porque el equipo ya tiene otra línea activa con días en
  * común: código 23P01 de la restricción de exclusión. Drizzle envuelve el error
  * de `pg` en `cause`.
@@ -64,4 +102,50 @@ export function esSolape(error: unknown): boolean {
     'constraint' in causa &&
     causa.constraint === RESTRICCION_SIN_SOLAPES
   )
+}
+
+/**
+ * El alquiler que se va a cancelar, bloqueado en exclusiva hasta que termine la
+ * transacción: una segunda cancelación o una entrega simultáneas esperan a que
+ * termine y ven el alquiler ya cancelado. Null si no existe.
+ */
+export async function bloquearAlquilerParaCancelar(
+  tx: Transaccion,
+  id: number,
+): Promise<FilaAlquiler | null> {
+  const [alquiler] = await tx.select().from(alquileres).where(eq(alquileres.id, id)).for('update')
+  return alquiler ?? null
+}
+
+/**
+ * Estado de cada línea del alquiler, con las líneas bloqueadas hasta que termine
+ * la transacción: si otra transacción está entregando una, espera a que termine
+ * y lee el estado con que quedó.
+ */
+export async function bloquearLineasDelAlquiler(
+  tx: Transaccion,
+  alquilerId: number,
+): Promise<FilaLinea['estado'][]> {
+  const filas = await tx
+    .select({ estado: lineasAlquiler.estado })
+    .from(lineasAlquiler)
+    .where(eq(lineasAlquiler.alquilerId, alquilerId))
+    .orderBy(asc(lineasAlquiler.id))
+    .for('update')
+  return filas.map(({ estado }) => estado)
+}
+
+/** Marca el alquiler como cancelado ahora por ese miembro del personal y cancela todas sus líneas. */
+export async function guardarCancelacion(
+  tx: Transaccion,
+  { alquilerId, personalId }: { alquilerId: number; personalId: number },
+): Promise<void> {
+  await tx
+    .update(alquileres)
+    .set({ canceladoEn: new Date(), canceladoPor: personalId })
+    .where(eq(alquileres.id, alquilerId))
+  await tx
+    .update(lineasAlquiler)
+    .set({ estado: 'cancelada' })
+    .where(eq(lineasAlquiler.alquilerId, alquilerId))
 }

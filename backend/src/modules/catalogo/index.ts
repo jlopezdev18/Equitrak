@@ -6,5 +6,7 @@ export {
   obtenerEquipo,
   obtenerEquipos,
   obtenerTodosLosEquipos,
+  type Alquileres,
+  type Dependencias,
   type Seguimiento,
 } from './equipos/service.ts'
