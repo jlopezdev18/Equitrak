@@ -245,6 +245,20 @@ Para probar un envío real con el sandbox de WhatsApp de Twilio:
 5. Vuelve a `MENSAJES_PROVEEDOR=consola` para no enviar mensajes reales en
    desarrollo.
 
+Las cuentas de prueba creadas en la consola nueva de Twilio usan **Try out
+WhatsApp** en lugar del sandbox: la unión es `join twilio-trial` y va a otro
+número, que solo envía las plantillas que ofrece Twilio en esa página. Con ese
+número, el texto falla con el error 21654 (_ContentSid Required_) aunque estés
+dentro de las 24 horas, y un ContentSid que no es de la cuenta falla con el 21655. Hay dos maneras de probar:
+
+- **Texto:** activa el sandbox clásico desde la consola antigua, en
+  <https://www.twilio.com/console/sms/whatsapp/sandbox>, y sigue los pasos
+  anteriores con el `+14155238886`.
+- **Plantilla:** pon en `TWILIO_FROM` el número de Try out WhatsApp y en
+  `TWILIO_PLANTILLA_RECORDATORIO` el ContentSid (`HX…`) de una de las plantillas
+  de esa página. El mensaje llega con el texto de la plantilla de Twilio, no con
+  el de Equitrak.
+
 Todos los errores de la API usan el formato común
 `{ "error": { "codigo", "mensaje", "campos"? } }`, definido en `@equitrak/shared`.
 `campos` solo aparece en los errores de validación (`codigo: "VALIDACION"`).
