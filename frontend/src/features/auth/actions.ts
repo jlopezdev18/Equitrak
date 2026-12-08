@@ -1,5 +1,6 @@
 import { errorApiSchema } from '@equitrak/shared'
 import { redirect, type ActionFunctionArgs } from 'react-router'
+import { CHANGE_PASSWORD_PATH } from './session.ts'
 import type { AuthActionResult } from './types.ts'
 
 const unexpectedError = 'Ocurrió un error inesperado. Inténtelo de nuevo.'
@@ -32,10 +33,32 @@ async function postFormValues(url: string, request: Request): Promise<Response |
   }
 }
 
-/** Inicia sesión (ADR 0006): la API guarda la cookie y la vista pasa al dashboard. */
+/**
+ * Inicia sesión (ADR 0006): la API guarda la cookie y la vista pasa al dashboard,
+ * o a cambiar la contraseña si se entró con una temporal.
+ */
 export async function loginAction({ request }: ActionFunctionArgs) {
   const response = await postFormValues('/api/auth/login', request)
   if (!(response instanceof Response)) return response
+  if (!response.ok) return toErrorResult(response)
+
+  const account: unknown = await response.json().catch(() => null)
+  const mustChange =
+    typeof account === 'object' &&
+    account !== null &&
+    'debeCambiarContrasena' in account &&
+    account.debeCambiarContrasena === true
+  return redirect(mustChange ? CHANGE_PASSWORD_PATH : '/dashboard')
+}
+
+/**
+ * Cambia la contraseña temporal por la nueva y pasa al dashboard. Si la sesión ya
+ * no existe, vuelve al login.
+ */
+export async function changePasswordAction({ request }: ActionFunctionArgs) {
+  const response = await postFormValues('/api/auth/contrasena', request)
+  if (!(response instanceof Response)) return response
+  if (response.status === 401) return redirect('/login')
   if (!response.ok) return toErrorResult(response)
 
   return redirect('/dashboard')

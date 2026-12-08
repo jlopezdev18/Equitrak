@@ -44,6 +44,7 @@ export const account = {
   telefono: '9999-0000',
   rol: 'empleado',
   estadoCuenta: 'aprobada',
+  debeCambiarContrasena: false,
 }
 
 /** Opciones de cada llamada a fetch con esa URL, en orden. */

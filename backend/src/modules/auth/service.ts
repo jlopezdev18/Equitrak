@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto'
-import type { DatosLogin, DatosRegistro } from '@equitrak/shared'
+import type { DatosCambioContrasena, DatosLogin, DatosRegistro } from '@equitrak/shared'
 import type { Db } from '../../shared/db.ts'
 import { ErrorApp } from '../../shared/errors.ts'
 import { cifrarContrasena, verificarContrasena } from './contrasenas.ts'
 import {
   borrarSesion,
+  buscarHashContrasena,
   buscarPorCorreo,
   buscarSesion,
+  guardarContrasenaNueva,
   insertarPersonal,
   insertarSesion,
   type CuentaConCredenciales,
@@ -166,4 +168,43 @@ export async function cuentaDeLaSesion(
   }
 
   return sesion.cuenta
+}
+
+/**
+ * Cambia la contraseña temporal que generó un admin (ADR 0006). La nueva debe ser
+ * distinta de la temporal, que el admin conoce. La sesión actual sigue abierta y
+ * las demás de la cuenta se cierran. Solo vale con una contraseña temporal:
+ * cambiar una contraseña normal queda fuera del alcance de JOS-41.
+ */
+export async function cambiarContrasenaTemporal(
+  db: Db,
+  cuenta: CuentaPersonal,
+  { password }: DatosCambioContrasena,
+  token: string,
+): Promise<CuentaPersonal> {
+  if (!cuenta.debeCambiarContrasena) {
+    throw new ErrorApp(
+      409,
+      'CONTRASENA_NO_TEMPORAL',
+      'Su contraseña no es temporal; no hace falta cambiarla.',
+    )
+  }
+
+  const noAutenticado = new ErrorApp(401, 'NO_AUTENTICADO', 'Inicie sesión para continuar.')
+  const hashActual = await buscarHashContrasena(db, cuenta.id)
+  if (!hashActual) throw noAutenticado
+  if (await verificarContrasena(password, hashActual)) {
+    throw new ErrorApp(400, 'CONTRASENA_REPETIDA', 'Revise los campos marcados.', {
+      password: 'La contraseña nueva debe ser distinta de la temporal.',
+    })
+  }
+
+  const guardada = await guardarContrasenaNueva(
+    db,
+    cuenta.id,
+    await cifrarContrasena(password),
+    hashDelToken(token),
+  )
+  if (!guardada) throw noAutenticado
+  return guardada
 }

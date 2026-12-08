@@ -1,0 +1,113 @@
+# Gestión de clientes
+
+**Card:** JOS-43. **Estado:** implementado con pruebas automatizadas; revisión
+visual pendiente (VIS-04).
+
+## 1. Objetivo
+
+El personal registra, busca y edita los clientes: personas o empresas que
+alquilan equipos y reciben recordatorios por SMS (CONTEXT.md). Nada se borra: un
+cliente se marca como inactivo y conserva su historial (ADR 0012).
+
+## 2. Reglas
+
+Las valida `clienteSchema` de `shared/src/clientes.ts`, que usan el formulario y
+la API:
+
+- Todos los campos son obligatorios: nombre, tipo (persona o empresa),
+  documento, teléfono y dirección. Se guardan sin los espacios externos.
+- El **documento** es único. Un duplicado responde 409 `DOCUMENTO_REGISTRADO`
+  con el error en el campo `documento`, y el formulario lo muestra junto a él.
+- El **teléfono** se guarda en E.164, el formato que acepta Twilio (ADR 0009).
+  `normalizarTelefono` ignora espacios, guiones, puntos y paréntesis:
+  - 8 dígitos sin «+» son un número de Honduras: `9999-0000` → `+50499990000`.
+  - Con «+», el número ya trae su código de país: `+1 555 123 4567` →
+    `+15551234567`.
+  - Cualquier otro valor es un error del campo. La base de datos lo comprueba
+    también con `clientes_telefono_e164`.
+- Un cliente **inactivo** sigue apareciendo en la lista, con su estado, y
+  conserva sus alquileres y facturas. No se le crean alquileres nuevos.
+
+## 3. API
+
+Todas las rutas exigen sesión (`requiereSesion`) y cualquier miembro del
+personal las usa. Los errores siguen el formato común (ADR 0011).
+
+| Método y ruta                  | Cuerpo o consulta                                         | Respuesta                                                   |
+| ------------------------------ | --------------------------------------------------------- | ----------------------------------------------------------- |
+| `GET /api/clientes`            | `?pagina=1&limite=20&busqueda=&activo=true\|false`        | 200 `{ datos, pagina, limite, total }`, ordenada por nombre |
+| `GET /api/clientes/:id`        |                                                           | 200 cliente, o 404 `NO_ENCONTRADO`                          |
+| `POST /api/clientes`           | `{ nombre, tipo, documento, telefono, direccion }`        | 201 cliente, 400 `VALIDACION` o 409 `DOCUMENTO_REGISTRADO`  |
+| `PUT /api/clientes/:id`        | Los mismos campos                                         | 200 cliente, 400, 404 o 409                                 |
+| `PUT /api/clientes/:id/activo` | `{ activo: false }` para inactivar, `true` para reactivar | 200 cliente, 400 o 404                                      |
+
+- `limite` va de 1 a 100 y vale 20 si se omite.
+- `busqueda` encuentra el texto en el nombre o el documento, sin distinguir
+  mayúsculas, y sus dígitos en el teléfono: `9999-0000` encuentra
+  `+50499990000`.
+- Para elegir el cliente de un alquiler, la lista se pide con `?activo=true`.
+
+### Interfaz para otros módulos
+
+`backend/src/modules/clientes/index.ts` exporta:
+
+- `obtenerCliente(db, id)`: el cliente, activo o no, o `null`. Para mostrar el
+  historial de alquileres y facturas.
+- `obtenerClienteActivo(db, id)`: el cliente solo si está activo, o `null`.
+- `obtenerClientesActivos(db)`: los clientes activos ordenados por nombre. El
+  formulario de reserva solo ofrece estos ([alquileres.md](alquileres.md)). Al
+  reservar, alquileres usa `obtenerCliente` para distinguir un cliente que no
+  existe (400) de uno inactivo (409 `CLIENTE_INACTIVO`).
+- `obtenerClientes(db, ids)`: los clientes de esos ids que existen, activos o
+  no, ordenados por nombre. La lista de alquileres lo usa para mostrar el
+  cliente de cada alquiler y para su filtro por cliente, en una sola consulta.
+- `obtenerTelefono(db, id)`: el teléfono en E.164, o `null`. Lo usan las
+  notificaciones para enviar el SMS.
+
+## 4. Vistas
+
+Viven en `frontend/src/features/clientes/` y sustituyen la página provisional
+de Clientes. Los datos llegan con loaders y se guardan con actions (ADR 0007).
+
+- `/clientes`: tabla con nombre, tipo, documento, teléfono y estado. La
+  búsqueda, el filtro de estado y la página están en la URL, así que se pueden
+  compartir y el botón Atrás los recupera.
+- `/clientes/nuevo` y `/clientes/:id/editar`: formulario con react-hook-form y
+  `clienteSchema`. El teléfono se envía ya normalizado. Los errores, locales o
+  de la API, aparecen junto a su campo y el foco pasa al primero.
+- `/clientes/:id`: datos del cliente, «Editar» y «Marcar como inactivo» o
+  «Reactivar». Un cliente inactivo muestra un aviso.
+- Un cliente que no existe muestra «Cliente no encontrado» dentro del layout. Si
+  la sesión caducó, la vista pasa a `/login`.
+
+## 5. Casos de prueba
+
+Automatizados en `frontend/src/features/clientes/*.test.tsx` y, los de la API,
+en [routes.test.ts](../backend/src/modules/clientes/routes.test.ts),
+[index.test.ts](../backend/src/modules/clientes/index.test.ts) y
+[clientes.test.ts](../shared/src/clientes.test.ts).
+
+| ID     | Acción o condición                                        | Resultado observable                                                                                  |
+| ------ | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| CLI-01 | Abrir `/clientes`.                                        | Tabla con nombre, tipo, documento, teléfono `+504 9999-0000` y estado; el nombre abre el detalle.     |
+| CLI-02 | Abrir la lista sin clientes.                              | «Aún no hay clientes registrados.» sin tabla.                                                         |
+| CLI-03 | Buscar `9999-0000`.                                       | La URL pasa a `?busqueda=9999-0000` y la lista muestra las coincidencias o un aviso.                  |
+| CLI-04 | Elegir «Inactivos» y buscar.                              | Solo aparecen los clientes inactivos.                                                                 |
+| CLI-05 | Pulsar «Siguiente» con más de 20 resultados.              | Se muestra la página 2 de N y se conserva la búsqueda.                                                |
+| CLI-06 | Pulsar «Nuevo cliente».                                   | Se abre el formulario vacío, con «Persona» marcado.                                                   |
+| CLI-07 | Registrar un cliente con el teléfono `9999-0000`.         | Se envía `+50499990000` y se abre el detalle del cliente.                                             |
+| CLI-08 | Enviar el formulario vacío.                               | Cada campo muestra su error, asociado con `aria-describedby`; el foco pasa a Nombre.                  |
+| CLI-09 | Registrar un documento que ya existe, o sin conexión.     | «Ya existe un cliente con este documento.» junto al campo, con el foco en él; o el aviso de conexión. |
+| CLI-10 | Editar el teléfono de un cliente, o pulsar «Cancelar».    | El formulario trae los datos actuales; al guardar vuelve al detalle con el cambio.                    |
+| CLI-11 | Abrir el detalle de un cliente.                           | Tipo, documento, teléfono, dirección, estado y fecha de registro, con «Editar».                       |
+| CLI-12 | Pulsar «Marcar como inactivo» y luego «Reactivar».        | El estado cambia, aparece el aviso de cliente inactivo y se anuncia el resultado.                     |
+| CLI-13 | Abrir un cliente que no existe, o con la sesión caducada. | «Cliente no encontrado» dentro del layout; o la vista pasa a `/login`.                                |
+
+### Revisión visual
+
+| ID     | Comprobación                                                          | Resultado esperado                                                                                                        |
+| ------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| VIS-04 | Revisar la lista, el detalle y el formulario en escritorio y a 320px. | Paleta del layout, foco visible, la tabla se desplaza en horizontal sin desbordar la página y los campos ocupan el ancho. |
+
+**Estado de VIS-04:** pendiente. jsdom no aplica el CSS, así que las pruebas
+comprueban el comportamiento pero no la apariencia.

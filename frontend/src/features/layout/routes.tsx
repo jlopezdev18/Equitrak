@@ -1,7 +1,10 @@
 import type { RouteObject } from 'react-router'
+import { alquileresRoutes } from '../alquileres/routes.tsx'
 import { requireAccount, ROOT_ROUTE_ID } from '../auth/session.ts'
 import { catalogoRoutes } from '../catalogo/routes.tsx'
+import { clientRoutes } from '../clientes/routes.tsx'
 import DashboardPage from '../dashboard/DashboardPage.tsx'
+import { personalRoute } from '../personal/routes.tsx'
 import AppLayout from './AppLayout.tsx'
 import PendingSection from './PendingSection.tsx'
 import RequireAdmin from './RequireAdmin.tsx'
@@ -12,7 +15,7 @@ function pendingRoute({ path, label }: Section): RouteObject {
 }
 
 /** Secciones con rutas propias, que no usan la página provisional. */
-const ownRoutes = new Set(['dashboard', 'equipos'])
+const ownRoutes = new Set(['dashboard', 'equipos', 'clientes', 'alquileres', 'personal'])
 
 const pendingSections = sections.filter(({ path }) => !ownRoutes.has(path))
 
@@ -28,10 +31,15 @@ export const appRoutes: RouteObject[] = [
     children: [
       { path: 'dashboard', Component: DashboardPage },
       ...catalogoRoutes,
+      clientRoutes,
+      alquileresRoutes,
       ...pendingSections.filter(({ adminOnly }) => !adminOnly).map(pendingRoute),
       {
         Component: RequireAdmin,
-        children: pendingSections.filter(({ adminOnly }) => adminOnly).map(pendingRoute),
+        children: [
+          personalRoute,
+          ...pendingSections.filter(({ adminOnly }) => adminOnly).map(pendingRoute),
+        ],
       },
     ],
   },

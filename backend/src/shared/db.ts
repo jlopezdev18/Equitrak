@@ -32,6 +32,12 @@ export function crearDb(databaseUrl: string, { rol }: OpcionesDb = {}) {
 
 export type Db = ReturnType<typeof crearDb>
 
+/** Transacción abierta con `db.transaction()`, para las escrituras que deben hacerse juntas. */
+export type Transaccion = Parameters<Parameters<Db['transaction']>[0]>[0]
+
+/** La conexión o una transacción abierta, para las consultas que también se hacen dentro de otra escritura. */
+export type Conexion = Db | Transaccion
+
 /** Aplica las migraciones pendientes de `backend/drizzle/` y cierra la conexión. */
 export async function aplicarMigraciones(databaseUrl: string): Promise<void> {
   const db = crearDb(databaseUrl)

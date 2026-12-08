@@ -1,0 +1,85 @@
+name: SonarCloud
+
+# Analiza el código con SonarCloud e importa la cobertura de las pruebas. El
+# análisis automático de SonarCloud está desactivado porque no importa cobertura.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sonarcloud-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sonarcloud:
+    name: SonarCloud
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Las pruebas del backend usan PostgreSQL real (ADR 0010), como en el job de
+    # backend de ci.yml.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: equitrak
+          # Sin contraseña: el contenedor es efímero y solo lo usa este job.
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: equitrak_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U equitrak -d equitrak_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgres://equitrak@localhost:5432/equitrak_test
+
+    steps:
+      - name: Descargar el repositorio con todo el historial
+        uses: actions/checkout@v6
+        with:
+          # SonarCloud usa el historial para detectar el código nuevo.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Instalar dependencias del proyecto
+        run: npm ci
+
+      - name: Generar la cobertura de los tres paquetes
+        run: npm run coverage
+
+      # El secreto falta en los pull requests desde forks y mientras no se configure:
+      # entonces se omite el escaneo sin que falle el workflow. El token solo llega a
+      # los pasos que lo usan.
+      - name: Comprobar si está configurado SONAR_TOKEN
+        id: sonar
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            echo "configurado=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configurado=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=SonarCloud::No hay secreto SONAR_TOKEN; se omite el análisis."
+          fi
+
+      - name: Analizar con SonarCloud
+        if: steps.sonar.outputs.configurado == 'true'
+        uses: SonarSource/sonarqube-scan-action@v8
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

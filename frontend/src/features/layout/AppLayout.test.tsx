@@ -4,7 +4,7 @@ import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../../routes.tsx'
-import { account, mockApi } from '../../test/api.ts'
+import { account, mockApi, requestsTo } from '../../test/api.ts'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -16,7 +16,15 @@ const admin = { ...account, rol: 'admin' }
 
 /** Abre una ruta del personal con la sesión de la cuenta dada, un empleado por defecto. */
 async function renderWithSession(path = '/dashboard', sessionAccount: object = account) {
-  const fetchSpy = mockApi({ 'GET /api/auth/yo': { status: 200, body: sessionAccount } })
+  const fetchSpy = mockApi({
+    'GET /api/auth/yo': { status: 200, body: sessionAccount },
+    'GET /api/clientes': { status: 200, body: { datos: [], pagina: 1, limite: 20, total: 0 } },
+    'GET /api/equipos': { status: 200, body: { datos: [], pagina: 1, limite: 20, total: 0 } },
+    'GET /api/categorias': { status: 200, body: [] },
+    'GET /api/personal': { status: 200, body: { datos: [], pagina: 1, limite: 20, total: 0 } },
+    'GET /api/alquileres': { status: 200, body: { datos: [], pagina: 1, limite: 20, total: 0 } },
+    'GET /api/alquileres/clientes': { status: 200, body: [] },
+  })
   const user = userEvent.setup()
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   render(<RouterProvider router={router} />)
@@ -53,7 +61,7 @@ describe('Layout de la aplicación', () => {
     await user.click(screen.getByRole('link', { name: 'Equipos' }))
     await user.click(screen.getByRole('link', { name: 'Clientes' }))
     await screen.findByRole('heading', { level: 1, name: 'Clientes' })
-    expect(fetchSpy).toHaveBeenCalledOnce()
+    expect(requestsTo(fetchSpy, '/api/auth/yo')).toHaveLength(1)
   })
 
   it.each(['/dashboard', '/equipos', '/mantenimiento'])(

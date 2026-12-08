@@ -1,0 +1,92 @@
+/*
+ * Lista de alquileres: cabecera, filtros y paginación. Usa los campos, la tabla,
+ * los botones y las marcas de estado de alquileres.css.
+ */
+
+/* Layout. */
+.alquileres .alquileres-header,
+.alquileres .alquileres-filtros,
+.alquileres .alquileres-pagination {
+  margin-block: 0 var(--space-4);
+}
+
+.alquileres .alquileres-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.alquileres .alquileres-header h1 {
+  margin: 0;
+}
+
+.alquileres .alquileres-filtros {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: end;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.alquileres .alquileres-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.alquileres .alquileres-pagination a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-3);
+  color: var(--color-primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+/* Campos. */
+.alquileres .alquileres-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--target-size);
+}
+
+.alquileres .alquileres-check input {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.alquileres .alquileres-check label {
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Estados. */
+.alquileres .alquileres-pagination a:hover {
+  color: var(--color-primary-dark);
+}
+
+/* Breakpoints. */
+@media (min-width: 40rem) {
+  .alquileres .alquileres-filtros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .alquileres .alquileres-filtros {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto auto;
+  }
+}

@@ -2,7 +2,7 @@
 // la 24.7: no necesita un binario nativo que esbuild no puede empaquetar (ADR 0014).
 // El hash se guarda en el formato PHC que usan las librerías de argon2:
 // $argon2id$v=19$m=19456,t=2,p=1$<sal>$<hash>, ambos en base64 sin relleno.
-import { argon2, randomBytes, timingSafeEqual, type Argon2Parameters } from 'node:crypto'
+import { argon2, randomBytes, randomInt, timingSafeEqual, type Argon2Parameters } from 'node:crypto'
 
 // Parámetros mínimos que recomienda OWASP para argon2id: 19 MiB, 2 pasadas, 1 hilo.
 const memoria = 19456
@@ -55,4 +55,23 @@ export async function verificarContrasena(
 
   const calculado = await derivar(contrasena, sal, esperado.length)
   return timingSafeEqual(calculado, esperado)
+}
+
+/** Letras y dígitos sin los que se confunden al dictarlos o copiarlos: 0, O, 1, I y l. */
+const alfabetoTemporal = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
+
+/** 12 caracteres de 57 posibles: unos 70 bits de entropía. */
+const longitudTemporal = 12
+
+/**
+ * Contraseña temporal que un admin genera para un empleado (ADR 0006). Usa el
+ * generador seguro de node:crypto, sin sesgo de módulo. No se registra en logs:
+ * solo viaja en la respuesta al admin y se guarda su hash.
+ */
+export function generarContrasenaTemporal(): string {
+  let contrasena = ''
+  for (let i = 0; i < longitudTemporal; i += 1) {
+    contrasena += alfabetoTemporal[randomInt(alfabetoTemporal.length)]
+  }
+  return contrasena
 }

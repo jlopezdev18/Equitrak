@@ -1,0 +1,382 @@
+/*
+ * Vistas de equipos: lista, detalle y formulario, con la paleta del layout
+ * (layout.css da el foco visible). Los títulos y párrafos usan los márgenes de
+ * `.app-content`; cada bloque propio deja el mismo espacio debajo.
+ */
+.equipos {
+  --target-size: 2.75rem;
+  --radius: 0.5rem;
+  --motion-duration: 150ms;
+}
+
+/* Layout. */
+.equipos .equipos-header,
+.equipos .equipos-search,
+.equipos .equipos-form,
+.equipos .equipos-details,
+.equipos .equipos-table,
+.equipos .equipos-pagination {
+  margin-block: 0 var(--space-4);
+}
+
+.equipos .equipos-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.equipos .equipos-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Secciones del detalle: ubicación declarada e historial de estado. */
+.equipos .equipos-section {
+  margin-block: var(--space-5) 0;
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.equipos .equipos-section h2 {
+  margin-block: 0 var(--space-3);
+  font-size: 1.125rem;
+  text-wrap: balance;
+}
+
+.equipos .equipos-back {
+  display: inline-block;
+  margin-block-end: var(--space-3);
+  color: var(--color-primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.equipos .equipos-form {
+  display: grid;
+  gap: var(--space-4);
+  max-inline-size: 40rem;
+}
+
+.equipos .equipos-search,
+.equipos .equipos-details {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.equipos .equipos-search {
+  align-items: end;
+}
+
+.equipos .equipos-details dt {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.equipos .equipos-details dd {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* Tabla y paginación. */
+.equipos .equipos-table {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.equipos .equipos-table table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.equipos .equipos-table th,
+.equipos .equipos-table td {
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.equipos .equipos-table th {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--color-background);
+}
+
+.equipos .equipos-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+.equipos .equipos-table a {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+/* Los importes se alinean a la derecha con cifras del mismo ancho. */
+.equipos .equipos-table .equipos-amount {
+  text-align: end;
+}
+
+.equipos .equipos-amount,
+.equipos .equipos-table time {
+  font-variant-numeric: tabular-nums;
+}
+
+.equipos .equipos-nowrap {
+  white-space: nowrap;
+}
+
+/* Ubicaciones y notas largas se parten en la celda en lugar de ensanchar la tabla. */
+.equipos .equipos-table .equipos-wrap {
+  min-inline-size: 10rem;
+  overflow-wrap: anywhere;
+}
+
+.equipos .equipos-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.equipos .equipos-pagination a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-3);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.equipos .equipos-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Campos. */
+.equipos .equipos-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.equipos .equipos-field label {
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.equipos .equipos-field input,
+.equipos .equipos-field select {
+  inline-size: 100%;
+  min-block-size: var(--target-size);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font: inherit;
+  /* 16px o más evita el zoom automático de iOS al enfocar el campo. */
+  font-size: max(1rem, 16px);
+  background: #fff;
+  transition: border-color var(--motion-duration) ease;
+}
+
+.equipos .equipos-field input::placeholder {
+  color: var(--color-muted);
+}
+
+.equipos .equipos-field input:hover,
+.equipos .equipos-field select:hover {
+  border-color: var(--color-primary);
+}
+
+.equipos .equipos-field-note {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.equipos .equipos-field-error {
+  color: var(--color-error);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* Botones. */
+.equipos .equipos-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--color-primary);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--motion-duration) ease,
+    border-color var(--motion-duration) ease,
+    color var(--motion-duration) ease;
+}
+
+.equipos .equipos-button:hover {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-dark);
+}
+
+.equipos .equipos-button-secondary {
+  color: var(--color-primary-dark);
+  background: #fff;
+}
+
+.equipos .equipos-button-secondary:hover {
+  color: #fff;
+}
+
+.equipos .equipos-button-danger {
+  border-color: var(--color-error);
+  background: var(--color-error);
+}
+
+.equipos .equipos-button-danger:hover {
+  --color-error-dark: color-mix(in srgb, var(--color-error) 80%, #000);
+  border-color: var(--color-error-dark);
+  background: var(--color-error-dark);
+}
+
+.equipos .equipos-button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* Estados. */
+.equipos .equipos-field input[aria-invalid='true'],
+.equipos .equipos-field select[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.equipos .equipos-field input:read-only {
+  color: var(--color-text-soft);
+  background: var(--color-background);
+}
+
+.equipos .equipos-field input:read-only:hover {
+  border-color: var(--color-border);
+}
+
+.equipos .equipos-badge {
+  display: inline-block;
+  padding: 0.125rem var(--space-2);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.equipos .equipos-badge[data-estado='disponible'] {
+  color: #135939;
+  background: #ebf7f1;
+}
+
+.equipos .equipos-badge[data-estado='reservado'] {
+  color: #4b2a85;
+  background: #f3effb;
+}
+
+.equipos .equipos-badge[data-estado='alquilado'] {
+  color: #0b4a6f;
+  background: #e8f3fa;
+}
+
+.equipos .equipos-badge[data-estado='en_mantenimiento'] {
+  color: #604421;
+  background: #fff6eb;
+}
+
+.equipos .equipos-badge[data-estado='fuera_de_servicio'] {
+  color: var(--color-text-soft);
+  background: #eef1f2;
+}
+
+/* Explicación de lo que hace una acción, antes de sus campos. */
+.equipos .equipos-hint {
+  margin: 0;
+  color: var(--color-text-soft);
+  max-inline-size: 60ch;
+}
+
+/* Confirmación de la baja, antes de enviarla. */
+.equipos .equipos-confirm {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.equipos .equipos-confirm p {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Región viva del aviso de guardado: siempre presente, aunque esté vacía, para que se anuncie. */
+.equipos .equipos-status {
+  margin: var(--space-2) 0 0;
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
+.equipos .equipos-note,
+.equipos .equipos-message {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid #d8c5b0;
+  border-radius: var(--radius);
+  color: #604421;
+  background: #fff6eb;
+}
+
+/* Breakpoints. */
+@media (min-width: 48rem) {
+  .equipos .equipos-search {
+    grid-template-columns: minmax(0, 1fr) 12rem 12rem auto;
+  }
+
+  .equipos .equipos-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .equipos .equipos-field input,
+  .equipos .equipos-field select,
+  .equipos .equipos-button {
+    transition: none;
+  }
+}

@@ -1,7 +1,19 @@
 import express from 'express'
-import { crearRutasAuth } from './modules/auth/index.ts'
-import { crearRutasCategorias } from './modules/catalogo/index.ts'
+import {
+  crearRutasAlquileres,
+  crearRutasDisponibilidad,
+  equiposConEstadoMostrado,
+  estadosMostrados,
+} from './modules/alquileres/index.ts'
+import { crearRutasAuth, crearRutasPersonal } from './modules/auth/index.ts'
+import { crearRutasCategorias, crearRutasEquipos } from './modules/catalogo/index.ts'
+import { crearRutasClientes } from './modules/clientes/index.ts'
 import { crearRutasSalud } from './modules/salud/index.ts'
+import {
+  crearRutasSeguimiento,
+  obtenerEstadosFisicos,
+  registrarAlta,
+} from './modules/seguimiento/index.ts'
 import type { Db } from './shared/db.ts'
 import { manejadorErrores, rutaNoEncontrada } from './shared/errors.ts'
 
@@ -20,7 +32,25 @@ export function crearApp({ db, cookieSegura }: Dependencias) {
   api.use(express.json())
   api.use('/auth', crearRutasAuth(db, { cookieSegura }))
   api.use('/categorias', crearRutasCategorias(db))
+  api.use('/personal', crearRutasPersonal(db))
   api.use('/salud', crearRutasSalud(db))
+  api.use('/clientes', crearRutasClientes(db))
+  api.use('/alquileres', crearRutasAlquileres(db))
+  // Historial y ubicación de cada equipo, y los equipos libres en unas fechas: van antes
+  // de catálogo, que atiende el resto de /equipos.
+  api.use('/equipos', crearRutasSeguimiento(db))
+  api.use('/equipos', crearRutasDisponibilidad(db))
+  // Catálogo recibe aquí las funciones de seguimiento y de alquileres para no importarlos:
+  // los dos dependen de catálogo (docs/arquitectura/c4.md) y así no hay ciclos.
+  api.use(
+    '/equipos',
+    crearRutasEquipos(db, {
+      registrarAlta,
+      obtenerEstadosFisicos,
+      estadosMostrados,
+      equiposConEstadoMostrado,
+    }),
+  )
   api.use(rutaNoEncontrada)
 
   app.use('/api', api)

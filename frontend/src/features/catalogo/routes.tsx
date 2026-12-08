@@ -1,26 +1,17 @@
-import { Link, type RouteObject } from 'react-router'
-import PendingSection from '../layout/PendingSection.tsx'
+import type { RouteObject } from 'react-router'
 import { categoriasAction, categoriasLoader } from './categorias.ts'
 import CategoriasPage from './CategoriasPage.tsx'
+import { equiposRoutes } from './equipos/routes.tsx'
 
 /**
- * Rutas del catálogo, hijas de la ruta raíz del personal (ADR 0007). La lista de
- * equipos sigue provisional hasta su card; desde ella se llega a las categorías.
+ * Rutas del catálogo, hijas de la ruta raíz del personal (ADR 0007): la lista,
+ * el detalle y el formulario de equipos, y la vista de categorías.
  */
 export const catalogoRoutes: RouteObject[] = [
   {
     path: 'equipos',
     children: [
-      {
-        index: true,
-        element: (
-          <PendingSection title="Equipos">
-            <p>
-              <Link to="categorias">Categorías</Link>
-            </p>
-          </PendingSection>
-        ),
-      },
+      equiposRoutes,
       {
         path: 'categorias',
         Component: CategoriasPage,

@@ -14,6 +14,13 @@ function crearAppProtegida() {
   app.get('/privada', requiereSesion(baseDeLaApi()), (_req, res) => {
     res.json(cuentaActual(res))
   })
+  app.get(
+    '/cambio-de-contrasena',
+    requiereSesion(baseDeLaApi(), { permitirContrasenaTemporal: true }),
+    (_req, res) => {
+      res.json(cuentaActual(res))
+    },
+  )
   app.get('/solo-admin', requiereSesion(baseDeLaApi()), requiereRol('admin'), (_req, res) => {
     res.json({ ok: true })
   })
@@ -56,6 +63,44 @@ describe('requiereSesion', () => {
     expect(respuesta.body).toEqual({
       error: { codigo: 'NO_AUTENTICADO', mensaje: 'Inicie sesión para continuar.' },
     })
+  })
+})
+
+describe('requiereSesion con una contraseña temporal', () => {
+  function pedir(ruta: string, token: string) {
+    return request(crearAppProtegida()).get(ruta).set('Cookie', `equitrak_sesion=${token}`)
+  }
+
+  it('responde 403 en las rutas normales hasta que se cambie la contraseña', async () => {
+    const { id } = await crearPersonal({ estadoCuenta: 'aprobada', debeCambiarContrasena: true })
+
+    const respuesta = await pedir('/privada', await crearSesion(id))
+
+    expect(respuesta.status).toBe(403)
+    expect(respuesta.body).toEqual({
+      error: {
+        codigo: 'CONTRASENA_TEMPORAL',
+        mensaje: 'Debe cambiar su contraseña temporal antes de continuar.',
+      },
+    })
+  })
+
+  it('deja pasar a las rutas que lo permiten, con la cuenta marcada', async () => {
+    const { id } = await crearPersonal({ estadoCuenta: 'aprobada', debeCambiarContrasena: true })
+
+    const respuesta = await pedir('/cambio-de-contrasena', await crearSesion(id))
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body).toMatchObject({ id, debeCambiarContrasena: true })
+  })
+
+  it('no afecta a una cuenta sin contraseña temporal', async () => {
+    const { id } = await crearPersonal({ estadoCuenta: 'aprobada' })
+
+    const respuesta = await pedir('/privada', await crearSesion(id))
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body).toMatchObject({ id, debeCambiarContrasena: false })
   })
 })
 

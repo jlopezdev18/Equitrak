@@ -1,9 +1,14 @@
-import { loginSchema, registroSchema } from '@equitrak/shared'
+import { cambioContrasenaSchema, loginSchema, registroSchema } from '@equitrak/shared'
 import { Router } from 'express'
 import type { Db } from '../../shared/db.ts'
 import { validar } from '../../shared/errors.ts'
 import { cuentaActual, requiereSesion } from './middleware.ts'
-import { cerrarSesion, iniciarSesion, registrarCuenta } from './service.ts'
+import {
+  cambiarContrasenaTemporal,
+  cerrarSesion,
+  iniciarSesion,
+  registrarCuenta,
+} from './service.ts'
 import { leerToken, NOMBRE_COOKIE, opcionesCookie } from './sesiones.ts'
 
 export interface OpcionesAuth {
@@ -30,8 +35,18 @@ export function crearRutasAuth(db: Db, { cookieSegura }: OpcionesAuth) {
     res.clearCookie(NOMBRE_COOKIE, opcionesCookie(false, cookieSegura)).status(204).end()
   })
 
-  rutas.get('/yo', requiereSesion(db), (_req, res) => {
+  // Con una contraseña temporal solo se puede consultar la cuenta y cambiarla (ADR 0006).
+  const sesionConContrasenaTemporal = requiereSesion(db, { permitirContrasenaTemporal: true })
+
+  rutas.get('/yo', sesionConContrasenaTemporal, (_req, res) => {
     res.json(cuentaActual(res))
+  })
+
+  rutas.post('/contrasena', sesionConContrasenaTemporal, async (req, res) => {
+    const datos = validar(cambioContrasenaSchema, req.body)
+    // requiereSesion ya comprobó que la cookie trae una sesión vigente.
+    const token = leerToken(req.headers.cookie) ?? ''
+    res.json(await cambiarContrasenaTemporal(db, cuentaActual(res), datos, token))
   })
 
   return rutas
