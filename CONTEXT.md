@@ -153,5 +153,7 @@ _Evitar_: cobranza, alerta
 
 **Utilización**:
 Porcentaje de días en que un equipo o una categoría estuvo alquilado dentro de
-un rango de fechas.
+un rango de fechas. Un día cuenta si el equipo tenía una línea entregada, de la
+entrega a la devolución; los días posibles van desde su alta, y los equipos
+fuera de servicio no cuentan.
 _Evitar_: ocupación, rendimiento

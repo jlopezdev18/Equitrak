@@ -23,6 +23,7 @@ async function lineaEntregada(fechaFin: string, fechaInicio = '2027-02-01') {
     alquilerId: alquiler.id,
     clienteId: alquiler.clienteId,
     equipoId: linea.equipoId,
+    obra: alquiler.obra,
     fechaFin,
   }
 }

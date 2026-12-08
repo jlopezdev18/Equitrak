@@ -9,3 +9,5 @@ export {
   type LineaVencida,
 } from './vencimientos.ts'
 export { reservasProximas } from './reservas-proximas.ts'
+export { diasAlquiladosPorEquipo, type RangoDeDias } from './utilizacion.ts'
+export { devolucionesPrevistas, entregasPrevistas, type LineaPrevista } from './agenda.ts'
