@@ -19,3 +19,20 @@ export function contarFilas(total: number, agrupar: AgrupacionUtilizacion): stri
     agrupar === 'equipo' ? ['equipo', 'equipos'] : ['categoría', 'categorías']
   return `${total} ${total === 1 ? singular : plural}`
 }
+
+// Un mes `AAAA-MM` no tiene día ni hora: se formatea en UTC para que no cambie al convertirlo.
+const formatoMes = new Intl.DateTimeFormat('es-HN', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+/** Mes como «noviembre de 2026». */
+export function formatearMes(mes: string): string {
+  return formatoMes.format(new Date(`${mes}-01T00:00:00Z`))
+}
+
+/** «1 factura vigente» o «2 facturas vigentes», según la cantidad. */
+export function contar(total: number, singular: string, plural: string): string {
+  return `${total} ${total === 1 ? singular : plural}`
+}
