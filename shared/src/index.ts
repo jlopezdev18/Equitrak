@@ -85,6 +85,17 @@ export {
 } from './disponibilidad.ts'
 export type { ClienteConAlquileres, PaginaAlquileres, ResumenAlquiler } from './lista-alquileres.ts'
 export {
+  agrupacionesUtilizacion,
+  consultaUtilizacionSchema,
+  porcentajeDeUtilizacion,
+  type AgrupacionUtilizacion,
+  type ConsultaUtilizacion,
+  type ReporteUtilizacion,
+  type UtilizacionCategoria,
+  type UtilizacionEquipo,
+  type ValoresConsultaUtilizacion,
+} from './reportes.ts'
+export {
   aperturaOrdenSchema,
   cierreOrdenSchema,
   estadosOrden,
