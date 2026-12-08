@@ -1,0 +1,50 @@
+/*
+ * Cancelación de la reserva en el detalle del alquiler. Usa los botones, las
+ * acciones y el aviso de alquileres.css; el foco visible lo da `.app-layout
+ * :focus-visible` (layout.css).
+ */
+
+/* Layout. */
+.alquileres .alquileres-cancelacion {
+  margin-block: 0 var(--space-4);
+}
+
+.alquileres .alquileres-confirm {
+  display: grid;
+  gap: var(--space-3);
+  max-inline-size: 40rem;
+  margin-block: 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.alquileres .alquileres-confirm p {
+  margin: 0;
+  font-weight: 600;
+  text-wrap: pretty;
+}
+
+.alquileres .alquileres-confirm .alquileres-actions {
+  margin: 0;
+}
+
+/* Estados. */
+.alquileres .alquileres-button-danger {
+  border-color: var(--color-error);
+  background: var(--color-error);
+}
+
+.alquileres .alquileres-button-danger:hover {
+  --color-error-dark: color-mix(in srgb, var(--color-error) 80%, #000);
+  border-color: var(--color-error-dark);
+  background: var(--color-error-dark);
+}
+
+/* Región viva del aviso: siempre presente, aunque esté vacía, para que se anuncie. */
+.alquileres .alquileres-status {
+  margin: 0;
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}

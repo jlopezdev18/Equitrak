@@ -1,5 +1,5 @@
 import type { RouteObject } from 'react-router'
-import { crearReservaAction } from './actions.ts'
+import { cancelarReservaAction, crearReservaAction } from './actions.ts'
 import AlquilerDetallePage from './AlquilerDetallePage.tsx'
 import AlquileresErrorBoundary from './AlquileresErrorBoundary.tsx'
 import AlquileresPage from './AlquileresPage.tsx'
@@ -20,5 +20,7 @@ export const alquileresRoutes: RouteObject = {
       Component: NuevaReservaPage,
     },
     { path: ':id', loader: alquilerLoader, Component: AlquilerDetallePage },
+    // Solo recibe el envío de la cancelación desde el detalle.
+    { path: ':id/cancelacion', action: cancelarReservaAction },
   ],
 }
