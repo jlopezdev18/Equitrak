@@ -116,3 +116,9 @@ export {
   type TasaIsvVigente,
   type ValoresTasaIsv,
 } from './facturas.ts'
+export {
+  anulacionSchema,
+  type AnulacionDeFactura,
+  type DatosAnulacion,
+  type ValoresAnulacion,
+} from './anulacion.ts'
