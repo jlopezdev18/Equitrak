@@ -58,6 +58,9 @@ personal las usa. Los errores siguen el formato común (ADR 0011).
   formulario de reserva solo ofrece estos ([alquileres.md](alquileres.md)). Al
   reservar, alquileres usa `obtenerCliente` para distinguir un cliente que no
   existe (400) de uno inactivo (409 `CLIENTE_INACTIVO`).
+- `obtenerClientes(db, ids)`: los clientes de esos ids que existen, activos o
+  no, ordenados por nombre. La lista de alquileres lo usa para mostrar el
+  cliente de cada alquiler y para su filtro por cliente, en una sola consulta.
 - `obtenerTelefono(db, id)`: el teléfono en E.164, o `null`. Lo usan las
   notificaciones para enviar el SMS.
 
