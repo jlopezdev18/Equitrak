@@ -18,7 +18,7 @@ export const clientes = pgTable(
     creadoEn: creadoEn(),
   },
   (tabla) => [
-    // Formato E.164, el que acepta Twilio para enviar SMS (ADR 0009).
+    // Formato E.164, el que acepta Twilio para enviar por WhatsApp (ADR 0017).
     check('clientes_telefono_e164', sql`${tabla.telefono} ~ '^\\+[1-9][0-9]{7,14}$'`),
   ],
 )

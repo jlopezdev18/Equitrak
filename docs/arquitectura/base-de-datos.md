@@ -330,6 +330,6 @@ RETURNING ultimo_numero;
 
 **`notificaciones_enviadas`**:
 
-- `UNIQUE (linea_alquiler_id, tipo)`: un SMS de cada tipo por línea
-  ([ADR 0009](../adr/0009-sms-y-tareas-programadas.md)).
+- `UNIQUE (linea_alquiler_id, tipo)`: un mensaje de cada tipo por línea
+  ([ADR 0017](../adr/0017-whatsapp-con-twilio-y-plantillas.md)).
 - Si Twilio falla, la fila se borra para reintentar en la siguiente ejecución.

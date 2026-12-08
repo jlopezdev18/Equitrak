@@ -6,7 +6,7 @@ visual pendiente (VIS-04).
 ## 1. Objetivo
 
 El personal registra, busca y edita los clientes: personas o empresas que
-alquilan equipos y reciben recordatorios por SMS (CONTEXT.md). Nada se borra: un
+alquilan equipos y reciben recordatorios por WhatsApp (CONTEXT.md). Nada se borra: un
 cliente se marca como inactivo y conserva su historial (ADR 0012).
 
 ## 2. Reglas
@@ -18,7 +18,7 @@ la API:
   documento, teléfono y dirección. Se guardan sin los espacios externos.
 - El **documento** es único. Un duplicado responde 409 `DOCUMENTO_REGISTRADO`
   con el error en el campo `documento`, y el formulario lo muestra junto a él.
-- El **teléfono** se guarda en E.164, el formato que acepta Twilio (ADR 0009).
+- El **teléfono** se guarda en E.164, el formato que acepta Twilio (ADR 0017).
   `normalizarTelefono` ignora espacios, guiones, puntos y paréntesis:
   - 8 dígitos sin «+» son un número de Honduras: `9999-0000` → `+50499990000`.
   - Con «+», el número ya trae su código de país: `+1 555 123 4567` →
@@ -62,7 +62,7 @@ personal las usa. Los errores siguen el formato común (ADR 0011).
   no, ordenados por nombre. La lista de alquileres lo usa para mostrar el
   cliente de cada alquiler y para su filtro por cliente, en una sola consulta.
 - `obtenerTelefono(db, id)`: el teléfono en E.164, o `null`. Lo usan las
-  notificaciones para enviar el SMS.
+  notificaciones para enviar los mensajes por WhatsApp.
 
 ## 4. Vistas
 
