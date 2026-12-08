@@ -223,6 +223,38 @@
   text-underline-offset: 0.2em;
 }
 
+/* Filtro de la lista por pago: el campo y su botón en una fila que se ajusta al ancho. */
+.facturas .facturas-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-block: 0 var(--space-4);
+}
+
+.facturas .facturas-filtros .facturas-field {
+  flex: 1 1 14rem;
+  max-inline-size: 20rem;
+}
+
+.facturas .facturas-filtros select {
+  inline-size: 100%;
+  min-block-size: var(--target-size);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font: inherit;
+  /* 16px o más evita el zoom automático de iOS al enfocar el campo. */
+  font-size: max(1rem, 16px);
+  background: #fff;
+  transition: border-color var(--motion-duration) ease;
+}
+
+.facturas .facturas-filtros select:hover {
+  border-color: var(--color-primary);
+}
+
 /* Botones. */
 .facturas .facturas-actions {
   display: flex;
@@ -296,13 +328,19 @@
 }
 
 .facturas .facturas-badge[data-estado='vigente'] {
-  color: #135939;
-  background: #ebf7f1;
+  color: #604421;
+  background: #fff6eb;
 }
 
 .facturas .facturas-badge[data-estado='anulada'] {
   color: #7a2e20;
   background: #fbebe7;
+}
+
+/* Pagada (saldo 0) en verde; la vigente, que aún tiene saldo pendiente, en ámbar. */
+.facturas .facturas-badge[data-estado='pagada'] {
+  color: #135939;
+  background: #ebf7f1;
 }
 
 /* Breakpoints: en móvil, el botón del formulario ocupa todo el ancho. */
@@ -322,6 +360,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .facturas .facturas-field input,
+  .facturas .facturas-filtros select,
   .facturas .facturas-button {
     transition: none;
   }
