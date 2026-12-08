@@ -123,6 +123,11 @@ vigente al emitirla. La tasa la fija el admin; mientras no fije otra, es el
 15 %.
 _Evitar_: IVA, impuesto (a secas)
 
+**Factura anulada**:
+Factura que un admin dejó sin efecto, con un motivo. Conserva su número, sus
+datos y sus pagos, pero no cuenta en los ingresos ni admite pagos nuevos.
+_Evitar_: factura cancelada, factura borrada
+
 **Pago**:
 Abono que el cliente hace a una factura en efectivo o por transferencia; una
 factura admite varios pagos parciales.

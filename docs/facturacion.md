@@ -1,7 +1,8 @@
 # Facturación: emisión de facturas y tasa de ISV
 
-**Card:** JOS-53. **Estado:** implementado con pruebas automatizadas; revisión
-visual pendiente (FAC-13).
+**Card:** JOS-53, y JOS-57 para la anulación (sección 6). **Estado:**
+implementado con pruebas automatizadas; revisión visual pendiente (FAC-13 y
+ANU-08).
 
 ## 1. Objetivo
 
@@ -14,7 +15,8 @@ subtotal, el **ISV** y el total.
 La tasa de ISV es configurable: la fija el admin, el 15 % rige mientras no fije
 otra, y cada factura guarda la tasa con que se emitió (ADR 0012).
 
-Los pagos (JOS-56) y la anulación (JOS-57) quedan para sus cards.
+Los pagos quedan para su card (JOS-56). La anulación (JOS-57) se describe en
+la sección 6.
 
 ## 2. Reglas
 
@@ -84,8 +86,9 @@ siguen el formato común (ADR 0011).
   defecto). Cada factura es `{ id, numero, alquilerId, clienteId, cliente,
 fechaEmision, total, anulada }`.
 - **Detalle:** añade `documentoCliente`, `direccionCliente`, `subtotal`,
-  `tasaIsv`, `isv`, `emitidaPor` (nombre), `motivoAnulacion` y `lineas: [{ id,
-descripcion, dias, tarifaDiaria, cargoPorRetraso, importe }]`. Un id
+  `tasaIsv`, `isv`, `emitidaPor` (nombre), `motivoAnulacion`, `anulacion`
+  (sección 6) y `lineas: [{ id, descripcion, dias, tarifaDiaria,
+cargoPorRetraso, importe }]`. Un id
   inexistente o que no es un entero positivo responde 404 `NO_ENCONTRADO`.
 - **Tasa vigente:** `registradaEn` y `registradaPor` son null mientras rige la
   del 15 % por defecto.
@@ -138,7 +141,8 @@ provisional de Facturas (ADR 0007).
   - El admin ve el enlace «Tasa de ISV».
 - `/facturas/:id`: el comprobante.
   - Ficha con el cliente, su documento y su dirección, la fecha de emisión, el
-    alquiler (enlace), quién la emitió y el estado (y el motivo si se anuló).
+    alquiler (enlace), quién la emitió y el estado. Si está anulada, debajo
+    va el aviso «Factura anulada» (sección 6).
   - Tabla «Detalle de la factura» con cada línea (equipo, días, tarifa diaria,
     cargo por retraso e importe) y, al pie, el subtotal, «ISV (15 %)» con la
     tasa con que se emitió, y el total.
@@ -222,3 +226,94 @@ La API y el cálculo se prueban contra PostgreSQL real, con el rol de la API:
 
 **Estado de FAC-13:** pendiente. jsdom no aplica el CSS ni imprime, así que las
 pruebas automatizadas no lo cubren.
+
+## 6. Anulación (JOS-57)
+
+Solo el **admin** anula una factura, con un motivo. Nada con historial se borra
+(ADR 0012): la factura anulada conserva su número, sus importes, sus líneas y
+sus pagos, pero deja de contar en los ingresos. Es el caso de uso «Anular
+factura» de [uml.md](arquitectura/uml.md).
+
+### Reglas
+
+- **Qué guarda:** `anulada_en` (ahora), `anulada_por` (el admin) y
+  `motivo_anulacion`, con un `UPDATE` de la fila; el `CHECK
+facturas_anulacion_completa` exige los tres o ninguno. No hay migración: las
+  columnas y la política `facturas_update` ya existían.
+- **Motivo:** obligatorio, sin los espacios externos y de hasta 500 caracteres
+  (`anulacionSchema` en `shared/src/anulacion.ts`).
+- **Una sola vez:** volver a anularla responde 409 `FACTURA_ANULADA` y no cambia
+  la anulación anterior.
+- **Concurrencia:** el `UPDATE` lleva `WHERE anulada_en IS NULL`. PostgreSQL
+  bloquea la fila y vuelve a evaluar la condición tras la otra transacción, así
+  que de dos anulaciones simultáneas una anula y la otra responde 409.
+- **Número:** no se reutiliza. La anulación no toca `numeracion_facturas`, así
+  que la siguiente emisión toma el número siguiente.
+- **Pagos:** los ya registrados se conservan y se muestran como registro
+  (`pagos` solo admite `SELECT` e `INSERT`). Rechazar un pago nuevo en una
+  factura anulada lo implementa JOS-56, que bloquea la factura con `FOR UPDATE`
+  antes de comprobarlo: como la anulación bloquea la misma fila, un pago y una
+  anulación simultáneos se ordenan.
+- **Ingresos:** las facturas anuladas no cuentan. Hoy no hay ningún cálculo de
+  ingresos; el reporte de ingresos (JOS-62) debe filtrar `anulada_en IS NULL`.
+
+### API
+
+| Método y ruta                              | Cuerpo       | Respuesta                                                            |
+| ------------------------------------------ | ------------ | -------------------------------------------------------------------- |
+| `POST /api/facturas/:id/anulacion` (admin) | `{ motivo }` | 200 detalle, 400, 403 `ACCESO_DENEGADO`, 404 o 409 `FACTURA_ANULADA` |
+
+- Responde el detalle de la factura, como `GET /api/facturas/:id`.
+- El detalle incluye `anulacion: { fecha, motivo, anuladaPor }`, con la fecha
+  ISO y el nombre del admin, o null si la factura está vigente. `anulada` y
+  `motivoAnulacion` siguen igual.
+- Un id inexistente o que no es un entero positivo responde 404 `NO_ENCONTRADO`.
+
+### Vistas
+
+- **Detalle, solo para el admin:** «Anular factura» abre la confirmación
+  «Confirmar la anulación», que explica que la factura conserva su número y sus
+  datos pero deja de contar en los ingresos, y pide el «Motivo de la anulación»
+  (react-hook-form con `anulacionSchema`). El foco pasa al motivo; «Cancelar»
+  la cierra y lo devuelve a «Anular factura». Al anularla, una región `status`
+  dice «Factura EQ-000123 anulada.» y el detalle se vuelve a cargar. Un empleado
+  no ve el botón. Al imprimir, el control no aparece.
+- **Factura anulada, para todo el personal:** la ficha dice «Anulada» y, debajo,
+  el aviso «Factura anulada» muestra el motivo, el día y el admin que la anuló.
+  Se imprime con el comprobante. La lista ya marcaba la factura como «Anulada».
+
+### Casos de prueba
+
+Automatizados en
+[AnularFactura.test.tsx](../frontend/src/features/facturacion/AnularFactura.test.tsx);
+los de la API, en
+[anulacion.test.ts](../backend/src/modules/facturacion/anulacion.test.ts) y
+[facturas.test.ts](../backend/src/modules/facturacion/facturas.test.ts), y los del
+motivo, en [anulacion.test.ts](../shared/src/anulacion.test.ts).
+
+| ID     | Acción o condición                          | Resultado observable                                                                              |
+| ------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| ANU-01 | Un empleado abre el detalle de una factura. | No ve «Anular factura».                                                                           |
+| ANU-02 | Como admin, pulsar «Anular factura».        | La confirmación explica la anulación y el foco pasa al motivo; no se llama a la API.              |
+| ANU-03 | Pulsar «Confirmar anulación» sin motivo.    | El error describe el motivo, marcado como inválido y con el foco; no se llama a la API.           |
+| ANU-04 | Pulsar «Cancelar».                          | Se cierra la confirmación, el foco vuelve a «Anular factura» y no se llama a la API.              |
+| ANU-05 | Anularla con un motivo.                     | Se envía `{ motivo }` sin espacios externos, el aviso va en `status` y la ficha pasa a «Anulada». |
+| ANU-06 | La API rechaza la anulación.                | El aviso va en un `alert` y el motivo se conserva.                                                |
+| ANU-07 | Abrir una factura anulada como admin.       | Aviso «Factura anulada» con el motivo, el día y el admin; sin «Anular factura».                   |
+
+La API se prueba contra PostgreSQL real, con el rol de la API: el admin la anula
+y la respuesta trae la anulación; la fila conserva el número y los importes y
+guarda la fecha, el admin y el motivo; 403 para un empleado; 400 junto a
+`motivo` sin motivo, con solo espacios o con más de 500 caracteres; 409 si ya
+está anulada, sin cambiar la anulación anterior; 404 con un id inexistente o
+inválido; 401 sin sesión; dos anulaciones simultáneas dan 200 y 409; la
+siguiente emisión toma el número siguiente; y la lista la sigue mostrando,
+marcada como anulada.
+
+### Revisión visual
+
+| ID     | Comprobación                                                                                                        | Resultado esperado                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| ANU-08 | Revisar la confirmación y el aviso de una factura anulada en escritorio, a 320px y en la vista previa de impresión. | Botón rojo con foco visible, el aviso destacado y legible, y al imprimir el aviso en blanco y negro sin los controles. |
+
+**Estado de ANU-08:** pendiente. jsdom no aplica el CSS ni imprime.
