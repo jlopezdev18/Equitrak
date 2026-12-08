@@ -72,7 +72,7 @@ describe('obtenerClientesActivos', () => {
 })
 
 describe('obtenerTelefono', () => {
-  it('devuelve el teléfono en E.164 para enviar SMS', async () => {
+  it('devuelve el teléfono en E.164 para enviar mensajes por WhatsApp', async () => {
     const { id } = await crearCliente({ telefono: '+50498765432' })
 
     expect(await obtenerTelefono(baseDeLaApi(), id)).toBe('+50498765432')

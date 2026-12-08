@@ -44,7 +44,7 @@ flowchart LR
     anularFactura(["Anular factura"])
     consultarReportes(["Consultar reportes"])
 
-    enviarSms(["Enviar recordatorios<br/>y avisos de vencimiento"])
+    enviarMensajes(["Enviar recordatorios<br/>y avisos de vencimiento"])
   end
 
   empleado --- registrarse
@@ -67,8 +67,8 @@ flowchart LR
   admin --- anularFactura
   admin --- consultarReportes
 
-  reloj --- enviarSms
-  enviarSms --- cliente
+  reloj --- enviarMensajes
+  enviarMensajes --- cliente
 
   registrarDevolucion -.->|"«include»"| calcularCargo
   emitirFactura -.->|"«extend»<br/>última línea devuelta"| registrarDevolucion
@@ -367,7 +367,7 @@ sequenceDiagram
   S-->>E: Muestra el resultado
 ```
 
-## 7. Secuencia: recordatorio por SMS
+## 7. Secuencia: recordatorio por WhatsApp
 
 ```mermaid
 sequenceDiagram
@@ -389,11 +389,11 @@ sequenceDiagram
     alt Ya estaba registrada
       BD-->>N: Sin cambios
     else Registro nuevo
-      N->>T: Enviar SMS mediante EnviadorSms
+      N->>T: Enviar por WhatsApp mediante EnviadorMensajes<br/>(plantilla si está configurada; si no, texto)
       alt Twilio falla
         N->>BD: Eliminar el registro para reintentar en la próxima hora
       end
     end
   end
-  N-->>G: 200 con el número de SMS enviados
+  N-->>G: 200 con el número de mensajes enviados
 ```

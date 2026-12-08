@@ -48,7 +48,7 @@ export function obtenerClientesActivos(db: Db): Promise<Cliente[]> {
   return buscarClientesActivos(db)
 }
 
-/** Teléfono del cliente en E.164 para enviarle SMS, o null si no existe. */
+/** Teléfono del cliente en E.164 para enviarle mensajes por WhatsApp, o null si no existe. */
 export async function obtenerTelefono(db: Db, id: number): Promise<string | null> {
   return (await buscarCliente(db, id))?.telefono ?? null
 }
