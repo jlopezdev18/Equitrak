@@ -1,5 +1,6 @@
 // Simulaciones de la API para las pruebas de la UI: sustituyen fetch, así que no
 // hace falta levantar el backend.
+import type { Dashboard } from '@equitrak/shared'
 import { vi, type MockInstance } from 'vitest'
 
 /** Respuesta simulada de la API, u «offline» si la petición no llega al servidor. */
@@ -11,15 +12,31 @@ export const noSession: MockResponse = {
   body: { error: { codigo: 'NO_AUTENTICADO', mensaje: 'Inicie sesión para continuar.' } },
 }
 
+/** Dashboard sin equipos ni alquileres: lo que responde GET /api/dashboard salvo que la prueba diga otra cosa. */
+export const emptyDashboard: Dashboard = {
+  equiposPorEstado: {
+    disponible: 0,
+    reservado: 0,
+    alquilado: 0,
+    en_mantenimiento: 0,
+    fuera_de_servicio: 0,
+  },
+  vencidos: [],
+  hoy: { fecha: '2026-12-08', entregas: [], devoluciones: [] },
+  manana: { fecha: '2026-12-09', entregas: [], devoluciones: [] },
+}
+
 /**
  * Sustituye fetch por respuestas de la API según el método y la URL, como
  * «POST /api/auth/login». Una lista da una respuesta por llamada, en orden, y la
  * última se repite. Una petición sin respuesta definida falla la prueba. Por
- * defecto no hay sesión: GET /api/auth/yo responde 401.
+ * defecto no hay sesión: GET /api/auth/yo responde 401. El dashboard, al que
+ * llevan el login y muchas pruebas de navegación, responde vacío.
  */
 export function mockApi(responses: Record<string, MockResponse | MockResponse[]>) {
   const allResponses: Record<string, MockResponse | MockResponse[]> = {
     'GET /api/auth/yo': noSession,
+    'GET /api/dashboard': { status: 200, body: emptyDashboard },
     ...responses,
   }
   const callsByKey = new Map<string, number>()
