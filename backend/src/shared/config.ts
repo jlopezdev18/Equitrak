@@ -7,6 +7,11 @@ const baseSchema = z.object({
     protocol: /^postgres(ql)?$/,
     error: 'Debe ser una URL de PostgreSQL (postgres://usuario:clave@host:puerto/base).',
   }),
+  /**
+   * Clave que envía el workflow de GitHub Actions a POST /api/tareas/recordatorios
+   * (ADR 0017). Sin ella, el endpoint responde siempre 401.
+   */
+  TAREAS_CLAVE: z.string().min(32, { error: 'Debe tener 32 caracteres como mínimo.' }).optional(),
 })
 
 const OBLIGATORIA_CON_TWILIO = 'Es obligatoria cuando MENSAJES_PROVEEDOR es twilio.'
@@ -50,6 +55,13 @@ const configSchema = baseSchema.and(mensajesSchema).superRefine((config, ctx) =>
       code: 'custom',
       path: ['MENSAJES_PROVEEDOR'],
       message: 'En producción debe ser twilio.',
+    })
+  }
+  if (config.NODE_ENV === 'production' && config.TAREAS_CLAVE === undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['TAREAS_CLAVE'],
+      message: 'Es obligatoria en producción.',
     })
   }
 })
