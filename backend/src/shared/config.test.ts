@@ -4,6 +4,9 @@ import { cargarConfig } from './config.ts'
 
 const DATABASE_URL = 'postgres://equitrak:equitrak@localhost:5432/equitrak'
 
+/** Clave de las tareas programadas inventada para las pruebas, con la longitud mínima. */
+const TAREAS_CLAVE = 't'.repeat(32)
+
 describe('cargarConfig', () => {
   it('usa los valores por defecto de las variables opcionales', () => {
     expect(cargarConfig({ DATABASE_URL })).toEqual({
@@ -15,12 +18,13 @@ describe('cargarConfig', () => {
   })
 
   it('convierte PORT a número', () => {
-    const env = { DATABASE_URL, PORT: '8080', NODE_ENV: 'production', ...ENV_TWILIO }
+    const env = { DATABASE_URL, PORT: '8080', NODE_ENV: 'production', TAREAS_CLAVE, ...ENV_TWILIO }
 
     expect(cargarConfig(env)).toEqual({
       NODE_ENV: 'production',
       PORT: 8080,
       DATABASE_URL,
+      TAREAS_CLAVE,
       MENSAJES_PROVEEDOR: 'twilio',
       ...ENV_TWILIO,
     })
@@ -90,6 +94,7 @@ describe('cargarConfig: mensajes por WhatsApp (ADR 0017)', () => {
         DATABASE_URL,
         NODE_ENV: 'production',
         MENSAJES_PROVEEDOR: 'consola',
+        TAREAS_CLAVE,
         ...ENV_TWILIO,
       }),
     ).toThrow(/MENSAJES_PROVEEDOR/)
@@ -117,6 +122,29 @@ describe('cargarConfig: mensajes por WhatsApp (ADR 0017)', () => {
     expect(error).not.toMatch(/sid-secreto/)
     expect(error).not.toMatch(/14155238886/)
     expect(error).not.toMatch(/plantilla-mal/)
+  })
+})
+
+describe('cargarConfig: clave de las tareas programadas (ADR 0017)', () => {
+  it('acepta TAREAS_CLAVE de 32 caracteres o más', () => {
+    expect(cargarConfig({ DATABASE_URL, TAREAS_CLAVE }).TAREAS_CLAVE).toBe(TAREAS_CLAVE)
+  })
+
+  it('no la exige fuera de producción', () => {
+    expect(cargarConfig({ DATABASE_URL }).TAREAS_CLAVE).toBeUndefined()
+  })
+
+  it('exige TAREAS_CLAVE en producción', () => {
+    expect(() => cargarConfig({ DATABASE_URL, NODE_ENV: 'production', ...ENV_TWILIO })).toThrow(
+      /TAREAS_CLAVE/,
+    )
+  })
+
+  it('rechaza una clave corta sin mostrar su valor', () => {
+    const error = capturarError({ DATABASE_URL, TAREAS_CLAVE: 'clave-corta' })
+
+    expect(error).toMatch(/TAREAS_CLAVE/)
+    expect(error).not.toMatch(/clave-corta/)
   })
 })
 

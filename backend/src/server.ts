@@ -1,4 +1,5 @@
 import { crearApp } from './app.ts'
+import { crearEnviadorMensajes } from './modules/notificaciones/index.ts'
 import { ejecutarTarea } from './shared/arranque.ts'
 import type { Config } from './shared/config.ts'
 import { crearDb } from './shared/db.ts'
@@ -6,10 +7,15 @@ import { crearDb } from './shared/db.ts'
 /** Atiende peticiones hasta que el servidor se cierra; falla si no puede escuchar. */
 function servir(config: Config): Promise<void> {
   const db = crearDb(config.DATABASE_URL)
-  const cookieSegura = config.NODE_ENV === 'production'
+  const app = crearApp({
+    db,
+    cookieSegura: config.NODE_ENV === 'production',
+    claveTareas: config.TAREAS_CLAVE,
+    enviadorMensajes: crearEnviadorMensajes(config),
+  })
 
   return new Promise((resolve, reject) => {
-    const servidor = crearApp({ db, cookieSegura }).listen(config.PORT, () => {
+    const servidor = app.listen(config.PORT, () => {
       // El puerto se toma del servidor, no de la configuración: así nada que venga
       // de las variables de entorno llega a los logs.
       const direccion = servidor.address()

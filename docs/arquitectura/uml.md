@@ -378,15 +378,17 @@ sequenceDiagram
   participant N as notificaciones
   participant A as alquileres
   participant CL as clientes
+  participant C as catálogo
   participant BD as PostgreSQL
   participant T as Twilio
 
   G->>N: POST /api/tareas/recordatorios (clave secreta)
   N->>N: Validar la clave
   N->>A: líneas que vencen mañana y líneas vencidas
-  A-->>N: Líneas con su cliente
+  A-->>N: Líneas con su cliente, equipo y obra
+  N->>CL: teléfonos de los clientes
+  N->>C: nombres de los equipos
   loop Cada línea
-    N->>CL: obtener teléfono del cliente
     N->>BD: Registrar notificación (línea, tipo), sin duplicar
     alt Ya estaba registrada
       BD-->>N: Sin cambios
@@ -397,5 +399,5 @@ sequenceDiagram
       end
     end
   end
-  N-->>G: 200 con el número de mensajes enviados
+  N-->>G: 200 con los mensajes enviados y los fallidos
 ```
