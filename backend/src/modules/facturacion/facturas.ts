@@ -3,8 +3,8 @@
 import {
   filtrosDePago,
   numeroDeFactura,
-  type AnulacionDeFactura,
   saldoDeFactura,
+  type AnulacionDeFactura,
   type DetalleFactura,
   type FacturaDelAlquiler,
   type PaginaFacturas,
@@ -103,15 +103,15 @@ export async function verFactura(db: Db, id: number): Promise<DetalleFactura> {
 
   const [cliente, lineas, pagos] = await Promise.all([
     obtenerCliente(db, fila.clienteId),
-    nombresDelPersonal(
-      db,
-      [fila.emitidaPor, fila.anuladaPor].filter((personalId) => personalId !== null),
-    ),
     buscarLineasFactura(db, id),
     buscarPagos(db, id),
   ])
   const personal = await nombresDelPersonal(db, [
-    ...new Set([fila.emitidaPor, ...pagos.map(({ registradoPor }) => registradoPor)]),
+    ...new Set(
+      [fila.emitidaPor, fila.anuladaPor, ...pagos.map(({ registradoPor }) => registradoPor)].filter(
+        (personalId) => personalId !== null,
+      ),
+    ),
   ])
   const saldo = saldoDeFactura(
     fila.total,
