@@ -162,3 +162,8 @@ un rango de fechas. Un día cuenta si el equipo tenía una línea entregada, de 
 entrega a la devolución; los días posibles van desde su alta, y los equipos
 fuera de servicio no cuentan.
 _Evitar_: ocupación, rendimiento
+
+**Ingresos del mes**:
+Lo facturado en un mes por las facturas no anuladas emitidas en él, con su ISV,
+lo cobrado de esas facturas y el saldo pendiente.
+_Evitar_: ventas, ganancias
