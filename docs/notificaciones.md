@@ -1,7 +1,8 @@
 # Notificaciones: recordatorios y avisos de vencimiento
 
-**Card:** JOS-58. **Estado:** implementado con pruebas automatizadas. La
-programación cada hora con GitHub Actions es la JOS-60.
+**Cards:** JOS-58 y JOS-60. **Estado:** implementado con pruebas automatizadas.
+El workflow [Recordatorios](../.github/workflows/recordatorios.yml) llama a la
+tarea cada hora en producción (README, «Recordatorios cada hora»).
 
 ## 1. Objetivo
 
@@ -11,8 +12,8 @@ El cliente recibe por WhatsApp
 - Un **recordatorio** el día antes de la fecha de fin de cada línea entregada.
 - Un **aviso de vencimiento** cuando una línea entregada pasa a estar vencida.
 
-Un workflow externo llama cada hora a `POST /api/tareas/recordatorios` con una
-clave secreta. Repetir la llamada no envía dos veces el mismo mensaje.
+Un workflow de GitHub Actions llama cada hora a `POST /api/tareas/recordatorios`
+con una clave secreta. Repetir la llamada no envía dos veces el mismo mensaje.
 
 ## 2. Reglas
 
