@@ -442,6 +442,27 @@ Vercel no despliega desde Git: `vercel.json` lo desactiva, para que nada llegue
 a producción sin pasar la CI. Para revisar la salida en local, ejecuta
 `npm run build:vercel` y mira `.vercel/output/`, que Git ignora.
 
+### Recordatorios cada hora
+
+El workflow [Recordatorios](.github/workflows/recordatorios.yml) llama cada hora,
+en el minuto 17, a `POST /api/tareas/recordatorios` en producción con la cabecera
+`Authorization: Bearer <TAREAS_CLAVE>` (ADR 0017). Vercel no lo hace porque en el
+plan gratuito solo ejecuta crons una vez al día (ADR 0014).
+
+- Reintenta tres veces, con 20 segundos entre intentos, los errores de red y las
+  respuestas 408, 429 y 5xx. Repetir la tarea no envía mensajes duplicados.
+- Si la API responde con un error, el workflow falla y muestra el error de la
+  respuesta. Una clave incorrecta da 401.
+- El resumen de la ejecución muestra los mensajes enviados y los fallidos. Si
+  alguno falla, el workflow queda en verde con un aviso: la siguiente ejecución
+  lo reintenta.
+- La clave llega a curl por la entrada estándar, y GitHub la oculta en los logs.
+- Para lanzarlo a mano: **Actions → Recordatorios → Run workflow**.
+
+GitHub puede retrasar los workflows programados en las horas de más carga, y los
+desactiva en un repositorio público tras 60 días sin actividad. En ese caso,
+vuelve a activarlo desde **Actions → Recordatorios**.
+
 ### Headers de seguridad
 
 Todas las respuestas de producción, del frontend y de la API, llevan estos
@@ -576,9 +597,14 @@ Se hace una sola vez:
 | `VERCEL_ORG_ID`     | `orgId` de `.vercel/project.json`.                                    |
 | `VERCEL_PROJECT_ID` | `projectId` de `.vercel/project.json`.                                |
 | `DATABASE_URL`      | Cadena **directa** de Neon (sin `-pooler`), para aplicar migraciones. |
+| `EQUITRAK_URL`      | URL de producción, `https://equitrak-xi.vercel.app`.                  |
+| `TAREAS_CLAVE`      | La misma `TAREAS_CLAVE` de Vercel.                                    |
 
 El secreto `DATABASE_URL` de GitHub usa el rol dueño de las tablas, porque las
 migraciones crean y cambian tablas. La variable de Vercel usa `equitrak_api`.
+
+Después de crear `EQUITRAK_URL` y `TAREAS_CLAVE`, lanza el workflow
+[Recordatorios](#recordatorios-cada-hora) a mano y comprueba que termina en verde.
 
 ### Rol de la API
 
