@@ -1,0 +1,65 @@
+name: Recordatorios
+
+# Llama cada hora a POST /api/tareas/recordatorios en producción (ADR 0017). La
+# API es una función de Vercel sin proceso permanente, y el plan gratuito de
+# Vercel solo ejecuta crons una vez al día (ADR 0014).
+on:
+  schedule:
+    # Minuto 17 de cada hora: GitHub retrasa más los workflows programados al
+    # inicio de la hora, cuando hay más carga.
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+# El job no descarga el repositorio ni usa el GITHUB_TOKEN.
+permissions: {}
+
+# Una ejecución a la vez, para que una lenta no se solape con la siguiente.
+concurrency:
+  group: recordatorios
+  cancel-in-progress: false
+
+jobs:
+  recordatorios:
+    name: Enviar recordatorios
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Llamar a la tarea de recordatorios
+        shell: bash
+        env:
+          EQUITRAK_URL: ${{ secrets.EQUITRAK_URL }}
+          TAREAS_CLAVE: ${{ secrets.TAREAS_CLAVE }}
+        run: |
+          if [ -z "$EQUITRAK_URL" ] || [ -z "$TAREAS_CLAVE" ]; then
+            echo "::error::Faltan los secretos EQUITRAK_URL o TAREAS_CLAVE del repositorio."
+            exit 1
+          fi
+
+          # La cabecera llega a curl por la entrada estándar y no como argumento,
+          # para que la clave no aparezca en la línea de comandos del runner.
+          # --retry reintenta los errores transitorios (red, 408, 429 y 5xx).
+          # Repetir la tarea es seguro: no envía dos veces el mismo mensaje. curl
+          # vacía el archivo en cada reintento, así que guarda solo la última respuesta.
+          respuesta="$RUNNER_TEMP/respuesta.json"
+          if ! printf 'Authorization: Bearer %s\n' "$TAREAS_CLAVE" |
+            curl --silent --show-error --fail-with-body \
+              --retry 3 --retry-delay 20 --retry-connrefused --max-time 60 \
+              --header @- --data '' --output "$respuesta" \
+              "${EQUITRAK_URL%/}/api/tareas/recordatorios"; then
+            echo "::error::La tarea de recordatorios falló."
+            { cat "$respuesta" && echo; } 2>/dev/null || true
+            exit 1
+          fi
+
+          echo "Respuesta: $(cat "$respuesta")"
+          if ! enviados=$(jq -er '.enviados' "$respuesta") ||
+            ! fallidos=$(jq -er '.fallidos' "$respuesta"); then
+            echo "::error::La respuesta de la tarea no tiene enviados y fallidos."
+            exit 1
+          fi
+          echo "Mensajes enviados: $enviados. Fallidos: $fallidos." >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$fallidos" -gt 0 ]; then
+            echo "::warning::$fallidos mensajes no se enviaron; la siguiente ejecución los reintenta."
+          fi
