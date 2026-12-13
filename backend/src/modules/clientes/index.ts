@@ -7,4 +7,5 @@ export {
   obtenerClientes,
   obtenerClientesActivos,
   obtenerTelefono,
+  registrarCliente,
 } from './service.ts'
