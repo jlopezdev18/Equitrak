@@ -2,7 +2,7 @@
 
 **Cards:** JOS-47 (reserva), JOS-49 (lista y vencidos), JOS-50 (cancelación),
 JOS-51 (entrega) y JOS-52 (devolución). **Estado:** implementado con pruebas
-automatizadas; revisión visual pendiente (VIS-10 a VIS-14).
+automatizadas; revisión visual completada (VIS-10 a VIS-14, JOS-64).
 
 ## 1. Objetivo
 
@@ -284,8 +284,9 @@ La API se prueba contra PostgreSQL real:
 | VIS-10 | Revisar el formulario de reserva y el detalle en escritorio y a 320px.       | Paleta del layout, foco visible, líneas en una fila en escritorio y apiladas en móvil, tabla con desplazamiento horizontal e importes alineados a la derecha.                                   |
 | VIS-13 | Revisar la lista de alquileres y un detalle vencido en escritorio y a 320px. | Filtros en una columna en móvil y en una fila en escritorio, tabla con desplazamiento horizontal, marca «Vencido» legible con texto y contraste suficiente, y paginación con objetivos de 44px. |
 
-**Estado de VIS-10 y VIS-13:** pendiente. jsdom no aplica el CSS, así que las pruebas
-comprueban el comportamiento pero no la apariencia.
+**Estado de VIS-10 y VIS-13:** completado (JOS-64), en Chrome a 1440, 375 y
+320 px, con el formulario vacío y con errores, la lista, los vencidos y un
+detalle vencido. Sin desbordamiento, foco visible y sin avisos de axe.
 
 ## 6. Cancelación (JOS-50)
 
@@ -387,7 +388,8 @@ historial de estado).
 | ------ | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | VIS-12 | Revisar «Cancelar reserva» y su confirmación en escritorio y a 320px. | Botones en el color de error, salvo «Mantener reserva»; foco visible; botones sin desbordar a 320px. |
 
-**Estado de VIS-12:** pendiente, por el mismo motivo que VIS-10.
+**Estado de VIS-12:** completado (JOS-64), como VIS-10, con la confirmación
+abierta.
 
 ## 7. Entrega de una línea
 
@@ -495,7 +497,8 @@ La API se prueba contra PostgreSQL real, con el rol de la API:
 | ------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
 | VIS-11 | Revisar la sección «Entregas» y su confirmación en escritorio y a 320px. | Filas con el equipo y las fechas, botón a todo el ancho en móvil, confirmación resaltada y foco visible. |
 
-**Estado de VIS-11:** pendiente, como VIS-10.
+**Estado de VIS-11:** completado (JOS-64), como VIS-10, con la confirmación
+abierta.
 
 ## 8. Devolución de una línea
 
@@ -631,4 +634,5 @@ La API se prueba contra PostgreSQL real, con el rol de la API:
 | ------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | VIS-14 | Revisar «Devoluciones» y su formulario en escritorio y a 320px, con un atraso. | Atraso y cargo legibles, opciones de 44px de alto, nota a todo el ancho, botones sin desbordar y foco visible en cada control. |
 
-**Estado de VIS-14:** pendiente, como VIS-10.
+**Estado de VIS-14:** completado (JOS-64), como VIS-10, con un atraso, sin
+condición elegida y con daños.

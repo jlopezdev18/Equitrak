@@ -1,7 +1,7 @@
 # Layout de la aplicación y rutas protegidas
 
 **Card:** JOS-39. **Estado:** implementado con pruebas automatizadas; revisión
-visual pendiente (VIS-02).
+visual completada (VIS-02, JOS-64).
 
 ## 1. Objetivo
 
@@ -72,5 +72,9 @@ del middleware, en
 | ------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | VIS-02 | Revisar el layout en escritorio y a 320px de ancho. | Paleta y tipografía de las plantillas de login, navegación en una fila en escritorio y plegada en móvil, foco visible y sin desbordamiento. |
 
-**Estado de VIS-02:** pendiente. jsdom no aplica el CSS, así que las pruebas
-comprueban el comportamiento pero no la apariencia.
+**Estado de VIS-02:** completado (JOS-64), en Chrome a 1440, 375 y 320 px. Sin
+desbordamiento; «Saltar al contenido» aparece al recibir el foco y lo lleva al
+contenido. La cabecera fija tapaba el foco al retroceder con Shift+Tab
+(WCAG 2.4.11): `scroll-padding-block-start` en `html` deja su alto libre, 5rem
+en móvil y 8rem desde 64rem, donde la navegación puede ocupar dos filas si no
+cabe con el nombre de la cuenta (entre 1024 y unos 1340 px, según el nombre).

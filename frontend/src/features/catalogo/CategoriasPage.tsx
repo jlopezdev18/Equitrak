@@ -23,7 +23,12 @@ export default function CategoriasPage() {
       {categorias.length === 0 ? (
         <p>Aún no hay categorías.</p>
       ) : (
-        <div className="categorias-table-wrapper">
+        <div
+          className="categorias-table-wrapper"
+          role="region"
+          aria-label="Lista de categorías"
+          tabIndex={0}
+        >
           <table className="categorias-table">
             <caption className="visually-hidden">Categorías</caption>
             <thead>

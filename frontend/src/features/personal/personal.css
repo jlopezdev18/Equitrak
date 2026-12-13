@@ -39,7 +39,9 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* relative: los textos ocultos de los botones se quedan dentro del desplazamiento. */
 .personal-page .personal-table {
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--personal-radius);
@@ -70,8 +72,9 @@
   background: var(--color-background);
 }
 
+/* break-word parte solo lo que no cabe: la tabla se desplaza en vez de cortar palabras. */
 .personal-page td {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .personal-page .personal-nowrap {

@@ -24,8 +24,10 @@ tiene tres capas: `routes` (HTTP y validación), `service` (reglas de negocio) y
   pública solo desde su `index.ts`.
 - Un módulo usa a otro únicamente a través de esa interfaz: nunca importa su
   `repository` ni consulta sus tablas directamente.
-- Lo transversal (conexión a la base de datos, errores, middleware de auth y
-  configuración) vive en `backend/src/shared/`.
+- Lo transversal (conexión a la base de datos, errores, configuración y
+  arranque) vive en `backend/src/shared/`. El middleware de sesión y de rol
+  depende de las sesiones de `auth`, así que lo exporta ese módulo desde su
+  `index.ts` y lo usan las rutas de los demás.
 - El frontend replica la división con una carpeta `frontend/src/features/<modulo>/`
   por módulo.
 
