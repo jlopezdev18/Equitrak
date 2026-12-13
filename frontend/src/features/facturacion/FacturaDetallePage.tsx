@@ -69,7 +69,7 @@ export default function FacturaDetallePage() {
       </dl>
       {factura.anulacion ? <AvisoDeAnulacion anulacion={factura.anulacion} /> : null}
       <h2 id={detalleId}>Detalle de la factura</h2>
-      <div className="facturas-table">
+      <div className="facturas-table" role="region" aria-labelledby={detalleId} tabIndex={0}>
         <table aria-labelledby={detalleId}>
           <thead>
             <tr>

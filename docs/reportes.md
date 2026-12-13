@@ -2,7 +2,8 @@
 
 **Cards:** JOS-61 (utilización) y JOS-62 (ingresos, alquileres vencidos y
 equipos en mantenimiento). **Estado:** implementados con pruebas automatizadas;
-revisión visual pendiente (REP-10, REP-22 y REP-24).
+revisión visual completada (REP-10 y REP-22, JOS-64); pendiente la de las
+transiciones entre pestañas (REP-24).
 
 Solo el admin consulta los reportes. Cada uno tiene su pestaña en `/reportes`.
 Las secciones 1 a 5 describen la utilización y la [sección 6](#6-ingresos-alquileres-vencidos-y-equipos-en-mantenimiento),
@@ -183,8 +184,8 @@ La API se prueba contra PostgreSQL real, con el rol de la API:
 | ------ | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | REP-10 | Revisar el formulario, el gráfico y la tabla en escritorio y a 320px. | Formulario en una fila en escritorio y apilado en móvil; barras de 16px con el extremo redondeado y el nombre encima de la barra en móvil; tabla con desplazamiento horizontal; foco visible. |
 
-**Estado de REP-10:** pendiente. jsdom no aplica el CSS, así que las pruebas
-automatizadas no lo cubren.
+**Estado de REP-10:** completado (JOS-64), en Chrome a 1440, 375 y 320 px, con
+los datos de demo. Sin desbordamiento ni avisos de axe.
 
 ## 6. Ingresos, alquileres vencidos y equipos en mantenimiento
 
@@ -349,4 +350,7 @@ La API se prueba contra PostgreSQL real, con el rol de la API:
 | REP-22 | Revisar las pestañas, los totales y las tres vistas nuevas en escritorio y 320px. | Pestañas en una fila con desplazamiento horizontal; totales en 4 columnas en escritorio y 2 en móvil; tablas con desplazamiento; foco visible.                     |
 | REP-24 | Cambiar de pestaña, con y sin `prefers-reduced-motion: reduce`.                   | El subrayado se desliza a la pestaña nueva y el reporte se funde con el siguiente; con movimiento reducido, cambia sin animación. Consultar filtros no anima nada. |
 
-**Estado de REP-22 y REP-24:** pendiente. jsdom no aplica el CSS ni anima las transiciones.
+**Estado de REP-22:** completado (JOS-64), como REP-10, en las cuatro pestañas y
+como empleado, que ve «Acceso denegado».
+
+**Estado de REP-24:** pendiente. jsdom no aplica el CSS ni anima las transiciones.

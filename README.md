@@ -16,9 +16,28 @@ Sistema de Gestión de Alquileres y Seguimiento de Equipos y Maquinaria.
 
 **Producción:** https://equitrak-xi.vercel.app
 
+## Uso
+
+- [Manual de usuario por rol](docs/manual-de-usuario.md): cómo registrarse,
+  reservar, entregar, devolver, facturar, cobrar, gestionar el mantenimiento y
+  consultar los reportes.
+- [Datos de demostración](docs/datos-demo.md): qué carga `npm run seed:demo` y
+  sus cuentas.
+
 ## Especificaciones
 
 - [UI de inicio de sesión, registro y plan de pruebas](docs/autenticacion.md).
+- [Layout de la aplicación del personal](docs/layout.md) y
+  [dashboard](docs/dashboard.md).
+- [Personal: aprobar cuentas y gestionar el personal](docs/personal.md).
+- [Categorías](docs/catalogo.md), [equipos](docs/equipos.md) y
+  [clientes](docs/clientes.md): vistas, API y casos de prueba.
+- [Alquileres](docs/alquileres.md) y
+  [disponibilidad y estado mostrado](docs/disponibilidad.md).
+- [Facturación y pagos](docs/facturacion.md) y
+  [mantenimiento](docs/mantenimiento.md).
+- [Reportes](docs/reportes.md) y
+  [recordatorios por WhatsApp](docs/notificaciones.md).
 - [Instrucciones de trabajo y buenas prácticas React](AGENTS.md).
 
 ## Arquitectura
@@ -45,7 +64,43 @@ con tres paquetes:
 | `@equitrak/shared`   | `shared/`   | Esquemas Zod de los datos que viajan por la API, en TypeScript. |
 
 `frontend` y `backend` importan los esquemas con `import { ... } from '@equitrak/shared'`.
-Usa Node.js 24 y npm. También es compatible Node.js 22 desde la versión 22.18.
+
+### Requisitos
+
+| Herramienta    | Versión                              | Para qué                                                      |
+| -------------- | ------------------------------------ | ------------------------------------------------------------- |
+| Node.js        | 24. También funciona desde la 22.18. | Ejecuta el backend en TypeScript sin compilar, Vite y Vitest. |
+| npm            | La que trae Node.js.                 | Instala los tres workspaces con el `package-lock.json` (v3).  |
+| Docker Desktop | Con Docker Compose.                  | PostgreSQL 17 local, en el puerto 5433.                       |
+| Git            | Cualquier versión reciente.          | Clonar el repositorio.                                        |
+
+En desarrollo se usan los puertos 3000 (API), 5173 (Vite) y 5433 (PostgreSQL).
+
+### Puesta en marcha desde cero
+
+Con estos pasos el proyecto arranca en local con los datos de demostración. Cada
+uno se explica en las secciones siguientes.
+
+1. Clona el repositorio e instala las dependencias:
+
+   ```bash
+   git clone https://github.com/jlopezdev18/Equitrak.git
+   cd Equitrak
+   npm install
+   ```
+
+2. Crea `backend/.env` desde el ejemplo: `cp backend/.env.example backend/.env`.
+3. Inicia PostgreSQL y crea las tablas: `npm run db:up` y `npm run db:migrate`.
+4. Carga los datos de demostración: `npm run seed:demo`.
+5. En `backend/.env`, descomenta las cuatro variables `ADMIN_*`, cambia la
+   contraseña y crea tu admin con `npm run seed:admin`
+   ([Primer admin](#primer-admin)).
+6. En una terminal, `npm run dev:backend`; en otra, `npm run dev:frontend`.
+7. Abre http://localhost:5173/login e inicia sesión con `ADMIN_CORREO` y
+   `ADMIN_CONTRASENA`. El dashboard muestra los equipos por estado, los
+   alquileres vencidos y las entregas y devoluciones de hoy y de mañana de la
+   demostración. Para entrar como empleado, usa `empleado.demo@example.com` /
+   `demo-empleado-2026`.
 
 ### Instalar las dependencias
 
@@ -72,6 +127,11 @@ Ambas vistas usan las plantillas HTML de Equitrak, validan los formularios y los
 envían a la API. Para iniciar sesión, la API debe estar en marcha y la cuenta,
 aprobada. El primer admin se crea con `npm run seed:admin` (ver
 [Primer admin](#primer-admin)).
+
+En desarrollo, Vite reenvía las peticiones a `/api` a http://localhost:3000
+(`server.proxy` en `frontend/vite.config.ts`). Si el backend usa otro `PORT`,
+el frontend no lo encuentra y la API responde `502`. El frontend no lee
+variables de entorno, así que no tiene `.env`.
 
 ### Base de datos
 
@@ -105,7 +165,13 @@ npm run db:migrate  # Aplica las migraciones pendientes
 
 El contenedor usa el puerto 5433 para no chocar con un PostgreSQL instalado en el
 equipo, que suele ocupar el 5432. Crea dos bases: `equitrak` para desarrollo y
-`equitrak_test` para las pruebas.
+`equitrak_test` para las pruebas. `equitrak_test` solo se crea la primera vez
+que se inicia el volumen (`docker/postgres/01-crear-base-de-pruebas.sql`). Si el
+volumen es anterior y la base no existe, créala con:
+
+```bash
+docker compose exec postgres psql -U equitrak -d postgres -c "create database equitrak_test"
+```
 
 Cada módulo define sus tablas en `backend/src/modules/<modulo>/schema.ts`, y
 `npm run db:generate` crea la migración correspondiente. El SQL que Drizzle no
@@ -121,10 +187,16 @@ sus filas, columnas, índices, llaves foráneas y políticas RLS, y las escribe 
 `docs/db-export.json`. Al terminar muestra el resumen de esos números. El archivo
 de la entrega se genera con la `DATABASE_URL` de Neon, nunca a mano.
 
-`npm run seed:demo` carga 5 categorías, 20 equipos con su estado e historial y
-10 clientes, con datos inventados. También crea `admin.demo@example.com`, que
-firma el historial y no puede iniciar sesión. Lo que ya existe no se vuelve a
-insertar, así que se puede ejecutar varias veces.
+`npm run seed:demo` carga datos inventados para la demostración: tres cuentas
+del personal, 5 categorías, 20 equipos en todos sus estados, 10 clientes, un
+alquiler por cliente en todos los estados (uno vencido), 4 facturas (pagada, con
+saldo, sin pagos y anulada) y 3 órdenes de mantenimiento. Las fechas se calculan
+respecto al día en que se ejecuta. Usa los `service` de cada módulo, así que
+respeta las mismas reglas que la API, y se puede ejecutar varias veces: lo que
+ya existe no se vuelve a crear y la segunda vez muestra todas las filas en 0.
+Los teléfonos de la demo empiezan por `+504 0000`, que no existe; con
+`DEMO_TELEFONO`, los dos clientes que reciben mensajes usan ese número. Detalle,
+cuentas y uso en una branch de Neon: [docs/datos-demo.md](docs/datos-demo.md).
 
 ### Primer admin
 
@@ -156,6 +228,32 @@ modifica.
 En producción, ejecútalo una vez con la `DATABASE_URL` de Neon del rol dueño de
 las tablas, la misma que usan las migraciones, y con las variables `ADMIN_*`
 definidas solo en esa terminal. No hace falta configurarlas en Vercel.
+
+### Credenciales de demostración
+
+El repositorio no guarda ninguna contraseña real: cada entorno tiene las
+credenciales que se eligen al crear su admin.
+
+- **En local**, inicia sesión con el `ADMIN_CORREO` y la `ADMIN_CONTRASENA` que
+  pusiste en `backend/.env` al ejecutar `npm run seed:admin`.
+- **En producción** (https://equitrak-xi.vercel.app), el admin se crea con el
+  mismo script contra Neon, como se explica arriba. Sus credenciales no se
+  guardan en el repositorio: se entregan aparte a quien evalúa el proyecto.
+- **Cuentas de la demo**, que crea `npm run seed:demo` con contraseñas públicas:
+
+  | Correo                       | Contraseña            | Para qué                                    |
+  | ---------------------------- | --------------------- | ------------------------------------------- |
+  | `empleado.demo@example.com`  | `demo-empleado-2026`  | Empleado aprobado: entra sin más pasos.     |
+  | `pendiente.demo@example.com` | `demo-pendiente-2026` | Pendiente: un admin la aprueba en Personal. |
+
+  No las uses en una base con datos reales.
+
+- **Otra cuenta de empleado:** regístrala en `/registro` e inicia sesión con un
+  admin para aprobarla en **Personal** ([personal.md](docs/personal.md)).
+- `admin.demo@example.com`, que crea `npm run seed:demo`, no puede iniciar
+  sesión: registra las operaciones de la demo. No lo uses como `ADMIN_CORREO`:
+  como ya es un admin aprobado, `seed:admin` responde que ya existe y no le
+  pone contraseña.
 
 ### Backend
 
@@ -272,7 +370,8 @@ npm run build
 
 ## Pruebas con Vitest
 
-Después de instalar las dependencias, ejecuta toda la suite desde la raíz del proyecto:
+Después de instalar las dependencias e iniciar la base con `npm run db:up`, que
+necesitan las pruebas del backend, ejecuta toda la suite desde la raíz del proyecto:
 
 ```bash
 npm test
@@ -299,7 +398,7 @@ Las pruebas del backend usan Supertest y una base PostgreSQL real (ADR 0010).
 Antes de ejecutarlas, inicia la base con `npm run db:up`. Si no está disponible,
 la suite se detiene con un mensaje que lo indica.
 
-- Al empezar, la suite aplica las migraciones a la base `equitrak_test`.
+- Al empezar, la suite aplica las migraciones a la base de pruebas.
 - Antes de cada prueba se vacían todas las tablas y se reinician sus contadores
   de id, así el resultado no depende del orden de las pruebas.
 - La app de cada prueba se crea con `crearAppDePrueba()` de
@@ -308,7 +407,26 @@ la suite se detiene con un mensaje que lo indica.
 
 Por defecto se usa `postgres://equitrak:equitrak@localhost:5433/equitrak_test`.
 Para usar otra base, define `TEST_DATABASE_URL`. Su nombre debe terminar en
-`_test`, porque las pruebas borran sus datos.
+`_test`, porque las pruebas borran sus datos; si no, la suite se detiene antes
+de tocarla. Vitest no lee `backend/.env`, así que la variable se define en la
+terminal:
+
+```bash
+# Bash
+export TEST_DATABASE_URL=postgres://equitrak:equitrak@localhost:5433/otra_test
+npm run test:backend
+```
+
+```powershell
+# PowerShell
+$env:TEST_DATABASE_URL = 'postgres://equitrak:equitrak@localhost:5433/otra_test'
+npm run test:backend
+```
+
+La base debe existir: créala como `equitrak_test` en
+[Base de datos](#base-de-datos). `npm test`, `npm run check` y
+`npm run coverage` usan la misma variable. En la CI, el job del backend y el de
+SonarCloud la definen con su PostgreSQL de servicio.
 
 Las pruebas de `shared` comprueban sus esquemas Zod: el formato de error de la
 API y las reglas de los formularios de login y registro.
@@ -365,6 +483,20 @@ Los comandos siguientes se ejecutan desde la raíz:
 | `npm run build:vercel` | Compilar el frontend y generar `.vercel/output` para desplegar.    |
 | `npm run check`        | Reproducir la CI: formato, lint, tipos, pruebas y compilación.     |
 | `npm run coverage`     | Medir la cobertura de las pruebas de los tres paquetes.            |
+
+Los demás scripts de la raíz son `dev:frontend` y `dev:backend`
+([Frontend](#frontend) y [Backend](#backend)), los de la base de datos y los
+datos (`db:*` y `seed:*`, en [Base de datos](#base-de-datos)) y los de pruebas
+(`test`, `test:shared`, `test:frontend` y `test:backend`, en
+[Pruebas con Vitest](#pruebas-con-vitest)). Cada paquete tiene además scripts
+que se ejecutan con `--workspace`, por ejemplo
+`npm run preview --workspace @equitrak/frontend`:
+
+| Paquete    | Scripts propios                                                                                                                                                                                                      |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `frontend` | `preview` sirve `frontend/dist` compilado; `lint` ejecuta Oxlint solo en el frontend.                                                                                                                                |
+| `backend`  | `start` inicia la API sin recarga automática; `build:vercel` genera `.vercel/output` a partir de un `frontend/dist` ya compilado.                                                                                    |
+| Los tres   | `test:watch` repite las pruebas al guardar; `typecheck` comprueba solo los tipos del paquete. Para pasar opciones a la herramienta, añádelas tras `--`: `npm run dev --workspace @equitrak/frontend -- --port 5174`. |
 
 Prettier incluye TypeScript, JavaScript, CSS, HTML, JSON, Markdown y YAML.
 Se excluyen dependencias, archivos generados, lockfiles y las skills de `.agents/`.
@@ -484,7 +616,7 @@ en la constante `headersSeguridad`, **no `vercel.json`**. Como el despliegue usa
 lee el `.vercel/output/config.json` que genera ese script. Allí los headers son
 la primera regla de `routes` (`src: '^/.*$'` con `continue: true`), así que
 cubren los archivos estáticos, el `index.html` de las rutas del frontend y
-`/api`. La prueba `salida-vercel.test.ts` comprueba esa regla.
+`/api` ([ADR 0016](docs/adr/0016-rutas-y-headers-en-la-salida-de-vercel.md)). La prueba `salida-vercel.test.ts` comprueba esa regla.
 
 Express no los envía: con una sola fuente no hay valores repetidos ni
 divergentes. Por eso no aparecen en `npm run dev:backend` ni en
