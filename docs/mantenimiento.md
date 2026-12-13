@@ -1,7 +1,7 @@
 # Mantenimiento: órdenes de mantenimiento
 
 **Card:** JOS-54. **Estado:** implementado con pruebas automatizadas; revisión
-visual pendiente (MAN-22).
+visual pendiente (MAN-22 y MAN-24).
 
 ## 1. Objetivo
 
@@ -136,6 +136,9 @@ abren y cierran con actions (ADR 0007).
 - `/mantenimiento`: la lista, con «Abrir orden».
   - Pestañas «Abiertas» y «Cerradas» (`aria-current="page"` en la elegida). El
     estado vive en la URL (`?estado=cerrada`), y la paginación lo conserva.
+    Al cambiar de pestaña, el subrayado se desliza y la lista se funde con la
+    otra (`<ViewTransition>` de React); paginar no anima nada, y con
+    `prefers-reduced-motion: reduce` no hay animación.
   - Una región `status` cuenta las órdenes, o avisa si no hay.
   - La tabla muestra el número (enlace al detalle), el equipo, el tipo, la
     descripción y la apertura; en las abiertas, quién la abrió, y en las
@@ -197,6 +200,7 @@ y, los de la API, en
 | MAN-19 | Abrir el detalle de un equipo disponible sin órdenes.                    | «Este equipo no tiene órdenes de mantenimiento.» y «Abrir orden de mantenimiento» con él elegido.            |
 | MAN-20 | Abrir un equipo en mantenimiento sin orden abierta (devuelto con daños). | Ofrece «Abrir orden de mantenimiento».                                                                       |
 | MAN-21 | Abrir un equipo alquilado o fuera de servicio.                           | No ofrece abrir una orden.                                                                                   |
+| MAN-23 | Pulsar «Cerradas» desde las abiertas.                                    | El cambio se hace con una transición de vista (`document.startViewTransition`).                              |
 
 La API se prueba contra PostgreSQL real, con el rol de la API:
 
@@ -235,6 +239,7 @@ La API se prueba contra PostgreSQL real, con el rol de la API:
 | ID     | Comprobación                                                                                  | Resultado esperado                                                                                                                                                      |
 | ------ | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | MAN-22 | Revisar la lista, el formulario, el detalle con el aviso y el cierre en escritorio y a 320px. | Pestañas con objetivos de 44px y la elegida subrayada, tabla con desplazamiento horizontal, aviso de reservas legible, botones a todo el ancho en móvil y foco visible. |
+| MAN-24 | Cambiar de pestaña, con y sin `prefers-reduced-motion: reduce`.                               | El subrayado se desliza a la pestaña nueva y la lista se funde con la otra; con movimiento reducido, cambia sin animación. Paginar no anima nada.                       |
 
-**Estado de MAN-22:** pendiente. jsdom no aplica el CSS, así que las pruebas
+**Estado de MAN-22 y MAN-24:** pendiente. jsdom no aplica el CSS, así que las pruebas
 automatizadas no lo cubren.
