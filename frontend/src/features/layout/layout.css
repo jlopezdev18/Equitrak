@@ -1,6 +1,14 @@
-/* Layout de las vistas del personal, con la paleta de las plantillas de login. */
+/*
+ * Layout de las vistas del personal: barra lateral oscura con la navegación por
+ * grupos y la cuenta al pie. Por debajo de 64rem, la barra queda como franja
+ * superior con la marca y «Menú», que abre la navegación como panel lateral.
+ */
+
+/* Layout. */
 .app-layout {
   --header-gutter: max(var(--space-4), env(safe-area-inset-left), env(safe-area-inset-right));
+  --topbar-height: calc(var(--target-size) + 2 * var(--space-3) + env(safe-area-inset-top));
+  --sidebar-width: 16rem;
 
   display: flex;
   flex-direction: column;
@@ -9,13 +17,15 @@
 }
 
 /*
- * Al recorrer con el teclado hacia atrás, el foco no queda bajo la cabecera fija
+ * Al recorrer con el teclado hacia atrás, el foco no queda bajo la franja fija
  * (WCAG 2.4.11). El hueco de la barra de desplazamiento se reserva siempre: si
  * no, el ancho cambia entre secciones cortas y largas, y la página salta de lado
  * al cambiar de una a otra.
  */
 html:has(.app-layout) {
-  scroll-padding-block-start: 5rem;
+  scroll-padding-block-start: calc(
+    var(--target-size) + 3 * var(--space-3) + env(safe-area-inset-top)
+  );
   scrollbar-gutter: stable;
 }
 
@@ -35,14 +45,14 @@ html:has(.app-layout) {
 
 .app-layout .skip-link {
   position: absolute;
-  z-index: 20;
+  z-index: 40;
   inset-block-start: var(--space-2);
   inset-inline-start: var(--space-2);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius);
   color: var(--color-primary-dark);
   font-weight: 600;
-  background: #fff;
+  background: var(--color-surface);
   transform: translateY(-200%);
 }
 
@@ -50,28 +60,32 @@ html:has(.app-layout) {
   transform: none;
 }
 
-/* Cabecera. */
-.app-layout .app-header {
+/* Barra lateral: en móvil, franja superior con la marca y «Menú». */
+.app-layout .app-sidebar {
   position: sticky;
   z-index: 10;
   inset-block-start: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--space-3);
-  padding-block: max(var(--space-3), env(safe-area-inset-top)) var(--space-3);
-  padding-inline: var(--header-gutter);
   color: #fff;
   background: var(--color-primary-dark);
   /* Capa propia en las transiciones de vista de las pestañas: el contenido que entra no la tapa al desplazarse. */
   view-transition-name: app-cabecera;
 }
 
+.app-layout .app-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  block-size: var(--topbar-height);
+  padding-block-start: env(safe-area-inset-top);
+  padding-inline: var(--header-gutter);
+}
+
 .app-layout .app-brand {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: 1.25rem;
+  font-size: var(--font-size-xl);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -82,18 +96,24 @@ html:has(.app-layout) {
 }
 
 .app-layout .app-menu-toggle {
-  grid-row: 1;
-  grid-column: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   min-block-size: var(--target-size);
   padding: 0 var(--space-4);
   border: 1px solid rgb(255 255 255 / 45%);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   color: #fff;
   font-weight: 600;
   background: transparent;
   transition:
     background-color var(--motion-duration) ease,
     border-color var(--motion-duration) ease;
+}
+
+.app-layout .app-menu-toggle svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
 }
 
 .app-layout .app-menu-toggle:hover {
@@ -105,24 +125,62 @@ html:has(.app-layout) {
   background: rgb(255 255 255 / 14%);
 }
 
-/* Navegación: plegada tras «Menú» en pantallas estrechas. */
+/* Panel de la navegación: en móvil, lateral bajo la franja y sobre el contenido. */
 .app-layout .app-panel {
+  position: fixed;
+  z-index: 1;
+  inset-block: var(--topbar-height) 0;
+  inset-inline-start: 0;
   display: none;
-  grid-row: 2;
-  grid-column: 1 / -1;
   flex-direction: column;
-  gap: var(--space-4);
-  padding-block: var(--space-2) var(--space-3);
+  gap: var(--space-5);
+  inline-size: min(20rem, 85vw);
+  padding: var(--space-3) var(--space-3) max(var(--space-4), env(safe-area-inset-bottom));
+  padding-inline-start: max(var(--space-3), env(safe-area-inset-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--color-primary-dark);
+  box-shadow: 8px 0 24px rgb(0 0 0 / 25%);
 }
 
 .app-layout .app-panel[data-open='true'] {
   display: flex;
+  animation: app-panel-in var(--motion-duration) ease-out;
+}
+
+/* Fondo oscurecido tras el panel abierto; un clic en él lo cierra. */
+.app-layout .app-backdrop {
+  position: fixed;
+  z-index: 9;
+  inset: var(--topbar-height) 0 0;
+  display: none;
+  background: rgb(7 40 45 / 55%);
+}
+
+.app-layout .app-backdrop[data-open='true'] {
+  display: block;
+}
+
+.app-layout .app-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.app-layout .app-nav-heading {
+  margin: 0 0 var(--space-2);
+  padding-inline: var(--space-3);
+  color: rgb(255 255 255 / 72%);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .app-layout .app-nav ul {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -131,6 +189,7 @@ html:has(.app-layout) {
 .app-layout .app-nav a {
   display: flex;
   align-items: center;
+  gap: var(--space-3);
   min-block-size: var(--target-size);
   padding: 0 var(--space-3);
   border-radius: var(--radius);
@@ -142,47 +201,76 @@ html:has(.app-layout) {
     color var(--motion-duration) ease;
 }
 
+.app-layout .app-nav-icon {
+  flex-shrink: 0;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
 .app-layout .app-nav a:hover {
   color: #fff;
-  background: rgb(255 255 255 / 12%);
+  background: rgb(255 255 255 / 10%);
 }
 
 .app-layout .app-nav a[aria-current='page'] {
   color: #fff;
   background: var(--color-primary);
-  box-shadow: inset 0 -3px 0 var(--color-accent);
+  box-shadow: inset 3px 0 0 var(--color-accent-light);
 }
 
 /* Estado: la sección elegida aún carga sus datos (NavLink le pone «pending»). */
 .app-layout .app-nav a.pending {
   color: #fff;
-  background: rgb(255 255 255 / 12%);
-  box-shadow: inset 0 -3px 0 var(--color-accent-light);
+  background: rgb(255 255 255 / 10%);
+  box-shadow: inset 3px 0 0 rgb(239 155 104 / 55%);
 }
 
-/* Menú de la cuenta: avatar con iniciales y tarjeta desplegable. */
+/* Menú de la cuenta, al pie de la barra: su tarjeta se abre hacia arriba. */
 .app-layout .profile-menu {
   position: relative;
-  grid-row: 1;
-  grid-column: 3;
+  margin-block-start: auto;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid rgb(255 255 255 / 12%);
 }
 
 .app-layout .profile-trigger {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-3);
+  inline-size: 100%;
   min-block-size: var(--target-size);
-  padding: 0 var(--space-1);
+  padding: var(--space-2);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   color: #fff;
-  background: transparent;
+  text-align: start;
+  background: rgb(255 255 255 / 8%);
   transition: background-color var(--motion-duration) ease;
 }
 
 .app-layout .profile-trigger:hover,
 .app-layout .profile-trigger[aria-expanded='true'] {
-  background: rgb(255 255 255 / 14%);
+  background: rgb(255 255 255 / 16%);
+}
+
+.app-layout .profile-trigger-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.app-layout .profile-trigger-name {
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.app-layout .profile-trigger-role {
+  color: rgb(255 255 255 / 72%);
+  font-size: 0.75rem;
 }
 
 .app-layout .profile-avatar {
@@ -193,35 +281,30 @@ html:has(.app-layout) {
   block-size: 2.25rem;
   border-radius: 50%;
   color: #fff;
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
   font-weight: 700;
   letter-spacing: 0.02em;
   background: var(--color-accent-dark);
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 60%);
 }
 
 .app-layout .profile-caret {
+  flex-shrink: 0;
   inline-size: 1rem;
   block-size: 1rem;
-  transition: transform var(--motion-duration) ease;
-}
-
-.app-layout .profile-trigger[aria-expanded='true'] .profile-caret {
-  transform: rotate(180deg);
+  color: rgb(255 255 255 / 72%);
 }
 
 .app-layout .profile-panel {
   position: absolute;
   z-index: 1;
-  inset-block-start: calc(100% + var(--space-2));
-  inset-inline-end: 0;
-  inline-size: min(18rem, calc(100vw - 2 * var(--header-gutter)));
+  inset-block-end: calc(100% + var(--space-2));
+  inset-inline: 0;
   padding: var(--space-2);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   color: var(--color-text);
-  background: #fff;
-  box-shadow: 0 12px 32px rgb(7 63 67 / 22%);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
   animation: profile-panel-in var(--motion-duration) ease-out;
 }
 
@@ -240,8 +323,7 @@ html:has(.app-layout) {
 .app-layout .profile-avatar-large {
   inline-size: 2.75rem;
   block-size: 2.75rem;
-  font-size: 1rem;
-  box-shadow: none;
+  font-size: var(--font-size-md);
 }
 
 .app-layout .profile-identity {
@@ -259,18 +341,18 @@ html:has(.app-layout) {
 
 .app-layout .profile-email {
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
 }
 
 .app-layout .profile-role {
   display: inline-block;
   margin-block-start: var(--space-1);
   padding: 0 var(--space-2);
-  border-radius: 999px;
-  color: var(--color-primary-dark);
+  border-radius: var(--radius-pill);
+  color: var(--tone-brand-text);
   font-size: 0.75rem;
   font-weight: 600;
-  background: rgb(15 92 92 / 10%);
+  background: var(--tone-brand-bg);
 }
 
 /* «Cerrar sesión» como opción de la tarjeta. */
@@ -321,17 +403,68 @@ html:has(.app-layout) {
   margin: 0;
   padding-inline: var(--space-2);
   color: var(--color-error);
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
 }
 
 .app-layout .logout-error:not(:empty) {
   padding-block: var(--space-1);
 }
 
+/*
+ * Barra de carga fina arriba mientras se abre otra sección. Aparece pasados
+ * 120 ms, como la atenuación del contenido, para no parpadear si los datos
+ * llegan enseguida.
+ */
+.app-layout .app-progress {
+  position: fixed;
+  z-index: 30;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  animation: app-progress-show 0s linear 120ms forwards;
+}
+
+.app-layout .app-progress::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 40%;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  content: '';
+  animation: app-progress-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes app-progress-show {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes app-progress-slide {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes app-panel-in {
+  from {
+    transform: translateX(-1rem);
+    opacity: 0;
+  }
+}
+
 @keyframes profile-panel-in {
   from {
     opacity: 0;
-    transform: translateY(-0.25rem);
+    transform: translateY(0.25rem);
   }
 }
 
@@ -359,7 +492,8 @@ html:has(.app-layout) {
   outline: none;
 }
 
-.app-layout .app-content h1 {
+/* Título por defecto de las vistas; el de PageHeader tiene el suyo. */
+:where(.app-layout .app-content) h1 {
   margin-block: 0 var(--space-3);
   color: var(--color-primary-dark);
   font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
@@ -372,16 +506,30 @@ html:has(.app-layout) {
   overflow-wrap: anywhere;
 }
 
-/* Pantallas anchas: navegación siempre visible en una fila. */
+/* Pantallas anchas: barra lateral fija a la izquierda, siempre visible. */
 @media (min-width: 64rem) {
-  /* La navegación puede ocupar dos filas si no cabe junto al menú de la cuenta. */
+  /* Sin franja superior fija, basta un margen para el foco al retroceder. */
   html:has(.app-layout) {
-    scroll-padding-block-start: 8rem;
+    scroll-padding-block-start: var(--space-4);
   }
 
-  .app-layout .app-header {
+  .app-layout {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .app-layout .app-sidebar {
     display: flex;
-    gap: var(--space-5);
+    flex-direction: column;
+    block-size: 100vh;
+    block-size: 100dvh;
+    overflow-y: auto;
+  }
+
+  .app-layout .app-topbar {
+    block-size: auto;
+    padding: var(--space-5) var(--space-5) var(--space-4);
   }
 
   .app-layout .app-menu-toggle {
@@ -390,43 +538,62 @@ html:has(.app-layout) {
 
   .app-layout .app-panel,
   .app-layout .app-panel[data-open='true'] {
+    position: static;
     display: flex;
     flex: 1;
-    flex-direction: row;
-    align-items: center;
-    min-inline-size: 0;
-    padding: 0;
+    inline-size: auto;
+    padding: var(--space-2) var(--space-3) var(--space-4);
+    overflow: visible;
+    box-shadow: none;
+    animation: none;
   }
 
-  .app-layout .app-nav ul {
-    flex-direction: row;
-    flex-wrap: wrap;
+  .app-layout .app-backdrop[data-open='true'] {
+    display: none;
+  }
+
+  .app-layout .app-content {
+    padding: var(--space-6) var(--space-6) var(--space-7);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .app-layout .app-menu-toggle,
   .app-layout .profile-trigger,
-  .app-layout .profile-caret,
   .app-layout .logout button,
   .app-layout .app-nav a,
   .app-layout .app-content {
     transition: none;
   }
 
+  .app-layout .app-panel[data-open='true'],
   .app-layout .profile-panel {
+    animation: none;
+  }
+
+  /* La barra de carga queda quieta: se muestra entera, sin desplazarse. */
+  .app-layout .app-progress::before {
+    inline-size: 100%;
+    opacity: 0.7;
     animation: none;
   }
 }
 
-/* Impresión: solo el contenido, sin la cabecera ni la navegación (p. ej. una factura). */
+/* Impresión: solo el contenido, sin la barra lateral ni la navegación (p. ej. una factura). */
 @media print {
+  .app-layout {
+    display: block;
+  }
+
   .app-layout .skip-link,
-  .app-layout .app-header {
+  .app-layout .app-sidebar,
+  .app-layout .app-backdrop,
+  .app-layout .app-progress {
     display: none;
   }
 
   .app-layout .app-content {
+    max-inline-size: none;
     padding: 0;
   }
 }
