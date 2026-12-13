@@ -52,8 +52,8 @@ html:has(.app-layout) {
   position: sticky;
   z-index: 10;
   inset-block-start: 0;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-3);
   padding-block: max(var(--space-3), env(safe-area-inset-top)) var(--space-3);
@@ -78,8 +78,9 @@ html:has(.app-layout) {
   block-size: 2rem;
 }
 
-.app-layout .app-menu-toggle,
-.app-layout .logout button {
+.app-layout .app-menu-toggle {
+  grid-row: 1;
+  grid-column: 2;
   min-block-size: var(--target-size);
   padding: 0 var(--space-4);
   border: 1px solid rgb(255 255 255 / 45%);
@@ -92,12 +93,7 @@ html:has(.app-layout) {
     border-color var(--motion-duration) ease;
 }
 
-.app-layout .app-menu-toggle {
-  margin-inline-start: auto;
-}
-
-.app-layout .app-menu-toggle:hover,
-.app-layout .logout button:hover:enabled {
+.app-layout .app-menu-toggle:hover {
   border-color: #fff;
   background: rgb(255 255 255 / 14%);
 }
@@ -106,15 +102,11 @@ html:has(.app-layout) {
   background: rgb(255 255 255 / 14%);
 }
 
-.app-layout .logout button:disabled {
-  cursor: progress;
-  opacity: 0.7;
-}
-
-/* Navegación y cuenta: plegadas tras «Menú» en pantallas estrechas. */
+/* Navegación: plegada tras «Menú» en pantallas estrechas. */
 .app-layout .app-panel {
   display: none;
-  flex-basis: 100%;
+  grid-row: 2;
+  grid-column: 1 / -1;
   flex-direction: column;
   gap: var(--space-4);
   padding-block: var(--space-2) var(--space-3);
@@ -158,35 +150,179 @@ html:has(.app-layout) {
   box-shadow: inset 0 -3px 0 var(--color-accent);
 }
 
-.app-layout .app-account {
+/* Menú de la cuenta: avatar con iniciales y tarjeta desplegable. */
+.app-layout .profile-menu {
+  position: relative;
+  grid-row: 1;
+  grid-column: 3;
+}
+
+.app-layout .profile-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  background: transparent;
+  transition: background-color var(--motion-duration) ease;
+}
+
+.app-layout .profile-trigger:hover,
+.app-layout .profile-trigger[aria-expanded='true'] {
+  background: rgb(255 255 255 / 14%);
+}
+
+.app-layout .profile-avatar {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--color-accent-dark);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 60%);
+}
+
+.app-layout .profile-caret {
+  inline-size: 1rem;
+  block-size: 1rem;
+  transition: transform var(--motion-duration) ease;
+}
+
+.app-layout .profile-trigger[aria-expanded='true'] .profile-caret {
+  transform: rotate(180deg);
+}
+
+.app-layout .profile-panel {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(100% + var(--space-2));
+  inset-inline-end: 0;
+  inline-size: min(18rem, calc(100vw - 2 * var(--header-gutter)));
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(7 63 67 / 22%);
+  animation: profile-panel-in var(--motion-duration) ease-out;
+}
+
+.app-layout .profile-panel[hidden] {
+  display: none;
+}
+
+.app-layout .profile-summary {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  min-inline-size: 0;
-  padding-block-start: var(--space-3);
-  border-block-start: 1px solid rgb(255 255 255 / 20%);
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--color-border);
 }
 
-.app-layout .app-account-name {
+.app-layout .profile-avatar-large {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  font-size: 1rem;
+  box-shadow: none;
+}
+
+.app-layout .profile-identity {
   min-inline-size: 0;
-  overflow: hidden;
+}
+
+.app-layout .profile-identity p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-layout .profile-name {
   font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
+.app-layout .profile-email {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.app-layout .profile-role {
+  display: inline-block;
+  margin-block-start: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  color: var(--color-primary-dark);
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: rgb(15 92 92 / 10%);
+}
+
+/* «Cerrar sesión» como opción de la tarjeta. */
 .app-layout .logout {
+  padding-block-start: var(--space-2);
+}
+
+.app-layout .logout button {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+  inline-size: 100%;
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font-weight: 500;
+  text-align: start;
+  background: transparent;
+  transition:
+    background-color var(--motion-duration) ease,
+    color var(--motion-duration) ease;
+}
+
+.app-layout .logout button:hover:enabled {
+  color: var(--color-error);
+  background: rgb(185 71 50 / 8%);
+}
+
+.app-layout .logout button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.app-layout .logout-icon {
+  flex-shrink: 0;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .app-layout .logout-error {
   margin: 0;
-  color: var(--color-accent-light);
+  padding-inline: var(--space-2);
+  color: var(--color-error);
   font-size: 0.875rem;
+}
+
+.app-layout .logout-error:not(:empty) {
+  padding-block: var(--space-1);
+}
+
+@keyframes profile-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
 }
 
 /* Contenido. */
@@ -247,13 +383,13 @@ html:has(.app-layout) {
 
 /* Pantallas anchas: navegación siempre visible en una fila. */
 @media (min-width: 64rem) {
-  /* La navegación puede ocupar dos filas si no cabe con el nombre de la cuenta. */
+  /* La navegación puede ocupar dos filas si no cabe junto al menú de la cuenta. */
   html:has(.app-layout) {
     scroll-padding-block-start: 8rem;
   }
 
   .app-layout .app-header {
-    flex-wrap: nowrap;
+    display: flex;
     gap: var(--space-5);
   }
 
@@ -265,7 +401,6 @@ html:has(.app-layout) {
   .app-layout .app-panel[data-open='true'] {
     display: flex;
     flex: 1;
-    flex-basis: auto;
     flex-direction: row;
     align-items: center;
     min-inline-size: 0;
@@ -276,35 +411,18 @@ html:has(.app-layout) {
     flex-direction: row;
     flex-wrap: wrap;
   }
-
-  .app-layout .app-account {
-    flex-wrap: nowrap;
-    margin-inline-start: auto;
-    padding: 0;
-    border: 0;
-  }
-
-  .app-layout .logout-error {
-    position: absolute;
-    inset-block-start: 100%;
-    inset-inline-end: var(--header-gutter);
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius);
-    background: var(--color-primary-dark);
-  }
-
-  .app-layout .logout-error:empty {
-    padding: 0;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .app-layout .app-menu-toggle,
+  .app-layout .profile-trigger,
+  .app-layout .profile-caret,
   .app-layout .logout button,
   .app-layout .app-nav a {
     transition: none;
   }
 
+  .app-layout .profile-panel,
   ::view-transition-old(.app-seccion-salir),
   ::view-transition-new(.app-seccion-entrar) {
     animation: none;

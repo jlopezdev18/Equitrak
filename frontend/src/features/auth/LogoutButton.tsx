@@ -9,6 +9,11 @@ export default function LogoutButton() {
   return (
     <logout.Form className="logout" method="post" action="/logout">
       <button type="submit" disabled={logout.state !== 'idle'}>
+        <svg className="logout-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+          <path d="M10 8l-4 4 4 4" />
+          <path d="M6 12h10" />
+        </svg>
         Cerrar sesión
       </button>
       <p className="logout-error" role="status">
