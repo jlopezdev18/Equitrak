@@ -2,7 +2,7 @@
 
 **Cards:** JOS-44 (equipos), JOS-45 (estado físico, ubicación declarada e
 historial) y JOS-46 (baja y reactivación). **Estado:** implementado con pruebas
-automatizadas; revisión visual pendiente (VIS-07, VIS-08 y VIS-09).
+automatizadas; revisión visual completada (VIS-07, VIS-08 y VIS-09, JOS-64).
 
 ## 1. Objetivo
 
@@ -173,8 +173,8 @@ cuando un empleado la cambia.
 | ------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | VIS-07 | Revisar la lista, el detalle y el formulario en escritorio y a 320px. | Paleta del layout, foco visible, tabla con desplazamiento horizontal, importes alineados a la derecha y tarifa de solo lectura distinguible. |
 
-**Estado de VIS-07:** pendiente. jsdom no aplica el CSS, así que las pruebas
-comprueban el comportamiento pero no la apariencia.
+**Estado de VIS-07:** completado (JOS-64), en Chrome a 1440, 375 y 320 px. Sin
+desbordamiento, foco visible y sin avisos de axe.
 
 ## 6. Estado físico, ubicación declarada e historial (JOS-45)
 
@@ -290,6 +290,7 @@ y, los del backend, en
 | SEG-04 | Pulsar «Actualizar ubicación» con el campo vacío.        | Error junto a «Nueva ubicación», con el foco en él; no se llama a la API.                                       |
 | SEG-05 | Guardar una ubicación con nota.                          | Se envían sin espacios externos; «Ubicación actualizada.», formulario vacío y la fila nueva arriba.             |
 | SEG-06 | La API rechaza la ubicación, o no hay conexión.          | El error junto al campo con el foco en él, o el aviso de conexión conservando lo escrito.                       |
+| SEG-07 | Recorrer el historial con Tab.                           | Una sola región «Historial de estado»; la tabla está en «Tabla del historial de estado», que recibe el foco.    |
 
 Del backend, contra PostgreSQL real: las 16 combinaciones de estados en la
 tabla de transiciones; `cambiarEstado` con y sin transacción externa, el 409
@@ -307,7 +308,9 @@ de catálogo siguen respondiendo.
 | ------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
 | VIS-08 | Revisar el detalle con el formulario de ubicación y el historial, en escritorio y a 320px. | Secciones separadas, foco visible, tabla del historial con desplazamiento horizontal y notas largas partidas. |
 
-**Estado de VIS-08:** pendiente, por el mismo motivo que VIS-07.
+**Estado de VIS-08:** completado (JOS-64), como VIS-07. La región de la tabla
+repetía el nombre de la sección «Historial de estado»; ahora se llama «Tabla
+del historial de estado» (SEG-07).
 
 ## 7. Baja y reactivación (JOS-46)
 
@@ -410,4 +413,5 @@ el 401 sin sesión.
 | ------ | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | VIS-09 | Revisar la baja, su confirmación y la reactivación, en escritorio y a 320px. | Botón de baja y confirmación en el color de error, foco visible, botones apilados sin desbordar a 320px. |
 
-**Estado de VIS-09:** pendiente, por el mismo motivo que VIS-07.
+**Estado de VIS-09:** completado (JOS-64), como VIS-07, con la confirmación de
+baja abierta y con «Reactivar».
