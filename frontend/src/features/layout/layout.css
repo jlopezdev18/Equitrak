@@ -11,9 +11,15 @@
   min-block-size: 100dvh;
 }
 
-/* Al recorrer con el teclado hacia atrás, el foco no queda bajo la cabecera fija (WCAG 2.4.11). */
+/*
+ * Al recorrer con el teclado hacia atrás, el foco no queda bajo la cabecera fija
+ * (WCAG 2.4.11). El hueco de la barra de desplazamiento se reserva siempre: si
+ * no, el ancho cambia entre secciones cortas y largas, y la página salta de lado
+ * al cambiar de una a otra.
+ */
 html:has(.app-layout) {
   scroll-padding-block-start: 5rem;
+  scrollbar-gutter: stable;
 }
 
 .app-layout a,
@@ -60,7 +66,7 @@ html:has(.app-layout) {
   padding-inline: var(--header-gutter);
   color: #fff;
   background: var(--color-primary-dark);
-  /* Capa propia en las transiciones de vista: la sección que entra no la tapa al desplazarse. */
+  /* Capa propia en las transiciones de vista de las pestañas: el contenido que entra no la tapa al desplazarse. */
   view-transition-name: app-cabecera;
 }
 
@@ -158,6 +164,13 @@ html:has(.app-layout) {
   box-shadow: inset 0 -3px 0 var(--color-accent);
 }
 
+/* Estado: la sección elegida aún carga sus datos (NavLink le pone «pending»). */
+.app-layout .app-nav a.pending {
+  color: #fff;
+  background: rgb(255 255 255 / 12%);
+  box-shadow: inset 0 -3px 0 var(--color-accent-light);
+}
+
 .app-layout .app-account {
   display: flex;
   flex-wrap: wrap;
@@ -197,6 +210,16 @@ html:has(.app-layout) {
   margin-inline: auto;
   padding: var(--space-5) var(--header-gutter);
   padding-block-end: max(var(--space-5), env(safe-area-inset-bottom));
+  transition: opacity var(--motion-duration) ease;
+}
+
+/*
+ * Estado: mientras carga otra sección, el contenido actual se atenúa. El retraso
+ * evita el parpadeo cuando los datos llegan enseguida.
+ */
+.app-layout .app-content[aria-busy='true'] {
+  opacity: 0.6;
+  transition-delay: 120ms;
 }
 
 .app-layout .app-content:focus {
@@ -214,35 +237,6 @@ html:has(.app-layout) {
   margin-block: 0 var(--space-3);
   color: var(--color-text-soft);
   overflow-wrap: anywhere;
-}
-
-/*
- * Cambio de sección («fade through»): React pone estas clases en el
- * <ViewTransition> de AppLayout. La sección anterior se desvanece y, al
- * terminar, la nueva aparece con un fundido y una escala ligera desde arriba.
- * Los pseudoelementos cuelgan de la raíz del documento y no heredan las
- * variables de `.app-layout`, así que las duraciones van escritas aquí.
- */
-::view-transition-old(.app-seccion-salir) {
-  animation: 90ms cubic-bezier(0.4, 0, 1, 1) both app-seccion-desvanecer;
-}
-
-::view-transition-new(.app-seccion-entrar) {
-  transform-origin: top center;
-  animation: 210ms cubic-bezier(0, 0, 0.2, 1) 90ms both app-seccion-aparecer;
-}
-
-@keyframes app-seccion-desvanecer {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes app-seccion-aparecer {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
 }
 
 /* Pantallas anchas: navegación siempre visible en una fila. */
@@ -301,13 +295,9 @@ html:has(.app-layout) {
 @media (prefers-reduced-motion: reduce) {
   .app-layout .app-menu-toggle,
   .app-layout .logout button,
-  .app-layout .app-nav a {
+  .app-layout .app-nav a,
+  .app-layout .app-content {
     transition: none;
-  }
-
-  ::view-transition-old(.app-seccion-salir),
-  ::view-transition-new(.app-seccion-entrar) {
-    animation: none;
   }
 }
 

@@ -1,8 +1,7 @@
 # Layout de la aplicación y rutas protegidas
 
 **Card:** JOS-39. **Estado:** implementado con pruebas automatizadas; revisión
-visual completada (VIS-02, JOS-64) y pendiente para la transición entre
-secciones (VIS-03).
+visual completada (VIS-02, JOS-64, y VIS-03).
 
 ## 1. Objetivo
 
@@ -48,15 +47,21 @@ rutas.post('/', requiereRol('admin'), async (req, res) => {
   en `features/layout/routes.tsx`.
 - Por debajo de 64rem, la navegación y la cuenta se pliegan tras el botón
   «Menú», que se cierra al elegir una sección o con Escape.
-- Al elegir otra sección, `AppLayout` anima el cambio con el componente
-  `<ViewTransition>` de React y el patrón _fade through_: la sección anterior
-  se desvanece en 90 ms y la nueva aparece en 210 ms con un fundido y una
-  escala del 96 % al 100 %. La clave es la sección, así que moverse dentro de
-  una (de la lista al detalle, o entre las pestañas de Reportes y
-  Mantenimiento, que tienen su propia transición) no la activa. La cabecera
-  tiene su propio `view-transition-name` para que el contenido no la tape
-  durante la animación, y con `prefers-reduced-motion: reduce` el cambio es
-  inmediato.
+- Al elegir otra sección, el contenido cambia al instante, sin transición de
+  vista. Mientras dura una transición de vista, el navegador descarta los
+  clics: con la animación _fade through_ que hubo antes, cinco clics seguidos
+  en el menú, uno cada 120 ms, abrían solo dos secciones y la vista quedaba en
+  una anterior a la elegida. Las pestañas de Reportes y Mantenimiento conservan
+  su propia transición. La cabecera tiene su propio `view-transition-name` para
+  que el contenido de esas pestañas no la tape al animarse con la página
+  desplazada.
+- Mientras el loader de la sección elegida trae sus datos, su enlace se marca
+  como pendiente (clase `pending` de `NavLink`) y el contenido actual queda con
+  `aria-busy="true"` y se atenúa pasados 120 ms. Así el clic responde al
+  instante aunque la API tarde.
+- `html` reserva siempre el hueco de la barra de desplazamiento
+  (`scrollbar-gutter: stable`). Sin él, al pasar de una sección larga a una que
+  cabe en pantalla, la barra desaparece y la página salta unos 7 px de lado.
 
 ## 4. Casos de prueba
 
@@ -75,14 +80,15 @@ del middleware, en
 | APP-06 | Un empleado abre `/personal` o `/reportes/utilizacion`.        | Aviso «Acceso denegado» sin cambiar la URL ni mostrar los enlaces de admin.                           |
 | APP-07 | Pulsar Tab al abrir una vista y activar «Saltar al contenido». | El enlace es el primer elemento enfocable y el foco pasa al contenido principal.                      |
 | APP-08 | Abrir y cerrar «Menú», elegir una sección o pulsar Escape.     | `aria-expanded` refleja el estado; elegir una sección lo cierra y Escape lo cierra y enfoca el botón. |
-| APP-09 | Elegir Equipos, Alquileres o Dashboard desde otra sección.     | El cambio se hace con una transición de vista (`document.startViewTransition`).                       |
+| APP-09 | Elegir Equipos, Alquileres o Dashboard desde otra sección.     | La sección cambia al instante, sin transición de vista (`document.startViewTransition`).              |
+| APP-10 | Elegir otra sección mientras su API aún no responde.           | El contenido actual tiene `aria-busy="true"` hasta que se abre la sección elegida.                    |
 
 ### Revisión visual
 
-| ID     | Comprobación                                                                                                    | Resultado esperado                                                                                                                                                                                       |
-| ------ | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| VIS-02 | Revisar el layout en escritorio y a 320px de ancho.                                                             | Paleta y tipografía de las plantillas de login, navegación en una fila en escritorio y plegada en móvil, foco visible y sin desbordamiento.                                                              |
-| VIS-03 | Cambiar de sección desde el menú, con y sin `prefers-reduced-motion: reduce`, también con la página desplazada. | La sección anterior se desvanece y la nueva aparece con un fundido y una escala ligera, sin tapar la cabecera; con movimiento reducido, cambia sin animación. Moverse dentro de una sección no la anima. |
+| ID     | Comprobación                                                                        | Resultado esperado                                                                                                                              |
+| ------ | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| VIS-02 | Revisar el layout en escritorio y a 320px de ancho.                                 | Paleta y tipografía de las plantillas de login, navegación en una fila en escritorio y plegada en móvil, foco visible y sin desbordamiento.     |
+| VIS-03 | Cambiar de sección desde el menú, también rápido y entre secciones largas y cortas. | El enlace elegido y el contenido atenuado muestran la carga; se abre la última sección elegida, sin perder clics, y la página no salta de lado. |
 
 **Estado de VIS-02:** completado (JOS-64), en Chrome a 1440, 375 y 320 px. Sin
 desbordamiento; «Saltar al contenido» aparece al recibir el foco y lo lleva al
@@ -91,5 +97,7 @@ contenido. La cabecera fija tapaba el foco al retroceder con Shift+Tab
 en móvil y 8rem desde 64rem, donde la navegación puede ocupar dos filas si no
 cabe con el nombre de la cuenta (entre 1024 y unos 1340 px, según el nombre).
 
-**Estado de VIS-03:** pendiente. jsdom no aplica el CSS ni anima las
-transiciones.
+**Estado de VIS-03:** completado, con Playwright en Chromium a 1440 px y la
+barra de desplazamiento visible. Cinco clics seguidos en el menú, uno cada 60,
+120 o 250 ms, abren las cinco secciones y terminan en la última en unos 15 ms.
+El contenido y la cabecera quedan en la misma posición en todas las secciones.
