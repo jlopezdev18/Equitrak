@@ -1,8 +1,8 @@
 # Facturación: emisión de facturas y tasa de ISV
 
 **Card:** JOS-53, y JOS-57 para la anulación (sección 7). **Estado:**
-implementado con pruebas automatizadas; revisión visual pendiente (FAC-13 y
-ANU-08).
+implementado con pruebas automatizadas; revisión visual completada (FAC-13 y
+ANU-08, JOS-64).
 
 ## 1. Objetivo
 
@@ -225,13 +225,15 @@ La API y el cálculo se prueban contra PostgreSQL real, con el rol de la API:
 | ------ | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | FAC-13 | Revisar la lista, el detalle, su vista previa de impresión y la tasa de ISV en escritorio y a 320px de ancho. | Tablas con desplazamiento horizontal, importes alineados a la derecha, foco visible, y al imprimir solo el comprobante, sin cabecera ni controles, en una hoja. |
 
-**Estado de FAC-13:** pendiente. jsdom no aplica el CSS ni imprime, así que las
-pruebas automatizadas no lo cubren.
+**Estado de FAC-13:** completado (JOS-64), en Chrome a 1440, 375 y 320 px y en
+la emulación de impresión. En móvil, la tabla del detalle se desplazaba sin
+que el teclado pudiera alcanzarla (WCAG 2.1.1); ahora es la región «Detalle
+de la factura» y recibe el foco (FAC-24).
 
 ## 6. Pagos parciales (JOS-56)
 
 **Card:** JOS-56. **Estado:** implementado con pruebas automatizadas; revisión
-visual pendiente (FAC-23).
+visual completada (FAC-23, JOS-64).
 
 Un **pago** es un abono que el cliente hace a una factura en efectivo o por
 transferencia, y una factura admite varios (`CONTEXT.md`). El personal los
@@ -309,17 +311,19 @@ los de la API, en
 [facturas.test.ts](../backend/src/modules/facturacion/facturas.test.ts), y los
 de las reglas, en [pagos.test.ts](../shared/src/pagos.test.ts).
 
-| ID     | Acción o condición                                         | Resultado observable                                                                              |
-| ------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| FAC-14 | Abrir `/facturas` con una factura pagada y otra con saldo. | Columna «Saldo»; la de saldo L 0.00, «Pagada»; la otra, «Vigente».                                |
-| FAC-15 | Filtrar por «Pagadas» y pulsar «Siguiente».                | `?pago=pagada` en la URL y en la API; la paginación conserva el filtro (`?pago=pagada&pagina=2`). |
-| FAC-16 | Abrir `?pago=pendiente` sin resultados y elegir «Todas».   | «Ninguna factura vigente tiene saldo pendiente.» sin tabla; «Todas» quita el filtro de la URL.    |
-| FAC-17 | Abrir una factura con dos pagos.                           | Total, pagado y saldo pendiente; cada pago con su fecha, método, quién lo registró y monto.       |
-| FAC-18 | Registrar L 1,000 en efectivo.                             | Se envía `{ monto: '1000.00', metodo: 'efectivo' }`, el aviso va en `status` y el saldo baja.     |
-| FAC-19 | Pulsar «Registrar pago» vacío y luego con un monto de 0.   | Errores junto al monto y al método, marcados como inválidos, sin llamar a la API.                 |
-| FAC-20 | La API rechaza un pago mayor que el saldo.                 | El aviso va en un `alert` y el error de la API, junto al monto.                                   |
-| FAC-21 | Abrir una factura con saldo 0.                             | Estado «Pagada», «La factura está pagada.» y sin formulario.                                      |
-| FAC-22 | Abrir una factura anulada.                                 | «Una factura anulada no admite pagos.» y sin formulario.                                          |
+| ID     | Acción o condición                                            | Resultado observable                                                                              |
+| ------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| FAC-14 | Abrir `/facturas` con una factura pagada y otra con saldo.    | Columna «Saldo»; la de saldo L 0.00, «Pagada»; la otra, «Vigente».                                |
+| FAC-15 | Filtrar por «Pagadas» y pulsar «Siguiente».                   | `?pago=pagada` en la URL y en la API; la paginación conserva el filtro (`?pago=pagada&pagina=2`). |
+| FAC-16 | Abrir `?pago=pendiente` sin resultados y elegir «Todas».      | «Ninguna factura vigente tiene saldo pendiente.» sin tabla; «Todas» quita el filtro de la URL.    |
+| FAC-17 | Abrir una factura con dos pagos.                              | Total, pagado y saldo pendiente; cada pago con su fecha, método, quién lo registró y monto.       |
+| FAC-18 | Registrar L 1,000 en efectivo.                                | Se envía `{ monto: '1000.00', metodo: 'efectivo' }`, el aviso va en `status` y el saldo baja.     |
+| FAC-19 | Pulsar «Registrar pago» vacío y luego con un monto de 0.      | Errores junto al monto y al método, marcados como inválidos, sin llamar a la API.                 |
+| FAC-20 | La API rechaza un pago mayor que el saldo.                    | El aviso va en un `alert` y el error de la API, junto al monto.                                   |
+| FAC-21 | Abrir una factura con saldo 0.                                | Estado «Pagada», «La factura está pagada.» y sin formulario.                                      |
+| FAC-22 | Abrir una factura anulada.                                    | «Una factura anulada no admite pagos.» y sin formulario.                                          |
+| FAC-24 | Recorrer el detalle con Tab en una pantalla estrecha.         | La región «Detalle de la factura» recibe el foco y su tabla se desplaza con las flechas.          |
+| FAC-25 | Recorrer la sección «Pagos» con Tab en una pantalla estrecha. | La región «Tabla de pagos» recibe el foco y su tabla se desplaza con las flechas.                 |
 
 La API y las reglas se prueban contra PostgreSQL real, con el rol de la API:
 
@@ -348,7 +352,11 @@ La API y las reglas se prueban contra PostgreSQL real, con el rol de la API:
 | ------ | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | FAC-23 | Revisar el filtro de la lista y la sección «Pagos» con su formulario en escritorio y a 320px. | Filtro y formulario sin desbordes, objetivos de 44px, foco visible, errores junto a sus campos y, al imprimir, sin el formulario. |
 
-**Estado de FAC-23:** pendiente. jsdom no aplica el CSS ni imprime.
+**Estado de FAC-23:** completado (JOS-64). Al imprimir salía el formulario de
+pago en una segunda hoja: `facturacion.css` se carga después de `pagos.css` y
+su regla de pantalla le ganaba a la de impresión. La regla de `@media print`
+ahora sube su especificidad. La tabla de pagos es la región «Tabla de pagos» y
+recibe el foco en móvil (FAC-25).
 
 ## 7. Anulación (JOS-57)
 
@@ -439,4 +447,5 @@ marcada como anulada.
 | ------ | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | ANU-08 | Revisar la confirmación y el aviso de una factura anulada en escritorio, a 320px y en la vista previa de impresión. | Botón rojo con foco visible, el aviso destacado y legible, y al imprimir el aviso en blanco y negro sin los controles. |
 
-**Estado de ANU-08:** pendiente. jsdom no aplica el CSS ni imprime.
+**Estado de ANU-08:** completado (JOS-64), en Chrome a 1440, 375 y 320 px y en
+la emulación de impresión: el aviso sale con borde negro y sin botones.
