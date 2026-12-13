@@ -5,15 +5,16 @@ y formularios con React Hook Form.
 
 ## Desarrollo
 
-```bash
-npm install
-npm run dev
-```
+Desde la raíz del repositorio, `npm install` instala los tres paquetes y
+`npm run dev:frontend` inicia Vite. Vite reenvía `/api` a la API en
+http://localhost:3000 (`npm run dev:backend`); la puesta en marcha completa está
+en el [README de la raíz](../README.md#puesta-en-marcha-desde-cero).
 
 Login: `/login`. Registro: `/registro`. Las vistas del personal (`/dashboard`,
 `/equipos`, `/clientes`…) comparten un layout que exige sesión; Personal y
-Reportes son solo para el admin. `/` y las rutas desconocidas redirigen a `/login`. Las vistas parten de las plantillas HTML
-del proyecto y usan Vercel React Best Practices.
+Reportes son solo para el admin. `/` redirige a `/login`, y las rutas
+desconocidas muestran «Página no encontrada». Las vistas parten de las
+plantillas HTML del proyecto y usan Vercel React Best Practices.
 
 ## Comandos
 
