@@ -124,17 +124,23 @@
 }
 
 .mantenimiento .mantenimiento-tabs a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target-size);
   padding: 0 var(--space-4);
-  border-block-end: 3px solid transparent;
   color: var(--color-text-soft);
   font-weight: 600;
   text-decoration: none;
-  transition:
-    border-color var(--motion-duration) ease,
-    color var(--motion-duration) ease;
+  transition: color var(--motion-duration) ease;
+}
+
+/* Subrayado de la pestaña actual: un elemento propio para que se deslice al cambiar. */
+.mantenimiento .mantenimiento-tabs-indicador {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  border-block-end: 3px solid var(--color-primary);
 }
 
 /* Campos. */
@@ -299,7 +305,6 @@
 }
 
 .mantenimiento .mantenimiento-tabs a[aria-current='page'] {
-  border-block-end-color: var(--color-primary);
   color: var(--color-primary-dark);
 }
 
@@ -365,6 +370,21 @@
   background: #ebf7f1;
 }
 
+/*
+ * Transiciones entre pestañas: React pone estas clases en los <ViewTransition> de
+ * OrdenesPage. Los pseudoelementos cuelgan de la raíz del documento y no heredan
+ * las variables de `.mantenimiento`, así que la duración va escrita aquí.
+ */
+::view-transition-group(.mantenimiento-deslizar) {
+  animation-duration: 200ms;
+  animation-timing-function: ease-out;
+}
+
+::view-transition-old(.mantenimiento-fundido),
+::view-transition-new(.mantenimiento-fundido) {
+  animation-duration: 200ms;
+}
+
 /* Breakpoints: en móvil, el botón de cada formulario ocupa todo el ancho. */
 .mantenimiento .mantenimiento-form .mantenimiento-button {
   inline-size: 100%;
@@ -387,5 +407,13 @@
   .mantenimiento .mantenimiento-field textarea,
   .mantenimiento .mantenimiento-button {
     transition: none;
+  }
+
+  ::view-transition-group(.mantenimiento-deslizar),
+  ::view-transition-old(.mantenimiento-deslizar),
+  ::view-transition-new(.mantenimiento-deslizar),
+  ::view-transition-old(.mantenimiento-fundido),
+  ::view-transition-new(.mantenimiento-fundido) {
+    animation: none;
   }
 }
