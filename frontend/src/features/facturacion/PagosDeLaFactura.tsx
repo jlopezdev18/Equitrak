@@ -49,7 +49,7 @@ export default function PagosDeLaFactura({ factura }: PagosDeLaFacturaProps) {
         </div>
       </dl>
       {pagos.length > 0 ? (
-        <div className="facturas-table">
+        <div className="facturas-table" role="region" aria-label="Tabla de pagos" tabIndex={0}>
           <table aria-labelledby={headingId}>
             <thead>
               <tr>

@@ -1,7 +1,7 @@
 # Catálogo: categorías
 
 **Card:** JOS-42. **Estado:** implementado con pruebas automatizadas; revisión
-visual pendiente (VIS-03).
+visual completada (VIS-03, JOS-64).
 
 ## 1. Objetivo
 
@@ -67,19 +67,20 @@ Automatizados en
 [routes.test.ts](../backend/src/modules/catalogo/routes.test.ts) y
 [catalogo.test.ts](../shared/src/catalogo.test.ts).
 
-| ID     | Acción o condición                                     | Resultado observable                                                                               |
-| ------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| CAT-01 | Un empleado abre `/equipos/categorias`.                | Tabla con nombre y equipos, ordenada por nombre, sin «Nueva categoría», «Renombrar» ni «Eliminar». |
-| CAT-02 | No hay categorías.                                     | Aviso «Aún no hay categorías.» en lugar de la tabla.                                               |
-| CAT-03 | Usar el enlace «Categorías» de la página de Equipos.   | Se abre la vista y el enlace Equipos queda marcado como actual.                                    |
-| CAT-04 | El admin crea una categoría.                           | Aparece en la lista, se anuncia «Se creó la categoría «…».» y el foco vuelve al botón.             |
-| CAT-05 | Crear con el nombre vacío.                             | Error junto al campo, sin petición a la API.                                                       |
-| CAT-06 | Crear con un nombre repetido.                          | La API responde 409 y su error aparece junto al campo, que conserva lo escrito.                    |
-| CAT-07 | Pulsar «Cancelar».                                     | Se cierra el formulario sin guardar y el foco vuelve a «Nueva categoría».                          |
-| CAT-08 | El admin renombra una categoría desde su fila.         | La fila muestra el nombre nuevo y el foco vuelve a su «Renombrar».                                 |
-| CAT-09 | Renombrar con un nombre repetido.                      | Error de la API junto al campo.                                                                    |
-| CAT-10 | El admin elimina y confirma una categoría sin equipos. | Desaparece de la lista. Una categoría con equipos no muestra «Eliminar».                           |
-| CAT-11 | La API rechaza la eliminación.                         | El aviso aparece en la fila.                                                                       |
+| ID     | Acción o condición                                     | Resultado observable                                                                                  |
+| ------ | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| CAT-01 | Un empleado abre `/equipos/categorias`.                | Tabla con nombre y equipos, ordenada por nombre, sin «Nueva categoría», «Renombrar» ni «Eliminar».    |
+| CAT-02 | No hay categorías.                                     | Aviso «Aún no hay categorías.» en lugar de la tabla.                                                  |
+| CAT-03 | Usar el enlace «Categorías» de la página de Equipos.   | Se abre la vista y el enlace Equipos queda marcado como actual.                                       |
+| CAT-04 | El admin crea una categoría.                           | Aparece en la lista, se anuncia «Se creó la categoría «…».» y el foco vuelve al botón.                |
+| CAT-05 | Crear con el nombre vacío.                             | Error junto al campo, sin petición a la API.                                                          |
+| CAT-06 | Crear con un nombre repetido.                          | La API responde 409 y su error aparece junto al campo, que conserva lo escrito.                       |
+| CAT-07 | Pulsar «Cancelar».                                     | Se cierra el formulario sin guardar y el foco vuelve a «Nueva categoría».                             |
+| CAT-08 | El admin renombra una categoría desde su fila.         | La fila muestra el nombre nuevo y el foco vuelve a su «Renombrar».                                    |
+| CAT-09 | Renombrar con un nombre repetido.                      | Error de la API junto al campo.                                                                       |
+| CAT-10 | El admin elimina y confirma una categoría sin equipos. | Desaparece de la lista. Una categoría con equipos no muestra «Eliminar».                              |
+| CAT-11 | La API rechaza la eliminación.                         | El aviso aparece en la fila.                                                                          |
+| CAT-12 | Recorrer la vista con Tab.                             | El foco llega a la región «Lista de categorías», que contiene la tabla y se desplaza con las flechas. |
 
 La API se prueba contra PostgreSQL real: listar con sesión de empleado, crear,
 renombrar y eliminar como admin, 409 por nombre repetido sin distinguir
@@ -92,4 +93,7 @@ y 403 para un empleado en cada ruta de escritura.
 | ------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | VIS-03 | Revisar la vista como admin en escritorio y a 320px. | Tabla legible con desplazamiento horizontal si hace falta, formularios en columna en móvil, foco visible y errores en rojo junto al campo. |
 
-**Estado de VIS-03:** pendiente. jsdom no aplica el CSS.
+**Estado de VIS-03:** completado (JOS-64), en Chrome a 1440, 375 y 320 px. Las
+celdas usaban `overflow-wrap: anywhere`, que encogía la tabla hasta partir los
+botones letra a letra; con `break-word` la tabla conserva las palabras y se
+desplaza dentro de la región «Lista de categorías» (CAT-12).

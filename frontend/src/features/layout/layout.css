@@ -11,6 +11,11 @@
   min-block-size: 100dvh;
 }
 
+/* Al recorrer con el teclado hacia atrás, el foco no queda bajo la cabecera fija (WCAG 2.4.11). */
+html:has(.app-layout) {
+  scroll-padding-block-start: 5rem;
+}
+
 .app-layout a,
 .app-layout button {
   touch-action: manipulation;
@@ -211,6 +216,11 @@
 
 /* Pantallas anchas: navegación siempre visible en una fila. */
 @media (min-width: 64rem) {
+  /* La navegación puede ocupar dos filas si no cabe con el nombre de la cuenta. */
+  html:has(.app-layout) {
+    scroll-padding-block-start: 8rem;
+  }
+
   .app-layout .app-header {
     flex-wrap: nowrap;
     gap: var(--space-5);

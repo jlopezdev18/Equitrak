@@ -1,7 +1,7 @@
 # Gestión de clientes
 
 **Card:** JOS-43. **Estado:** implementado con pruebas automatizadas; revisión
-visual pendiente (VIS-04).
+visual completada (VIS-04, JOS-64).
 
 ## 1. Objetivo
 
@@ -109,5 +109,6 @@ en [routes.test.ts](../backend/src/modules/clientes/routes.test.ts),
 | ------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | VIS-04 | Revisar la lista, el detalle y el formulario en escritorio y a 320px. | Paleta del layout, foco visible, la tabla se desplaza en horizontal sin desbordar la página y los campos ocupan el ancho. |
 
-**Estado de VIS-04:** pendiente. jsdom no aplica el CSS, así que las pruebas
-comprueban el comportamiento pero no la apariencia.
+**Estado de VIS-04:** completado (JOS-64), en Chrome a 1440, 375 y 320 px, sin
+cambios: la tabla se desplaza dentro de su región, los campos ocupan el ancho,
+el foco es visible y los errores aparecen junto a su campo.

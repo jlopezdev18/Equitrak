@@ -70,10 +70,10 @@ describe('Dashboard del personal', () => {
 
     const hoy = await screen.findByRole('region', { name: 'Hoy' })
     expect(within(hoy).getByText('8 dic 2026')).toHaveAttribute('dateTime', '2026-12-08')
-    expect(itemsOf(section('Entregas', hoy))).toEqual([
+    expect(itemsOf(section('Entregas de hoy', hoy))).toEqual([
       ['Constructora Lempira', 'GEN-001 · Planta eléctrica', 'Torre Morazán'],
     ])
-    expect(itemsOf(section('Devoluciones', hoy))).toEqual([
+    expect(itemsOf(section('Devoluciones de hoy', hoy))).toEqual([
       ['Luis Mejía', 'MEZ-002 · Mezcladora', 'Bodega Mejía'],
     ])
     expect(within(hoy).getByRole('link', { name: 'Alquiler n.º 18' })).toHaveAttribute(
@@ -83,7 +83,7 @@ describe('Dashboard del personal', () => {
 
     const manana = section('Mañana')
     expect(within(manana).getByText('9 dic 2026')).toHaveAttribute('dateTime', '2026-12-09')
-    expect(itemsOf(section('Entregas', manana))).toEqual([
+    expect(itemsOf(section('Entregas de mañana', manana))).toEqual([
       ['Ana Reyes', 'EXC-002 · Excavadora CAT 320', 'Casa Reyes'],
     ])
     expect(within(manana).getByRole('link', { name: 'Alquiler n.º 21' })).toHaveAttribute(
@@ -91,10 +91,26 @@ describe('Dashboard del personal', () => {
       '/alquileres/21',
     )
     expect(
-      within(section('Devoluciones', manana)).getByText(
+      within(section('Devoluciones de mañana', manana)).getByText(
         'No hay devoluciones previstas para mañana.',
       ),
     ).toBeInTheDocument()
+  })
+
+  it('DASH-08: las entregas y devoluciones de cada día son regiones con un nombre distinto', async () => {
+    renderDashboardRoute('/dashboard')
+
+    await screen.findByRole('region', { name: 'Hoy' })
+    for (const nombre of [
+      'Entregas de hoy',
+      'Devoluciones de hoy',
+      'Entregas de mañana',
+      'Devoluciones de mañana',
+    ]) {
+      expect(screen.getAllByRole('region', { name: nombre })).toHaveLength(1)
+    }
+    expect(screen.queryByRole('region', { name: 'Entregas' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 3, name: /^Entregas/ })).toHaveLength(2)
   })
 
   it('DASH-04: sin datos, cada sección explica que está vacía', async () => {
@@ -111,17 +127,21 @@ describe('Dashboard del personal', () => {
     ).toBeInTheDocument()
     const hoy = section('Hoy')
     expect(
-      within(section('Entregas', hoy)).getByText('No hay entregas previstas para hoy.'),
+      within(section('Entregas de hoy', hoy)).getByText('No hay entregas previstas para hoy.'),
     ).toBeInTheDocument()
     expect(
-      within(section('Devoluciones', hoy)).getByText('No hay devoluciones previstas para hoy.'),
+      within(section('Devoluciones de hoy', hoy)).getByText(
+        'No hay devoluciones previstas para hoy.',
+      ),
     ).toBeInTheDocument()
     const manana = section('Mañana')
     expect(
-      within(section('Entregas', manana)).getByText('No hay entregas previstas para mañana.'),
+      within(section('Entregas de mañana', manana)).getByText(
+        'No hay entregas previstas para mañana.',
+      ),
     ).toBeInTheDocument()
     expect(
-      within(section('Devoluciones', manana)).getByText(
+      within(section('Devoluciones de mañana', manana)).getByText(
         'No hay devoluciones previstas para mañana.',
       ),
     ).toBeInTheDocument()

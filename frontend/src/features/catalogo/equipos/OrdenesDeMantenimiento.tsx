@@ -33,7 +33,12 @@ export default function OrdenesDeMantenimiento({
       {datos.length === 0 ? (
         <p>Este equipo no tiene órdenes de mantenimiento.</p>
       ) : (
-        <div className="equipos-table" role="region" aria-labelledby={headingId} tabIndex={0}>
+        <div
+          className="equipos-table"
+          role="region"
+          aria-label="Tabla de órdenes de mantenimiento"
+          tabIndex={0}
+        >
           <table>
             <caption className="equipos-visually-hidden">Órdenes de mantenimiento</caption>
             <thead>

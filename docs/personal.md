@@ -1,7 +1,7 @@
 # Personal: aprobar cuentas y gestionar el personal
 
 **Cards:** JOS-40 y JOS-41 (contraseña temporal). **Estado:** implementado con
-pruebas automatizadas; revisión visual pendiente (VIS-05).
+pruebas automatizadas; revisión visual completada (VIS-05, JOS-64).
 
 ## 1. Objetivo
 
@@ -155,4 +155,9 @@ de la card:
 | ------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | VIS-05 | Revisar la vista como admin en escritorio y a 320px. | Tabla legible con desplazamiento horizontal si hace falta, etiquetas de estado distinguibles, foco visible y avisos claros. La confirmación de «Contraseña temporal» cabe en la fila y la contraseña del panel se lee sin ambigüedad. |
 
-**Estado de VIS-05:** pendiente. jsdom no aplica el CSS.
+**Estado de VIS-05:** completado (JOS-64), en Chrome a 1440, 375 y 320 px. Se
+corrigieron dos fallos de la tabla: las celdas con `overflow-wrap: anywhere`
+partían palabras («Empl eado») incluso a 1440 px, y los textos ocultos de los
+botones, con posición absoluta, ensanchaban la página a 501 px en móvil. Ahora
+las celdas usan `break-word` y la tabla, `position: relative`, así que se
+desplaza dentro de su región sin mover la página.
