@@ -1,7 +1,7 @@
 # Alquileres: estado mostrado y disponibilidad
 
 **Card:** JOS-48. **Estado:** implementado con pruebas automatizadas; revisión
-visual pendiente (DIS-07).
+visual completada (DIS-07, JOS-64).
 
 ## 1. Objetivo
 
@@ -191,8 +191,9 @@ y [disponibilidad.test.ts](../shared/src/disponibilidad.test.ts):
 | ------ | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | DIS-07 | Revisar «Reservado» en la lista y el detalle, y los avisos de una línea, a 320px. | Etiqueta legible con su color y su texto, aviso a todo el ancho de la línea, sin desbordar en móvil. |
 
-**Estado de DIS-07:** pendiente. jsdom no aplica el CSS, así que las pruebas
-comprueban el comportamiento pero no la apariencia.
+**Estado de DIS-07:** completado (JOS-64), en Chrome a 1440, 375 y 320 px, en
+`/equipos?estado=reservado` y en el detalle de un alquiler reservado. La
+etiqueta se lee con su texto y sin desbordar.
 
 ## 6. Pendientes
 
