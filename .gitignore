@@ -14,3 +14,9 @@ dist/
 coverage/*
 !coverage/lcov.info
 !coverage/coverage-summary.json
+
+# Guion de la demo (npm run test:e2e): capturas, informe y trazas de cada
+# ejecución. Muestran datos de producción, así que no se suben.
+e2e/capturas/
+e2e/informe/
+e2e/resultados/

@@ -7,3 +7,6 @@
 **/*.tsbuildinfo
 **/package-lock.json
 docs/db-export.json
+e2e/capturas/
+e2e/informe/
+e2e/resultados/
