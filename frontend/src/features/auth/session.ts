@@ -4,7 +4,8 @@ import { redirect, useRouteLoaderData } from 'react-router'
 export interface CurrentAccount {
   id: number
   nombreCompleto: string
-  correo: string
+  /** Los empleados pueden no tener correo: entran con su teléfono (JOS-73). */
+  correo: string | null
   telefono: string
   rol: 'admin' | 'empleado'
   estadoCuenta: 'pendiente' | 'aprobada'

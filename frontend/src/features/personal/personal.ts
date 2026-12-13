@@ -1,6 +1,7 @@
 import {
   errorApiSchema,
   type ContrasenaTemporalGenerada,
+  type DatosNuevoEmpleado,
   type MiembroPersonal,
   type PaginaPersonal,
   type Rol,
@@ -8,8 +9,8 @@ import {
 import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router'
 
 /**
- * Lo que la vista envía a la action: la acción sobre un miembro y su id. Una
- * acción nueva añade aquí su `intent`.
+ * Lo que la vista envía a la action: la acción sobre un miembro y su id, o el
+ * empleado nuevo. Una acción nueva añade aquí su `intent`.
  */
 export type PersonalSubmission =
   | {
@@ -17,6 +18,7 @@ export type PersonalSubmission =
       id: number
     }
   | { intent: 'cambiarRol'; id: number; rol: Rol }
+  | { intent: 'crearEmpleado'; empleado: DatosNuevoEmpleado }
 
 /** Contraseña temporal recién generada, que la vista muestra una sola vez. */
 export interface TemporaryPassword {
@@ -29,6 +31,8 @@ export interface PersonalActionResult {
   type: 'success' | 'error'
   message: string
   temporaryPassword?: TemporaryPassword
+  /** Errores de la API por campo del formulario, como un teléfono ya registrado. */
+  fieldErrors?: Record<string, string>
 }
 
 const unexpectedError = 'Ocurrió un error inesperado. Inténtelo de nuevo.'
@@ -68,6 +72,9 @@ function requestFor(submission: PersonalSubmission): { url: string; init: Reques
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+  if (submission.intent === 'crearEmpleado') {
+    return { url: '/api/personal', init: json('POST', submission.empleado) }
+  }
   const miembro = `/api/personal/${submission.id}`
 
   switch (submission.intent) {
@@ -103,18 +110,22 @@ function successMessage(
       return `Se reactivó a ${nombreCompleto}.`
     case 'contrasenaTemporal':
       return `Se generó una contraseña temporal para ${nombreCompleto} y se cerraron sus sesiones.`
+    case 'crearEmpleado':
+      return `Se creó la cuenta de ${nombreCompleto}. Ya puede iniciar sesión con su teléfono.`
   }
 }
 
-/** El mensaje de una respuesta de error de la API (ADR 0011). */
-async function errorMessage(response: Response): Promise<string> {
+/** El aviso de una respuesta de error de la API, con sus errores por campo (ADR 0011). */
+async function errorResult(response: Response): Promise<PersonalActionResult> {
   const body = errorApiSchema.safeParse(await response.json().catch(() => null))
-  return body.success ? body.data.error.mensaje : unexpectedError
+  if (!body.success) return { type: 'error', message: unexpectedError }
+  const { mensaje, campos } = body.data.error
+  return { type: 'error', message: mensaje, ...(campos && { fieldErrors: campos }) }
 }
 
 /**
- * Aprueba, rechaza, cambia el rol, desactiva o reactiva a un miembro del personal,
- * o le genera una contraseña temporal. Esta solo vive en el resultado de la
+ * Crea un empleado, o aprueba, rechaza, cambia el rol, desactiva o reactiva a un
+ * miembro del personal, o le genera una contraseña temporal. Esta solo vive en el resultado de la
  * action: no se guarda en ningún otro sitio.
  */
 export async function personalAction({
@@ -131,7 +142,7 @@ export async function personalAction({
   }
 
   redirectIfSignedOut(response)
-  if (!response.ok) return { type: 'error', message: await errorMessage(response) }
+  if (!response.ok) return errorResult(response)
 
   if (submission.intent === 'contrasenaTemporal') {
     const { miembro, contrasenaTemporal } = (await response.json()) as ContrasenaTemporalGenerada

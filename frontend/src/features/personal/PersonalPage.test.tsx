@@ -433,3 +433,145 @@ describe('Vista «Personal»', () => {
     })
   })
 })
+
+describe('Crear empleado', () => {
+  const luis = {
+    id: 4,
+    nombreCompleto: 'Luis Mejía',
+    correo: null,
+    telefono: '9999-3333',
+    rol: 'empleado',
+    estadoCuenta: 'aprobada',
+    activo: true,
+  }
+
+  async function openForm(responses: Record<string, MockResponse | MockResponse[]> = {}) {
+    const app = await renderPersonal('/personal', responses)
+    await app.user.click(screen.getByRole('button', { name: 'Crear empleado' }))
+    return { ...app, form: within(screen.getByRole('form', { name: 'Crear empleado' })) }
+  }
+
+  async function fillForm(
+    user: ReturnType<typeof userEvent.setup>,
+    form: ReturnType<typeof within>,
+    { email = '' } = {},
+  ) {
+    await user.type(form.getByLabelText('Nombre y apellido'), 'Luis Mejía')
+    await user.type(form.getByLabelText('Teléfono'), '9999-3333')
+    if (email) await user.type(form.getByLabelText('Correo electrónico (opcional)'), email)
+    await user.type(form.getByLabelText('Contraseña', { exact: true }), 'clave123')
+    await user.type(form.getByLabelText('Confirmar contraseña'), 'clave123')
+  }
+
+  it('PER-19: abre el formulario con sus campos y el foco en el nombre; Cancelar lo cierra', async () => {
+    const { user, form } = await openForm()
+
+    expect(form.getByLabelText('Nombre y apellido')).toHaveFocus()
+    expect(
+      [...screen.getByRole('form', { name: 'Crear empleado' }).querySelectorAll('input')].map(
+        (input) => input.labels?.[0]?.textContent,
+      ),
+    ).toEqual([
+      'Nombre y apellido',
+      'Teléfono',
+      'Correo electrónico (opcional)',
+      'Contraseña',
+      'Confirmar contraseña',
+    ])
+    expect(form.getByLabelText('Contraseña', { exact: true })).toHaveAttribute('type', 'password')
+
+    await user.click(form.getByRole('button', { name: 'Cancelar' }))
+
+    expect(screen.queryByRole('form', { name: 'Crear empleado' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Crear empleado' })).toHaveFocus()
+  })
+
+  it('PER-20: crea un empleado sin correo, avisa y vuelve a cargar la lista', async () => {
+    const { user, form, fetchSpy } = await openForm({
+      'POST /api/personal': { status: 201, body: luis },
+      'GET /api/personal': [page([yo, beto, carla]), page([yo, beto, carla, luis])],
+    })
+
+    await fillForm(user, form)
+    await user.click(form.getByRole('button', { name: 'Crear empleado' }))
+
+    expect(
+      await screen.findByText(
+        'Se creó la cuenta de Luis Mejía. Ya puede iniciar sesión con su teléfono.',
+      ),
+    ).toHaveAttribute('role', 'status')
+    expect(bodiesSent(fetchSpy, 'POST', '/api/personal')).toEqual([
+      {
+        name: 'Luis Mejía',
+        phone: '9999-3333',
+        email: '',
+        password: 'clave123',
+        passwordConfirm: 'clave123',
+      },
+    ])
+    expect(screen.queryByRole('form', { name: 'Crear empleado' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: 'Luis Mejía' })).toBeInTheDocument()
+  })
+
+  it('PER-21: valida los campos sin enviar nada y enfoca el primero con error', async () => {
+    const { user, form, fetchSpy } = await openForm()
+
+    await user.type(form.getByLabelText('Correo electrónico (opcional)'), 'luis@')
+    await user.click(form.getByRole('button', { name: 'Crear empleado' }))
+
+    const name = form.getByLabelText('Nombre y apellido')
+    expect(name).toHaveFocus()
+    expect(name).toHaveAccessibleDescription('Por favor, ingrese el nombre y apellido.')
+    expect(form.getByLabelText('Correo electrónico (opcional)')).toHaveAccessibleDescription(
+      'Por favor, ingrese un correo electrónico válido.',
+    )
+    expect(form.getByLabelText('Contraseña', { exact: true })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    expect(bodiesSent(fetchSpy, 'POST', '/api/personal')).toEqual([])
+  })
+
+  it('PER-22: muestra junto al teléfono el error de un teléfono ya registrado', async () => {
+    const { user, form } = await openForm({
+      'POST /api/personal': {
+        status: 409,
+        body: {
+          error: {
+            codigo: 'TELEFONO_REGISTRADO',
+            mensaje: 'Revise los campos marcados.',
+            campos: { phone: 'Ya existe una cuenta con este teléfono.' },
+          },
+        },
+      },
+    })
+
+    await fillForm(user, form, { email: 'luis@gmail.com' })
+    await user.click(form.getByRole('button', { name: 'Crear empleado' }))
+
+    const phone = form.getByLabelText('Teléfono')
+    await waitFor(() =>
+      expect(phone).toHaveAccessibleDescription('Ya existe una cuenta con este teléfono.'),
+    )
+    expect(phone).toHaveAttribute('aria-invalid', 'true')
+    expect(form.getByLabelText('Correo electrónico (opcional)')).toHaveValue('luis@gmail.com')
+  })
+
+  it('PER-23: sin conexión avisa del error y conserva el formulario', async () => {
+    const { user, form } = await openForm({ 'POST /api/personal': 'offline' })
+
+    await fillForm(user, form)
+    await user.click(form.getByRole('button', { name: 'Crear empleado' }))
+
+    expect(await form.findByRole('alert')).toHaveTextContent(
+      'No se pudo conectar con el servidor. Revise su conexión e inténtelo de nuevo.',
+    )
+    expect(form.getByLabelText('Nombre y apellido')).toHaveValue('Luis Mejía')
+  })
+
+  it('PER-24: la fila de un miembro sin correo lo indica', async () => {
+    await renderPersonal('/personal', { 'GET /api/personal': page([yo, luis]) })
+
+    expect(rowOf('Luis Mejía').getByText('Sin correo')).toBeInTheDocument()
+  })
+})

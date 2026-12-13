@@ -13,11 +13,12 @@ const LIMITE_PRIMERA_PETICION_MS = 5_000
 
 const sufijo = Date.now().toString(36).toUpperCase()
 
+// El empleado no tiene correo: entra con su teléfono (JOS-73).
 const empleado = {
   nombre: `Empleado Prueba ${sufijo}`,
-  correo: `e2e.${sufijo.toLowerCase()}@example.com`,
-  // Los teléfonos +504 0000-XXXX no existen en Honduras (docs/datos-demo.md).
-  telefono: `+504 0000-${String(Date.now() % 10_000).padStart(4, '0')}`,
+  // Los teléfonos +504 0000-XXXX no existen en Honduras (docs/datos-demo.md). Del
+  // 1000 en adelante, para no repetir los de la demo, que son únicos en el personal.
+  telefono: `+504 0000-${1000 + (Date.now() % 9000)}`,
   contrasena: `e2e-${sufijo.toLowerCase()}-clave`,
 }
 
@@ -227,29 +228,24 @@ test('guion de la demo de punta a punta', async ({ page, browser, request }) => 
     ).toBeVisible()
   })
 
-  await test.step('1. Registrar un empleado; el admin aprueba la cuenta', async () => {
-    await page.goto('/registro')
-    await page.getByLabel('Nombre y apellido').fill(empleado.nombre)
-    await page.getByLabel('Correo electrónico').fill(empleado.correo)
-    await page.getByLabel('Teléfono de contacto').fill(empleado.telefono)
-    await page.getByLabel('Contraseña', { exact: true }).fill(empleado.contrasena)
-    await page.getByLabel('Confirmar contraseña', { exact: true }).fill(empleado.contrasena)
-    await page.getByRole('checkbox', { name: /Acepto los Términos del servicio/ }).check()
-    await page.getByRole('button', { name: 'Crear cuenta' }).click()
-    await expect(page.getByText('Su cuenta quedó pendiente de aprobación.')).toBeVisible()
-    await capturar(page, '01-registro-pendiente')
-
-    await admin.goto('/personal?estado=pendiente')
-    await admin.getByRole('button', { name: `Aprobar a ${empleado.nombre}` }).click()
+  await test.step('1. El admin crea un empleado sin correo en Personal', async () => {
+    await admin.goto('/personal')
+    await admin.getByRole('button', { name: 'Crear empleado' }).click()
+    const formulario = admin.getByRole('form', { name: 'Crear empleado' })
+    await formulario.getByLabel('Nombre y apellido').fill(empleado.nombre)
+    await formulario.getByLabel('Teléfono').fill(empleado.telefono)
+    await formulario.getByLabel('Contraseña', { exact: true }).fill(empleado.contrasena)
+    await formulario.getByLabel('Confirmar contraseña').fill(empleado.contrasena)
+    await capturar(admin, '01-crear-empleado')
+    await formulario.getByRole('button', { name: 'Crear empleado' }).click()
     await expect(
-      admin.getByRole('status').filter({ hasText: `Se aprobó la cuenta de ${empleado.nombre}.` }),
+      admin.getByRole('status').filter({ hasText: `Se creó la cuenta de ${empleado.nombre}.` }),
     ).toBeVisible()
-    await expect(admin.getByRole('button', { name: `Aprobar a ${empleado.nombre}` })).toHaveCount(0)
-    await capturar(admin, '01-cuenta-aprobada')
+    await capturar(admin, '01-empleado-creado')
   })
 
-  await test.step('2. El empleado inicia sesión con «Recordarme»', async () => {
-    await iniciarSesion(page, empleado.correo, empleado.contrasena, true)
+  await test.step('2. El empleado inicia sesión con su teléfono y «Recordarme»', async () => {
+    await iniciarSesion(page, empleado.telefono, empleado.contrasena, true)
     // Con «Recordarme» la cookie de sesión sobrevive al cierre del navegador (ADR 0006).
     const cookies = await page.context().cookies()
     const sesion = cookies.find(({ name }) => name === 'equitrak_sesion')

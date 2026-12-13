@@ -37,7 +37,7 @@ export default function MiembroFila({
   return (
     <tr>
       <td>{nombreCompleto}</td>
-      <td>{correo}</td>
+      <td>{correo ?? <span className="personal-muted">Sin correo</span>}</td>
       <td className="personal-nowrap">{telefono}</td>
       <td>{roleLabels[rol]}</td>
       <td>
