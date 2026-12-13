@@ -3,11 +3,6 @@
  * trabajo de hoy y mañana, con la paleta del layout. El foco visible lo da
  * `.app-layout :focus-visible` (layout.css). En móvil todo va en una columna.
  */
-.dashboard {
-  --target-size: 2.75rem;
-  --radius: 0.5rem;
-  --motion-duration: 150ms;
-}
 
 /* Layout. */
 .dashboard h2,
@@ -199,16 +194,6 @@
   font-size: 0.8125rem;
   font-weight: 600;
   background: var(--color-error);
-}
-
-/* Texto solo para lectores de pantalla. */
-.dashboard .dashboard-visually-hidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* Breakpoints. */
