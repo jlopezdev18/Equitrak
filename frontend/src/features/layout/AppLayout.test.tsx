@@ -6,6 +6,7 @@ import { RouterProvider } from 'react-router/dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../../routes.tsx'
 import { account, mockApi, requestsTo } from '../../test/api.ts'
+import { simularTransicionesDeVista } from '../../test/viewTransition.ts'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -153,4 +154,22 @@ describe('Layout de la aplicación', () => {
     expect(menu).toHaveAttribute('aria-expanded', 'false')
     expect(menu).toHaveFocus()
   })
+
+  it.each([
+    ['/dashboard', 'Equipos'],
+    ['/equipos', 'Alquileres'],
+    ['/alquileres', 'Dashboard'],
+  ])(
+    'APP-09: desde %s, elegir %s en el menú lo hace con una transición de vista',
+    async (path, section) => {
+      const { user } = await renderWithSession(path)
+      const link = screen.getByRole('link', { name: section })
+      const startViewTransition = simularTransicionesDeVista()
+
+      await user.click(link)
+
+      expect(await screen.findByRole('heading', { level: 1, name: section })).toBeInTheDocument()
+      expect(startViewTransition).toHaveBeenCalled()
+    },
+  )
 })
