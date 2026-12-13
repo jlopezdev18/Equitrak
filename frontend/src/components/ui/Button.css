@@ -1,0 +1,109 @@
+/*
+ * Botones y enlaces con aspecto de botón (Button y ButtonLink). Las clases van
+ * dobles (`.ui-button.ui-button-…`) para ganar a las reglas de enlace de cada
+ * sección. El foco visible lo da `.app-layout :focus-visible` (layout.css).
+ */
+
+/* Layout. */
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--motion-duration) ease,
+    border-color var(--motion-duration) ease,
+    color var(--motion-duration) ease;
+}
+
+.ui-button svg {
+  flex-shrink: 0;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+/* Variantes. */
+.ui-button.ui-button-primary {
+  border-color: var(--color-primary);
+  color: #fff;
+  background: var(--color-primary);
+}
+
+.ui-button.ui-button-primary:hover {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-dark);
+}
+
+/* Naranja oscuro: el texto blanco sobre --color-accent no llega a 4.5:1. */
+.ui-button.ui-button-accent {
+  --color-accent-darker: color-mix(in srgb, var(--color-accent-dark) 85%, #000);
+
+  border-color: var(--color-accent-dark);
+  color: #fff;
+  background: var(--color-accent-dark);
+}
+
+.ui-button.ui-button-accent:hover {
+  border-color: var(--color-accent-darker);
+  background: var(--color-accent-darker);
+}
+
+.ui-button.ui-button-secondary {
+  border-color: var(--color-border);
+  color: var(--color-primary-dark);
+  background: var(--color-surface);
+}
+
+.ui-button.ui-button-secondary:hover {
+  border-color: var(--color-primary);
+  background: var(--color-background);
+}
+
+.ui-button.ui-button-ghost {
+  padding-inline: var(--space-2);
+  color: var(--color-primary);
+  background: transparent;
+}
+
+.ui-button.ui-button-ghost:hover {
+  color: var(--color-primary-dark);
+  background: var(--color-surface-highlight);
+}
+
+.ui-button.ui-button-danger {
+  --color-error-dark: color-mix(in srgb, var(--color-error) 80%, #000);
+
+  border-color: var(--color-error);
+  color: #fff;
+  background: var(--color-error);
+}
+
+.ui-button.ui-button-danger:hover {
+  border-color: var(--color-error-dark);
+  background: var(--color-error-dark);
+}
+
+/* Estados. */
+.ui-button:disabled,
+.ui-button[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* Breakpoints y preferencias. */
+@media (prefers-reduced-motion: reduce) {
+  .ui-button {
+    transition: none;
+  }
+}
