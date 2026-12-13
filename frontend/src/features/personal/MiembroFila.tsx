@@ -1,4 +1,5 @@
 import type { MiembroPersonal } from '@equitrak/shared'
+import Badge, { type BadgeTone } from '../../components/ui/Badge.tsx'
 import MiembroAcciones from './MiembroAcciones.tsx'
 import type { PersonalSubmission } from './personal.ts'
 
@@ -8,13 +9,11 @@ const roleLabels: Record<MiembroPersonal['rol'], string> = {
 }
 
 /** Estado de la cuenta que ve el admin, con el tono de su etiqueta. */
-function statusOf({ estadoCuenta, activo }: MiembroPersonal) {
+function statusOf({ estadoCuenta, activo }: MiembroPersonal): { label: string; tone: BadgeTone } {
   if (estadoCuenta === 'pendiente') {
-    return activo
-      ? { label: 'Pendiente', tone: 'pending' }
-      : { label: 'Rechazada', tone: 'inactive' }
+    return activo ? { label: 'Pendiente', tone: 'accent' } : { label: 'Rechazada', tone: 'neutral' }
   }
-  return activo ? { label: 'Activa', tone: 'active' } : { label: 'Inactiva', tone: 'inactive' }
+  return activo ? { label: 'Activa', tone: 'brand' } : { label: 'Inactiva', tone: 'neutral' }
 }
 
 interface MiembroFilaProps {
@@ -41,9 +40,7 @@ export default function MiembroFila({
       <td className="personal-nowrap">{telefono}</td>
       <td>{roleLabels[rol]}</td>
       <td>
-        <span className="personal-badge" data-tone={status.tone}>
-          {status.label}
-        </span>
+        <Badge tone={status.tone}>{status.label}</Badge>
       </td>
       <td>
         {isCurrentAccount ? (

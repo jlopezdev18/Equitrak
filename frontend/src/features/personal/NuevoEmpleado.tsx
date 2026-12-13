@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useFetcher } from 'react-router'
 import EmpleadoForm from './EmpleadoForm.tsx'
 import type { PersonalActionResult, PersonalSubmission } from './personal.ts'
+import Button from '../../components/ui/Button.tsx'
 
 /**
  * «Crear empleado» abre el formulario y lo cierra al guardar o cancelar (JOS-73).
@@ -30,14 +31,9 @@ export default function NuevoEmpleado() {
       {formOpen ? (
         <EmpleadoForm fetcher={fetcher} onSave={save} onCancel={() => setStage('closed')} />
       ) : (
-        <button
-          className="personal-button personal-button-primary"
-          type="button"
-          autoFocus={stage !== 'initial'}
-          onClick={openForm}
-        >
+        <Button type="button" autoFocus={stage !== 'initial'} onClick={openForm}>
           Crear empleado
-        </button>
+        </Button>
       )}
       <p className="personal-notice" role="status">
         {created ?? null}

@@ -4,6 +4,7 @@ import { useId, useMemo } from 'react'
 import { useForm, type FieldErrors } from 'react-hook-form'
 import type { FetcherWithComponents } from 'react-router'
 import type { PersonalActionResult } from './personal.ts'
+import Button from '../../components/ui/Button.tsx'
 
 interface Campo {
   name: keyof DatosNuevoEmpleado
@@ -110,12 +111,12 @@ export default function EmpleadoForm({ fetcher, onSave, onCancel }: EmpleadoForm
         })}
       </div>
       <div className="personal-actions">
-        <button className="personal-button personal-button-primary" type="submit" disabled={saving}>
+        <Button type="submit" disabled={saving}>
           Crear empleado
-        </button>
-        <button className="personal-button" type="button" onClick={onCancel}>
+        </Button>
+        <Button variant="secondary" type="button" onClick={onCancel}>
           Cancelar
-        </button>
+        </Button>
       </div>
       {generalError ? (
         <p className="personal-error" role="alert">
