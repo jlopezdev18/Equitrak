@@ -27,6 +27,38 @@ describe('tabla personal', () => {
     })
   })
 
+  it('crea un empleado sin correo', async () => {
+    const fila = await crearPersonal({ rol: 'empleado', correo: null })
+
+    expect(fila).toMatchObject({ rol: 'empleado', correo: null })
+  })
+
+  it('rechaza un admin sin correo', async () => {
+    expect(await errorDeBase(crearPersonal({ rol: 'admin', correo: null }))).toEqual({
+      codigo: '23514',
+      restriccion: 'personal_admin_con_correo',
+    })
+  })
+
+  // Se compara solo los dígitos, sin el código de país de Honduras.
+  it.each(['9999-0000', '99990000', '+504 9999 0000', '50499990000'])(
+    'rechaza un teléfono ya registrado escrito como %j',
+    async (telefono) => {
+      await crearPersonal({ telefono: '9999-0000' })
+
+      expect(await errorDeBase(crearPersonal({ telefono }))).toEqual({
+        codigo: '23505',
+        restriccion: 'personal_telefono_unique',
+      })
+    },
+  )
+
+  it('admite teléfonos con los mismos dígitos finales y otro código de país', async () => {
+    await crearPersonal({ telefono: '9999-0000' })
+
+    await expect(crearPersonal({ telefono: '+1 503 9999 0000' })).resolves.toBeDefined()
+  })
+
   it.each([' ana@gmail.com', 'Ana@gmail.com'])(
     'rechaza un correo sin normalizar: %j',
     async (correo) => {

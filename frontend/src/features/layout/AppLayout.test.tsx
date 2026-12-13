@@ -48,11 +48,13 @@ async function renderWithSession(path = '/dashboard', sessionAccount: object = a
 }
 
 describe('Layout de la aplicación', () => {
-  it('APP-01: muestra el nombre de la cuenta, «Cerrar sesión» y la navegación principal', async () => {
+  it('APP-01: muestra el menú de la cuenta y la navegación principal', async () => {
     await renderWithSession()
     const header = screen.getByRole('banner')
-    expect(within(header).getByText('Ana López')).toBeInTheDocument()
-    expect(within(header).getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    const profile = within(header).getByRole('button', { name: 'Cuenta de Ana López' })
+    expect(profile).toHaveTextContent('AL')
+    expect(profile).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).not.toBeInTheDocument()
     const links = within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link')
     expect(links.map((link) => link.textContent)).toEqual(sections)
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
@@ -174,7 +176,52 @@ describe('Layout de la aplicación', () => {
     },
   )
 
-  it('APP-10: mientras carga la sección elegida, el contenido se marca como ocupado', async () => {
+  it('APP-10: el menú de la cuenta muestra el nombre, el correo, el rol y «Cerrar sesión»', async () => {
+    const { user } = await renderWithSession('/dashboard', admin)
+    const profile = screen.getByRole('button', { name: 'Cuenta de Ana López' })
+    await user.click(profile)
+    expect(profile).toHaveAttribute('aria-expanded', 'true')
+    const panel = document.getElementById(profile.getAttribute('aria-controls') ?? '')
+    expect(panel).not.toBeNull()
+    const card = within(panel as HTMLElement)
+    expect(card.getByText('Ana López')).toBeInTheDocument()
+    expect(card.getByText('ana@gmail.com')).toBeInTheDocument()
+    expect(card.getByText('Administrador')).toBeInTheDocument()
+    expect(card.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    await user.click(profile)
+    expect(profile).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).not.toBeInTheDocument()
+  })
+
+  it('APP-10: Escape cierra el menú de la cuenta y devuelve el foco al botón', async () => {
+    const { user } = await renderWithSession()
+    const profile = screen.getByRole('button', { name: 'Cuenta de Ana López' })
+    await user.click(profile)
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(profile).toHaveAttribute('aria-expanded', 'false')
+    expect(profile).toHaveFocus()
+  })
+
+  it('APP-10: un clic fuera cierra el menú de la cuenta', async () => {
+    const { user } = await renderWithSession()
+    const profile = screen.getByRole('button', { name: 'Cuenta de Ana López' })
+    await user.click(profile)
+    await user.click(screen.getByRole('heading', { level: 1, name: 'Dashboard' }))
+    expect(profile).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('APP-10: sacar el foco del menú de la cuenta lo cierra', async () => {
+    const { user } = await renderWithSession()
+    const profile = screen.getByRole('button', { name: 'Cuenta de Ana López' })
+    await user.click(profile)
+    await user.tab()
+    await user.tab()
+    expect(profile).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('APP-11: mientras carga la sección elegida, el contenido se marca como ocupado', async () => {
     const { user, fetchSpy } = await renderWithSession('/dashboard')
     const responder = fetchSpy.getMockImplementation()!
     let liberarEquipos = () => {}

@@ -1,13 +1,13 @@
 import { useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { NavLink, Outlet, useLocation, useNavigation } from 'react-router'
-import LogoutButton from '../auth/LogoutButton.tsx'
 import { useCurrentAccount } from '../auth/session.ts'
+import ProfileMenu from './ProfileMenu.tsx'
 import { sections } from './sections.ts'
 import './layout.css'
 
 /**
- * Estructura de las vistas del personal: cabecera, navegación y contenido. En
- * pantallas estrechas la navegación y la cuenta se pliegan tras el botón «Menú».
+ * Estructura de las vistas del personal: cabecera, navegación, menú de la cuenta
+ * y contenido. En pantallas estrechas la navegación se pliega tras el botón «Menú».
  *
  * Al elegir otra sección, el contenido cambia al instante, sin transición de
  * vista: mientras dura una, el navegador descarta los clics, y cambiar rápido
@@ -17,7 +17,8 @@ import './layout.css'
  * marcado como ocupado (`aria-busy`), y el enlace elegido, como pendiente.
  */
 export default function AppLayout() {
-  const { nombreCompleto, rol } = useCurrentAccount()
+  const account = useCurrentAccount()
+  const { rol } = account
   const { pathname } = useLocation()
   const section = sectionOf(pathname)
   const navigation = useNavigation()
@@ -76,11 +77,8 @@ export default function AppLayout() {
               ))}
             </ul>
           </nav>
-          <div className="app-account">
-            <span className="app-account-name">{nombreCompleto}</span>
-            <LogoutButton />
-          </div>
         </div>
+        <ProfileMenu account={account} />
       </header>
       <main
         className="app-content"

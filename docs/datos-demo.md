@@ -9,7 +9,7 @@ la función `cargarDemo` de `datos-demo.ts` (JOS-63).
 
 | Datos      | Cantidad | Detalle                                                                                 |
 | ---------- | -------- | --------------------------------------------------------------------------------------- |
-| Personal   | 3        | El admin que registra las operaciones, un empleado aprobado y una cuenta pendiente.     |
+| Personal   | 3        | El admin que registra las operaciones, un empleado aprobado y un admin pendiente.       |
 | Categorías | 5        | Movimiento de tierra, Compactación, Concreto, Elevación y Energía y bombeo.             |
 | Equipos    | 20       | Tarifas diarias de L 450.00 a L 8,500.00. Dos quedan fuera de servicio, en el «Taller». |
 | Clientes   | 10       | Cinco empresas y cinco personas, con documentos, direcciones y teléfonos inventados.    |
@@ -65,11 +65,14 @@ disponible y su coste aparece en el reporte de mantenimiento.
 Las contraseñas son de demostración y públicas: nunca las use en una base con
 datos reales.
 
-| Correo                       | Contraseña            | Estado                                                                    |
-| ---------------------------- | --------------------- | ------------------------------------------------------------------------- |
-| `admin.demo@example.com`     | Ninguna conocida      | Admin aprobado. Registra las operaciones de la demo y firma su historial. |
-| `empleado.demo@example.com`  | `demo-empleado-2026`  | Empleado aprobado. Inicia sesión.                                         |
-| `pendiente.demo@example.com` | `demo-pendiente-2026` | Pendiente. Un admin puede aprobarla o rechazarla en Personal.             |
+| Correo                       | Teléfono       | Contraseña            | Estado                                                                    |
+| ---------------------------- | -------------- | --------------------- | ------------------------------------------------------------------------- |
+| `admin.demo@example.com`     | `+50400000001` | Ninguna conocida      | Admin aprobado. Registra las operaciones de la demo y firma su historial. |
+| `empleado.demo@example.com`  | `+50400000002` | `demo-empleado-2026`  | Empleado aprobado. Inicia sesión con el correo o con el teléfono.         |
+| `pendiente.demo@example.com` | `+50400000003` | `demo-pendiente-2026` | Admin pendiente, como queda el registro. Otro admin lo aprueba o rechaza. |
+
+El empleado se crea como lo haría un admin desde Personal, y la cuenta pendiente,
+como el formulario de registro (JOS-73).
 
 La contraseña de `admin.demo@example.com` es aleatoria y no se guarda en ningún
 sitio, así que nadie inicia sesión con esa cuenta. Para entrar como admin y ver

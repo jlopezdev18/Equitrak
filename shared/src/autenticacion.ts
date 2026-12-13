@@ -21,8 +21,32 @@ const mensajes = {
 /** Correo obligatorio y con formato válido, sin contar los espacios externos. */
 const correo = z.string().refine((valor) => patronCorreo.test(valor.trim()), mensajes.correo)
 
+/** Un teléfono tiene al menos 7 dígitos, aunque se escriba con espacios, guiones o «+». */
+const patronTelefono = /^\+?[\d\s-]*$/
+
+/**
+ * Correo o teléfono con que se inicia sesión (JOS-73). Lo que lleva @ se
+ * valida como correo; lo demás, como teléfono.
+ */
+const identificador = z.string().superRefine((valor, ctx) => {
+  const texto = valor.trim()
+  if (texto === '') {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Por favor, ingrese su correo electrónico o teléfono.',
+    })
+  } else if (texto.includes('@')) {
+    if (!patronCorreo.test(texto)) ctx.addIssue({ code: 'custom', message: mensajes.correo })
+  } else if (!patronTelefono.test(texto) || texto.replace(/\D/g, '').length < 7) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Por favor, ingrese un correo electrónico o un teléfono válido.',
+    })
+  }
+})
+
 export const loginSchema = z.object({
-  email: correo,
+  identifier: identificador,
   password: z.string().min(1, mensajes.contrasena),
   remember: z.boolean(),
 })
@@ -71,3 +95,28 @@ export const cambioContrasenaSchema = z
   .refine((datos) => datos.passwordConfirm === datos.password, confirmacionCoincide)
 
 export type DatosCambioContrasena = z.infer<typeof cambioContrasenaSchema>
+
+/**
+ * Alta de un empleado por el admin desde «Personal»: `POST /api/personal`
+ * (docs/personal.md). Usa los nombres y las reglas del registro, con mensajes
+ * dirigidos al admin. El correo es opcional: no todos los empleados lo tienen,
+ * y entran con su teléfono.
+ */
+export const nuevoEmpleadoSchema = z
+  .object({
+    name: z
+      .string()
+      .refine((valor) => valor.trim() !== '', 'Por favor, ingrese el nombre y apellido.'),
+    phone: z.string().refine((valor) => valor.trim().length >= 7, mensajes.telefono),
+    email: z
+      .string()
+      .refine((valor) => valor.trim() === '' || patronCorreo.test(valor.trim()), mensajes.correo),
+    password: z
+      .string()
+      .min(1, 'Por favor, ingrese una contraseña.')
+      .min(8, mensajes.longitudContrasena),
+    passwordConfirm: z.string().min(1, 'Por favor, confirme la contraseña.'),
+  })
+  .refine((datos) => datos.passwordConfirm === datos.password, confirmacionCoincide)
+
+export type DatosNuevoEmpleado = z.infer<typeof nuevoEmpleadoSchema>

@@ -1,4 +1,4 @@
-import { aprobacionSchema, cambioPersonalSchema } from '@equitrak/shared'
+import { aprobacionSchema, cambioPersonalSchema, nuevoEmpleadoSchema } from '@equitrak/shared'
 import { Router } from 'express'
 import { z } from 'zod'
 import type { Db } from '../../../shared/db.ts'
@@ -7,6 +7,7 @@ import { cuentaActual, requiereRol, requiereSesion } from '../middleware.ts'
 import { listarPersonal } from './repository.ts'
 import {
   cambiarMiembro,
+  crearEmpleado,
   decidirAprobacion,
   miembroNoEncontrado,
   restablecerConContrasenaTemporal,
@@ -41,6 +42,11 @@ export function crearRutasPersonal(db: Db) {
     const filtros = { soloPendientes: estado === 'pendiente' }
     const { datos, total } = await listarPersonal(db, filtros, { pagina, limite })
     res.json({ datos, pagina, limite, total })
+  })
+
+  rutas.post('/', async (req, res) => {
+    const datos = validar(nuevoEmpleadoSchema, req.body)
+    res.status(201).json(await crearEmpleado(db, datos))
   })
 
   rutas.post('/:id/aprobacion', async (req, res) => {

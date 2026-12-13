@@ -10,7 +10,7 @@ import TrabajoDelDia from './TrabajoDelDia.tsx'
  * vencidos y las entregas y devoluciones previstas para hoy y mañana.
  */
 export default function DashboardPage() {
-  const { nombreCompleto, correo } = useCurrentAccount()
+  const { nombreCompleto, correo, telefono } = useCurrentAccount()
   const { equiposPorEstado, vencidos, hoy, manana } = useLoaderData<typeof dashboardLoader>()
 
   return (
@@ -18,7 +18,7 @@ export default function DashboardPage() {
       <title>Dashboard — Equitrak</title>
       <h1>Dashboard</h1>
       <p className="dashboard-cuenta">
-        Sesión iniciada como {nombreCompleto} ({correo}).
+        Sesión iniciada como {nombreCompleto} ({correo ?? telefono}).
       </p>
       <EquiposPorEstado totales={equiposPorEstado} />
       <AlquileresVencidos vencidos={vencidos} />

@@ -13,8 +13,8 @@ Una sola prueba con un `test.step` por paso, en este orden:
 | ----- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | Antes | `GET /api/salud` antes de abrir ninguna vista.                                                               | Responde 200 en menos de 5 s, aunque la función de Vercel esté en frío.        |
 | Antes | Inicia sesión como admin y abre «Solo vencidos» en Alquileres, antes de escribir nada.                       | Hay un alquiler vencido para el paso 6; si no, falla sin crear datos.          |
-| 1     | Registra un empleado y, como admin, aprueba su cuenta en Personal.                                           | El aviso de cuenta pendiente y el de la aprobación.                            |
-| 2     | El empleado inicia sesión con «Recordarme».                                                                  | Llega al dashboard y la cookie `equitrak_sesion` dura más de un día.           |
+| 1     | Como admin, crea en Personal un empleado sin correo.                                                         | El aviso de la cuenta creada.                                                  |
+| 2     | El empleado inicia sesión con su teléfono y «Recordarme».                                                    | Llega al dashboard y la cookie `equitrak_sesion` dura más de un día.           |
 | 3     | Da de alta dos equipos y un cliente.                                                                         | La ficha de cada uno.                                                          |
 | 4     | Reserva una línea de hoy a hoy y otra de hoy a pasado mañana. Después intenta reservar el primer equipo hoy. | El alquiler «Reservado» y el error «El equipo ya está reservado o entregado…». |
 | 5     | Entrega las dos líneas.                                                                                      | El alquiler «Entregado» y el equipo «Alquilado» con la obra como ubicación.    |
@@ -25,7 +25,7 @@ Una sola prueba con un `test.step` por paso, en este orden:
 | 10    | Como admin, abre el dashboard y las cuatro pestañas de Reportes.                                             | El título de cada vista.                                                       |
 
 Los elementos se buscan por rol, etiqueta y nombre accesible, como en las pruebas
-con React Testing Library. Cada ejecución añade un sufijo único (la hora en base 36) al correo, los códigos, el documento y la obra, así que no repite datos.
+con React Testing Library. Cada ejecución añade un sufijo único (la hora en base 36) al nombre del empleado, los códigos, el documento y la obra, y elige un teléfono +504 0000-XXXX del 1000 al 9999, así que no repite datos.
 
 ### Lo que no se automatiza
 

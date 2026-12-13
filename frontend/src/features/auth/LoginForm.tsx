@@ -11,7 +11,7 @@ export default function LoginForm() {
   const autoFocus = useFocusAfterNavigation()
   const { form, fetcher } = useAuthForm<DatosLogin>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '', remember: false },
+    defaultValues: { identifier: '', password: '', remember: false },
     mode: 'onSubmit',
     reValidateMode: 'onSubmit',
   })
@@ -24,18 +24,18 @@ export default function LoginForm() {
     <>
       <title>Iniciar sesión — Equitrak</title>
       <AuthForm form={form} fetcher={fetcher} id="sign-in" label="Iniciar sesión">
+        {/* JOS-73: se entra con el correo o con el teléfono; los empleados pueden no tener correo. */}
         <FormField
-          id="email"
-          label="Correo electrónico"
-          icon="mail"
-          {...register('email')}
-          type="email"
+          id="identifier"
+          label="Correo o teléfono"
+          icon="user"
+          {...register('identifier')}
+          type="text"
           autoComplete="username"
-          inputMode="email"
-          placeholder="Ingrese su correo electrónico"
+          placeholder="Ingrese su correo o teléfono"
           required
           autoFocus={autoFocus}
-          error={errors.email?.message}
+          error={errors.identifier?.message}
         />
         <PasswordField
           id="password"

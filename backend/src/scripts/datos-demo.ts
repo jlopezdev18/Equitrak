@@ -16,6 +16,7 @@ import {
   equipoSchema,
   hoyEnTegucigalpa,
   pagoSchema,
+  nuevoEmpleadoSchema,
   registroSchema,
   sumarDias,
   type Alquiler,
@@ -34,7 +35,7 @@ import {
   registrarDevolucion,
   registrarEntrega,
 } from '../modules/alquileres/index.ts'
-import { crearAdmin, decidirAprobacion, registrarCuenta } from '../modules/auth/index.ts'
+import { crearAdmin, crearEmpleado, registrarCuenta } from '../modules/auth/index.ts'
 import {
   crearCategoria,
   darDeAltaEquipo,
@@ -74,7 +75,7 @@ export const CUENTAS_DEMO = {
     telefono: '+50400000002',
     contrasena: 'demo-empleado-2026',
   },
-  /** Cuenta pendiente de aprobación, para aprobarla o rechazarla en la demo. */
+  /** Admin pendiente de aprobación, como queda el registro, para aprobarla o rechazarla en la demo. */
   pendiente: {
     nombreCompleto: 'Óscar Daniel Flores (demo)',
     correo: 'pendiente.demo@example.com',
@@ -534,8 +535,8 @@ async function siNoExiste<T>(codigos: string[], alta: () => Promise<T>): Promise
   }
 }
 
-/** Crea una cuenta del personal como en el formulario de registro: queda pendiente. */
-function registrar(db: Db, cuenta: (typeof CUENTAS_DEMO)['empleado' | 'pendiente']) {
+/** Crea una cuenta como en el formulario de registro: un admin pendiente de aprobación. */
+function registrar(db: Db, cuenta: (typeof CUENTAS_DEMO)['pendiente']) {
   const datos = registroSchema.parse({
     name: cuenta.nombreCompleto,
     email: cuenta.correo,
@@ -544,7 +545,19 @@ function registrar(db: Db, cuenta: (typeof CUENTAS_DEMO)['empleado' | 'pendiente
     passwordConfirm: cuenta.contrasena,
     terms: true,
   })
-  return siNoExiste(['CORREO_REGISTRADO'], () => registrarCuenta(db, datos))
+  return siNoExiste(['CORREO_REGISTRADO', 'TELEFONO_REGISTRADO'], () => registrarCuenta(db, datos))
+}
+
+/** Crea el empleado como lo hace un admin desde «Personal»: queda aprobado. */
+function crearEmpleadoDemo(db: Db, cuenta: (typeof CUENTAS_DEMO)['empleado']) {
+  const datos = nuevoEmpleadoSchema.parse({
+    name: cuenta.nombreCompleto,
+    phone: cuenta.telefono,
+    email: cuenta.correo,
+    password: cuenta.contrasena,
+    passwordConfirm: cuenta.contrasena,
+  })
+  return siNoExiste(['CORREO_REGISTRADO', 'TELEFONO_REGISTRADO'], () => crearEmpleado(db, datos))
 }
 
 /** El personal de la demo. Devuelve el id del admin que firma el historial y las cuentas nuevas. */
@@ -552,8 +565,7 @@ async function cargarPersonal(db: Db): Promise<{ firmanteId: number; nuevas: num
   const { firmante, pendiente } = CUENTAS_DEMO
   const admin = await crearAdmin(db, { ...firmante, contrasena: randomUUID() })
 
-  const empleado = await registrar(db, CUENTAS_DEMO.empleado)
-  if (empleado) await decidirAprobacion(db, empleado.id, { decision: 'aprobar' })
+  const empleado = await crearEmpleadoDemo(db, CUENTAS_DEMO.empleado)
   const nuevaPendiente = await registrar(db, pendiente)
 
   const nuevas = [admin.creada, empleado, nuevaPendiente].filter(Boolean).length

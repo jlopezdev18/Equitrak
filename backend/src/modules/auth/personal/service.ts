@@ -3,11 +3,13 @@ import type {
   CambioPersonal,
   ContrasenaTemporalGenerada,
   DatosAprobacion,
+  DatosNuevoEmpleado,
   MiembroPersonal,
 } from '@equitrak/shared'
 import type { Db } from '../../../shared/db.ts'
 import { ErrorApp } from '../../../shared/errors.ts'
 import { cifrarContrasena, generarContrasenaTemporal } from '../contrasenas.ts'
+import { guardarCuenta, normalizarCorreo } from '../service.ts'
 import { actualizarMiembro, buscarMiembro } from './repository.ts'
 
 export function miembroNoEncontrado(): ErrorApp {
@@ -22,6 +24,24 @@ async function miembroExistente(db: Db, id: number): Promise<MiembroPersonal> {
   const miembro = await buscarMiembro(db, id)
   if (!miembro) throw miembroNoEncontrado()
   return miembro
+}
+
+/**
+ * Crea un empleado aprobado y activo (JOS-73): los empleados no se registran,
+ * los crea un admin. El correo es opcional, porque entran con su teléfono. La
+ * contraseña es definitiva y se cifra tal como se escribió.
+ */
+export async function crearEmpleado(db: Db, datos: DatosNuevoEmpleado): Promise<MiembroPersonal> {
+  const correo = datos.email.trim() === '' ? null : normalizarCorreo(datos.email)
+  const { id } = await guardarCuenta(db, {
+    nombreCompleto: datos.name.trim(),
+    correo,
+    telefono: datos.phone.trim(),
+    hashContrasena: await cifrarContrasena(datos.password),
+    rol: 'empleado',
+    estadoCuenta: 'aprobada',
+  })
+  return miembroExistente(db, id)
 }
 
 /**
@@ -50,10 +70,10 @@ export async function decidirAprobacion(
 }
 
 /**
- * Cambia el rol o desactiva y reactiva a un miembro aprobado. Desactivarlo o
- * cambiarle el rol borra sus sesiones, así que su siguiente petición ya no tiene
- * sesión (ADR 0006). Un admin no puede desactivarse ni quitarse el rol a sí mismo,
- * lo que además garantiza que siempre quede un admin activo.
+ * Desactiva o reactiva a un miembro aprobado. Desactivarlo borra sus sesiones,
+ * así que su siguiente petición ya no tiene sesión (ADR 0006). Un admin no puede
+ * desactivarse a sí mismo, lo que además garantiza que siempre quede un admin
+ * activo. El rol no se cambia: admins y empleados son cuentas distintas (JOS-73).
  */
 export async function cambiarMiembro(
   db: Db,
@@ -64,19 +84,12 @@ export async function cambiarMiembro(
   const miembro = await miembroExistente(db, id)
   if (miembro.estadoCuenta === 'pendiente') throw cuentaPendiente()
 
-  const desactiva = cambio.activo === false && miembro.activo
-  const cambiaRol = cambio.rol !== undefined && cambio.rol !== miembro.rol
-  if (id === actorId && (desactiva || cambiaRol)) {
-    throw new ErrorApp(
-      409,
-      'CAMBIO_PROPIO',
-      'No puede desactivarse ni quitarse el rol de admin a sí mismo.',
-    )
+  const desactiva = !cambio.activo && miembro.activo
+  if (id === actorId && desactiva) {
+    throw new ErrorApp(409, 'CAMBIO_PROPIO', 'No puede desactivarse a sí mismo.')
   }
 
-  const guardado = await actualizarMiembro(db, id, cambio, {
-    borrarSesiones: desactiva || cambiaRol,
-  })
+  const guardado = await actualizarMiembro(db, id, cambio, { borrarSesiones: desactiva })
   if (!guardado) throw miembroNoEncontrado()
   return guardado
 }

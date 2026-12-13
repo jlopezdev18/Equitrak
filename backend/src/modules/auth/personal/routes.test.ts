@@ -1,3 +1,4 @@
+import type { DatosNuevoEmpleado } from '@equitrak/shared'
 import { eq } from 'drizzle-orm'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
@@ -37,6 +38,7 @@ function api(cookie?: string) {
 
   return {
     listar: (consulta = '') => firmar(app.get(`/api/personal${consulta}`)),
+    crear: (datos: object) => firmar(app.post('/api/personal').send(datos)),
     decidir: (id: number | string, datos: object) =>
       firmar(app.post(`/api/personal/${id}/aprobacion`).send(datos)),
     cambiar: (id: number | string, datos: object) =>
@@ -65,7 +67,7 @@ async function crearConContrasena(datos: DatosPersonal) {
 function iniciarSesion(correo: string, password = 'prueba123') {
   return request(crearAppDePrueba())
     .post('/api/auth/login')
-    .send({ email: correo, password, remember: false })
+    .send({ identifier: correo, password, remember: false })
 }
 
 async function sesionesDe(personalId: number) {
@@ -134,7 +136,7 @@ describe('GET /api/personal', () => {
           id: admin.id,
           nombreCompleto: 'Admin',
           correo: admin.correo,
-          telefono: '9999-0000',
+          telefono: admin.telefono,
           rol: 'admin',
           estadoCuenta: 'aprobada',
           activo: true,
@@ -143,7 +145,7 @@ describe('GET /api/personal', () => {
           id: pendiente.id,
           nombreCompleto: 'Carla Mejía',
           correo: 'carla@gmail.com',
-          telefono: '9999-0000',
+          telefono: pendiente.telefono,
           rol: 'empleado',
           estadoCuenta: 'pendiente',
           activo: true,
@@ -193,6 +195,123 @@ describe('GET /api/personal', () => {
       expect(respuesta.body.error.codigo).toBe('VALIDACION')
     },
   )
+})
+
+describe('POST /api/personal', () => {
+  function datosEmpleado(datos: Partial<DatosNuevoEmpleado> = {}): DatosNuevoEmpleado {
+    return {
+      name: 'Luis Mejía',
+      phone: '9999-1234',
+      email: '',
+      password: 'clave123',
+      passwordConfirm: 'clave123',
+      ...datos,
+    }
+  }
+
+  it('responde 201 con un empleado aprobado y activo, sin correo', async () => {
+    const { crear } = await comoAdmin()
+
+    const respuesta = await crear(datosEmpleado())
+
+    expect(respuesta.status).toBe(201)
+    expect(respuesta.body).toEqual({
+      id: expect.any(Number),
+      nombreCompleto: 'Luis Mejía',
+      correo: null,
+      telefono: '9999-1234',
+      rol: 'empleado',
+      estadoCuenta: 'aprobada',
+      activo: true,
+    })
+  })
+
+  it('guarda la contraseña cifrada, definitiva y sin devolverla', async () => {
+    const { crear } = await comoAdmin()
+
+    const respuesta = await crear(
+      datosEmpleado({ password: ' clave123 ', passwordConfirm: ' clave123 ' }),
+    )
+
+    const [guardado] = await baseDePruebas()
+      .select()
+      .from(personal)
+      .where(eq(personal.id, respuesta.body.id))
+    await expect(verificarContrasena(' clave123 ', guardado.hashContrasena)).resolves.toBe(true)
+    expect(guardado.debeCambiarContrasena).toBe(false)
+    expect(JSON.stringify(respuesta.body)).not.toContain('clave123')
+  })
+
+  it('guarda el correo en minúsculas y sin espacios externos en ningún campo', async () => {
+    const { crear } = await comoAdmin()
+
+    const respuesta = await crear(
+      datosEmpleado({ name: ' Luis Mejía ', phone: ' 9999-1234 ', email: ' Luis@Gmail.com ' }),
+    )
+
+    expect(respuesta.status).toBe(201)
+    expect(respuesta.body).toMatchObject({
+      nombreCompleto: 'Luis Mejía',
+      telefono: '9999-1234',
+      correo: 'luis@gmail.com',
+    })
+  })
+
+  it('responde 409 con el error en el teléfono si ya está registrado, aunque se escriba distinto', async () => {
+    const { crear } = await comoAdmin()
+    await crearPersonal({ telefono: '9999-1234' })
+
+    const respuesta = await crear(datosEmpleado({ phone: '+504 9999 1234' }))
+
+    expect(respuesta.status).toBe(409)
+    expect(respuesta.body).toEqual({
+      error: {
+        codigo: 'TELEFONO_REGISTRADO',
+        mensaje: 'Revise los campos marcados.',
+        campos: { phone: 'Ya existe una cuenta con este teléfono.' },
+      },
+    })
+  })
+
+  it('responde 409 con el error en el correo si ya está registrado', async () => {
+    const { crear } = await comoAdmin()
+    await crearPersonal({ correo: 'luis@gmail.com' })
+
+    const respuesta = await crear(datosEmpleado({ email: 'LUIS@gmail.com' }))
+
+    expect(respuesta.status).toBe(409)
+    expect(respuesta.body.error).toMatchObject({
+      codigo: 'CORREO_REGISTRADO',
+      campos: { email: 'Ya existe una cuenta con este correo electrónico.' },
+    })
+  })
+
+  it('responde 400 con un mensaje por campo y no crea la cuenta si los datos no son válidos', async () => {
+    const { crear } = await comoAdmin()
+
+    const respuesta = await crear(datosEmpleado({ phone: '123', passwordConfirm: 'otra1234' }))
+
+    expect(respuesta.status).toBe(400)
+    expect(respuesta.body.error).toEqual({
+      codigo: 'VALIDACION',
+      mensaje: 'Revise los campos marcados.',
+      campos: {
+        phone: 'Por favor, ingrese un número de teléfono válido.',
+        passwordConfirm: 'Las contraseñas no coinciden. Por favor, verifíquelas.',
+      },
+    })
+    expect(await baseDePruebas().select().from(personal)).toHaveLength(1)
+  })
+
+  it('un empleado recibe 403 y no se crea la cuenta', async () => {
+    const { cookie } = await conSesion({ rol: 'empleado' })
+
+    const respuesta = await api(cookie).crear(datosEmpleado())
+
+    expect(respuesta.status).toBe(403)
+    expect(respuesta.body).toEqual(accesoDenegado)
+    expect(await baseDePruebas().select().from(personal)).toHaveLength(1)
+  })
 })
 
 describe('POST /api/personal/:id/aprobacion', () => {
@@ -278,26 +397,30 @@ describe('POST /api/personal/:id/aprobacion', () => {
 })
 
 describe('PATCH /api/personal/:id', () => {
-  it('cambia el rol de un empleado a admin y borra sus sesiones', async () => {
-    const { cambiar } = await comoAdmin()
-    const { miembro, cookie } = await conSesion({ rol: 'empleado' })
+  // JOS-73: admins y empleados son cuentas distintas.
+  it.each<[string, DatosPersonal, object]>([
+    ['un empleado', { rol: 'empleado' }, { rol: 'admin', activo: true }],
+    ['un admin', { rol: 'admin' }, { rol: 'empleado', activo: true }],
+  ])(
+    'responde 400 y no cambia el rol de %s ni cierra sus sesiones',
+    async (_caso, datos, cambio) => {
+      const { cambiar } = await comoAdmin()
+      const { miembro, cookie } = await conSesion(datos)
 
-    const respuesta = await cambiar(miembro.id, { rol: 'admin' })
+      const respuesta = await cambiar(miembro.id, cambio)
 
-    expect(respuesta.status).toBe(200)
-    expect(respuesta.body).toMatchObject({ id: miembro.id, rol: 'admin', activo: true })
-    expect(await sesionesDe(miembro.id)).toEqual([])
-    expect(await estadoDeLaSesion(cookie)).toBe(401)
-  })
-
-  it('quita el rol de admin a otro admin', async () => {
-    const { cambiar } = await comoAdmin()
-    const { miembro } = await conSesion({ rol: 'admin' })
-
-    const respuesta = await cambiar(miembro.id, { rol: 'empleado' })
-
-    expect(respuesta.body).toMatchObject({ rol: 'empleado' })
-  })
+      expect(respuesta.status).toBe(400)
+      expect(respuesta.body.error.campos).toEqual({
+        datos: 'Solo se puede activar o desactivar la cuenta.',
+      })
+      const [guardado] = await baseDePruebas()
+        .select()
+        .from(personal)
+        .where(eq(personal.id, miembro.id))
+      expect(guardado.rol).toBe(datos.rol)
+      expect(await estadoDeLaSesion(cookie)).toBe(200)
+    },
+  )
 
   it('desactiva a un miembro, que pierde la sesión en su siguiente petición y no puede volver a entrar', async () => {
     const { admin, cambiar } = await comoAdmin()
@@ -327,19 +450,16 @@ describe('PATCH /api/personal/:id', () => {
     expect((await iniciarSesion('beto@gmail.com')).status).toBe(200)
   })
 
-  it.each<[string, object]>([
-    ['desactivarse', { activo: false }],
-    ['quitarse el rol de admin', { rol: 'empleado' }],
-  ])('un admin no puede %s a sí mismo', async (_caso, cambio) => {
+  it('un admin no puede desactivarse a sí mismo', async () => {
     const { admin, cambiar } = await comoAdmin()
 
-    const respuesta = await cambiar(admin.id, cambio)
+    const respuesta = await cambiar(admin.id, { activo: false })
 
     expect(respuesta.status).toBe(409)
     expect(respuesta.body).toEqual({
       error: {
         codigo: 'CAMBIO_PROPIO',
-        mensaje: 'No puede desactivarse ni quitarse el rol de admin a sí mismo.',
+        mensaje: 'No puede desactivarse a sí mismo.',
       },
     })
     const [guardado] = await baseDePruebas()
@@ -353,7 +473,7 @@ describe('PATCH /api/personal/:id', () => {
   it('un cambio que no altera nada en la propia cuenta responde 200 y conserva la sesión', async () => {
     const { admin, cambiar } = await comoAdmin()
 
-    const respuesta = await cambiar(admin.id, { rol: 'admin', activo: true })
+    const respuesta = await cambiar(admin.id, { activo: true })
 
     expect(respuesta.status).toBe(200)
     expect(await sesionesDe(admin.id)).toHaveLength(1)
@@ -363,7 +483,7 @@ describe('PATCH /api/personal/:id', () => {
     const { cambiar } = await comoAdmin()
     const pendiente = await crearPersonal()
 
-    const respuesta = await cambiar(pendiente.id, { rol: 'admin' })
+    const respuesta = await cambiar(pendiente.id, { activo: false })
 
     expect(respuesta.status).toBe(409)
     expect(respuesta.body).toEqual({
@@ -382,7 +502,7 @@ describe('PATCH /api/personal/:id', () => {
 
     expect(respuesta.status).toBe(400)
     expect(respuesta.body.error.campos).toEqual({
-      datos: 'Indique el rol o el estado que desea cambiar.',
+      activo: 'Indique si la cuenta queda activa.',
     })
   })
 
