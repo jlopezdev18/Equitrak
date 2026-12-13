@@ -3,6 +3,7 @@ import { consultaPorMesesSchema, hoyEnTegucigalpa, type ConsultaPorMeses } from 
 import { useForm } from 'react-hook-form'
 import { useNavigation, useSearchParams } from 'react-router'
 import { CampoTexto } from './campos.tsx'
+import Button from '../../components/ui/Button.tsx'
 
 /**
  * Rango de meses de los reportes de ingresos y de mantenimiento. Valida con el
@@ -42,9 +43,9 @@ export default function FiltrosPorMeses({ consulta }: { consulta: ConsultaPorMes
         {...register('hasta')}
         error={errors.hasta?.message}
       />
-      <button className="reportes-button" type="submit" disabled={loading}>
+      <Button type="submit" disabled={loading}>
         Consultar
-      </button>
+      </Button>
     </form>
   )
 }

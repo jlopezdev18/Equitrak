@@ -5,9 +5,6 @@
  * espacio debajo.
  */
 .reportes {
-  --target-size: 2.75rem;
-  --radius: 0.5rem;
-  --motion-duration: 150ms;
   --bar-thickness: 1rem;
 }
 
@@ -36,15 +33,6 @@
 .reportes .reportes-status {
   color: var(--color-text-soft);
   font-variant-numeric: tabular-nums;
-}
-
-.reportes .reportes-visually-hidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* Pestañas: una fila que se desplaza en horizontal si no cabe. */
@@ -287,27 +275,6 @@
   visibility: hidden;
 }
 
-/* Botones. */
-.reportes .reportes-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-block-size: var(--target-size);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius);
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  text-decoration: none;
-  background: var(--color-primary);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    background-color var(--motion-duration) ease,
-    border-color var(--motion-duration) ease;
-}
-
 /* Estados. */
 .reportes .reportes-tabs a:hover {
   color: var(--color-primary-dark);
@@ -330,16 +297,6 @@
 .reportes .reportes-table thead button:hover,
 .reportes .reportes-table th[aria-sort] button {
   color: var(--color-primary-dark);
-}
-
-.reportes .reportes-button:hover {
-  border-color: var(--color-primary-dark);
-  background: var(--color-primary-dark);
-}
-
-.reportes .reportes-button:disabled {
-  cursor: progress;
-  opacity: 0.7;
 }
 
 /*
@@ -372,7 +329,7 @@
   }
 
   /* El botón se alinea con los campos, debajo de sus etiquetas. */
-  .reportes .reportes-filtros .reportes-button {
+  .reportes .reportes-filtros .ui-button {
     margin-block-start: calc(0.875rem * 1.5 + var(--space-1));
   }
 
@@ -386,8 +343,7 @@
   .reportes .reportes-tabs a,
   .reportes .reportes-field input,
   .reportes .reportes-field select,
-  .reportes .reportes-table thead button,
-  .reportes .reportes-button {
+  .reportes .reportes-table thead button {
     transition: none;
   }
 
