@@ -162,7 +162,7 @@ describe('Layout de la aplicación', () => {
     ['/equipos', 'Alquileres'],
     ['/alquileres', 'Dashboard'],
   ])(
-    'APP-09: desde %s, elegir %s en el menú lo hace con una transición de vista',
+    'APP-09: desde %s, elegir %s en el menú cambia al instante, sin transición de vista',
     async (path, section) => {
       const { user } = await renderWithSession(path)
       const link = screen.getByRole('link', { name: section })
@@ -171,7 +171,8 @@ describe('Layout de la aplicación', () => {
       await user.click(link)
 
       expect(await screen.findByRole('heading', { level: 1, name: section })).toBeInTheDocument()
-      expect(startViewTransition).toHaveBeenCalled()
+      // Mientras dura una transición de vista, el navegador descarta los clics.
+      expect(startViewTransition).not.toHaveBeenCalled()
     },
   )
 
@@ -218,5 +219,26 @@ describe('Layout de la aplicación', () => {
     await user.tab()
     await user.tab()
     expect(profile).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('APP-11: mientras carga la sección elegida, el contenido se marca como ocupado', async () => {
+    const { user, fetchSpy } = await renderWithSession('/dashboard')
+    const responder = fetchSpy.getMockImplementation()!
+    let liberarEquipos = () => {}
+    const equiposEnEspera = new Promise<void>((resolve) => {
+      liberarEquipos = resolve
+    })
+    fetchSpy.mockImplementation(async (input, init) => {
+      if (String(input).startsWith('/api/equipos')) await equiposEnEspera
+      return responder(input, init)
+    })
+    const contenido = screen.getByRole('main')
+
+    await user.click(screen.getByRole('link', { name: 'Equipos' }))
+
+    await waitFor(() => expect(contenido).toHaveAttribute('aria-busy', 'true'))
+    liberarEquipos()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Equipos' })).toBeInTheDocument()
+    expect(contenido).not.toHaveAttribute('aria-busy', 'true')
   })
 })

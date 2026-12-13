@@ -1,5 +1,5 @@
-import { useId, useRef, useState, ViewTransition, type KeyboardEvent, type MouseEvent } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { NavLink, Outlet, useLocation, useNavigation } from 'react-router'
 import { useCurrentAccount } from '../auth/session.ts'
 import ProfileMenu from './ProfileMenu.tsx'
 import { sections } from './sections.ts'
@@ -9,17 +9,21 @@ import './layout.css'
  * Estructura de las vistas del personal: cabecera, navegación, menú de la cuenta
  * y contenido. En pantallas estrechas la navegación se pliega tras el botón «Menú».
  *
- * Al elegir otra sección, el contenido cambia con un fundido cruzado en dos
- * tiempos («fade through»): la sección anterior se desvanece y la nueva aparece
- * con una ligera escala. La clave por sección limita la animación al cambio de
- * sección: moverse dentro de una no anima nada. Las clases de cada transición
- * están en `layout.css`.
+ * Al elegir otra sección, el contenido cambia al instante, sin transición de
+ * vista: mientras dura una, el navegador descarta los clics, y cambiar rápido
+ * de sección dejaba la vista en una anterior a la elegida.
+ *
+ * Mientras se cargan los datos de otra sección, el contenido actual queda
+ * marcado como ocupado (`aria-busy`), y el enlace elegido, como pendiente.
  */
 export default function AppLayout() {
   const account = useCurrentAccount()
   const { rol } = account
   const { pathname } = useLocation()
-  const section = pathname.split('/')[1]
+  const section = sectionOf(pathname)
+  const navigation = useNavigation()
+  const loadingOtherSection =
+    navigation.state === 'loading' && sectionOf(navigation.location.pathname) !== section
   const visibleSections = sections.filter(({ adminOnly }) => !adminOnly || rol === 'admin')
   const [menuOpen, setMenuOpen] = useState(false)
   const panelId = useId()
@@ -76,16 +80,20 @@ export default function AppLayout() {
         </div>
         <ProfileMenu account={account} />
       </header>
-      <main className="app-content" id="contenido" ref={mainRef} tabIndex={-1}>
-        <ViewTransition
-          key={section}
-          enter="app-seccion-entrar"
-          exit="app-seccion-salir"
-          update="none"
-        >
-          <Outlet />
-        </ViewTransition>
+      <main
+        className="app-content"
+        id="contenido"
+        ref={mainRef}
+        tabIndex={-1}
+        aria-busy={loadingOtherSection || undefined}
+      >
+        <Outlet />
       </main>
     </div>
   )
+}
+
+/** Primer segmento de la ruta: la sección del menú a la que pertenece. */
+function sectionOf(pathname: string) {
+  return pathname.split('/')[1]
 }
