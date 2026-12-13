@@ -62,18 +62,24 @@
 }
 
 .reportes .reportes-tabs a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target-size);
   padding: 0 var(--space-3);
-  border-block-end: 3px solid transparent;
   color: var(--color-muted);
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition:
-    color var(--motion-duration) ease,
-    border-color var(--motion-duration) ease;
+  transition: color var(--motion-duration) ease;
+}
+
+/* Subrayado de la pestaña actual: un elemento propio para que se deslice al cambiar. */
+.reportes .reportes-tabs-indicador {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  border-block-end: 3px solid var(--color-primary);
 }
 
 .reportes .reportes-seccion h2 {
@@ -308,7 +314,6 @@
 }
 
 .reportes .reportes-tabs a[aria-current='page'] {
-  border-block-end-color: var(--color-primary);
   color: var(--color-primary-dark);
 }
 
@@ -335,6 +340,21 @@
 .reportes .reportes-button:disabled {
   cursor: progress;
   opacity: 0.7;
+}
+
+/*
+ * Transiciones entre pestañas: React pone estas clases en los <ViewTransition> de
+ * ReportesLayout. Los pseudoelementos cuelgan de la raíz del documento y no
+ * heredan las variables de `.reportes`, así que la duración va escrita aquí.
+ */
+::view-transition-group(.reportes-deslizar) {
+  animation-duration: 200ms;
+  animation-timing-function: ease-out;
+}
+
+::view-transition-old(.reportes-fundido),
+::view-transition-new(.reportes-fundido) {
+  animation-duration: 200ms;
 }
 
 /* Breakpoints: el formulario en una fila y, en pantallas anchas, el nombre junto a la barra. */
@@ -369,5 +389,13 @@
   .reportes .reportes-table thead button,
   .reportes .reportes-button {
     transition: none;
+  }
+
+  ::view-transition-group(.reportes-deslizar),
+  ::view-transition-old(.reportes-deslizar),
+  ::view-transition-new(.reportes-deslizar),
+  ::view-transition-old(.reportes-fundido),
+  ::view-transition-new(.reportes-fundido) {
+    animation: none;
   }
 }
