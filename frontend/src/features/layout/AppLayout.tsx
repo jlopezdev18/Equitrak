@@ -1,5 +1,5 @@
-import { useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { useId, useRef, useState, ViewTransition, type KeyboardEvent, type MouseEvent } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import LogoutButton from '../auth/LogoutButton.tsx'
 import { useCurrentAccount } from '../auth/session.ts'
 import { sections } from './sections.ts'
@@ -8,9 +8,17 @@ import './layout.css'
 /**
  * Estructura de las vistas del personal: cabecera, navegación y contenido. En
  * pantallas estrechas la navegación y la cuenta se pliegan tras el botón «Menú».
+ *
+ * Al elegir otra sección, el contenido cambia con un fundido cruzado en dos
+ * tiempos («fade through»): la sección anterior se desvanece y la nueva aparece
+ * con una ligera escala. La clave por sección limita la animación al cambio de
+ * sección: moverse dentro de una no anima nada. Las clases de cada transición
+ * están en `layout.css`.
  */
 export default function AppLayout() {
   const { nombreCompleto, rol } = useCurrentAccount()
+  const { pathname } = useLocation()
+  const section = pathname.split('/')[1]
   const visibleSections = sections.filter(({ adminOnly }) => !adminOnly || rol === 'admin')
   const [menuOpen, setMenuOpen] = useState(false)
   const panelId = useId()
@@ -71,7 +79,14 @@ export default function AppLayout() {
         </div>
       </header>
       <main className="app-content" id="contenido" ref={mainRef} tabIndex={-1}>
-        <Outlet />
+        <ViewTransition
+          key={section}
+          enter="app-seccion-entrar"
+          exit="app-seccion-salir"
+          update="none"
+        >
+          <Outlet />
+        </ViewTransition>
       </main>
     </div>
   )
