@@ -3,6 +3,8 @@
   --color-primary-dark: #073f43;
   --color-accent: #d6723a;
   --color-accent-light: #ef9b68;
+  /* Naranja para texto pequeño: 4.6:1 sobre los fondos claros (WCAG AA). */
+  --color-accent-dark: #b9531f;
   --color-text: #0b3043;
   --color-text-soft: #3b5260;
   --color-muted: #5a6b75;

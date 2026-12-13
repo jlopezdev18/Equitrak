@@ -1,7 +1,7 @@
 # Dashboard del personal
 
 **Card:** JOS-59. **Estado:** implementado con pruebas automatizadas; revisión
-visual pendiente (DASH-07).
+visual completada (DASH-07, JOS-64).
 
 ## 1. Objetivo
 
@@ -144,14 +144,15 @@ y, los de la API, en
 [agenda.test.ts](../backend/src/modules/alquileres/agenda.test.ts) e
 [index.test.ts](../backend/src/modules/alquileres/index.test.ts).
 
-| ID      | Acción o condición                                | Resultado observable                                                                                                       |
-| ------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| DASH-01 | Abrir `/dashboard`.                               | Un enlace por estado con su total («Reservado 3» → `/equipos?estado=reservado`); se pide `GET /api/dashboard` una vez.     |
-| DASH-02 | Abrir el dashboard con dos líneas vencidas.       | Aparecen en el orden de la API con cliente, equipo, obra y «10 días de atraso» / «1 día de atraso», y enlace al alquiler.  |
-| DASH-03 | Abrir el dashboard con trabajo para hoy y mañana. | «Hoy» y «Mañana» con su fecha, sus entregas y devoluciones enlazadas al alquiler, y el aviso en la subsección vacía.       |
-| DASH-04 | Abrir el dashboard sin equipos ni alquileres.     | «Aún no hay equipos registrados.» con «Registrar un equipo», «No hay alquileres vencidos.» y un aviso por cada subsección. |
-| DASH-05 | Pulsar «Alquiler n.º 9» en los vencidos.          | Se abre el detalle del alquiler n.º 9.                                                                                     |
-| DASH-06 | La API responde 500.                              | «No se pudo cargar el dashboard» dentro del layout, con «Reintentar» hacia `/dashboard`.                                   |
+| ID      | Acción o condición                                               | Resultado observable                                                                                                                                       |
+| ------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DASH-01 | Abrir `/dashboard`.                                              | Un enlace por estado con su total («Reservado 3» → `/equipos?estado=reservado`); se pide `GET /api/dashboard` una vez.                                     |
+| DASH-02 | Abrir el dashboard con dos líneas vencidas.                      | Aparecen en el orden de la API con cliente, equipo, obra y «10 días de atraso» / «1 día de atraso», y enlace al alquiler.                                  |
+| DASH-03 | Abrir el dashboard con trabajo para hoy y mañana.                | «Hoy» y «Mañana» con su fecha, sus entregas y devoluciones enlazadas al alquiler, y el aviso en la subsección vacía.                                       |
+| DASH-04 | Abrir el dashboard sin equipos ni alquileres.                    | «Aún no hay equipos registrados.» con «Registrar un equipo», «No hay alquileres vencidos.» y un aviso por cada subsección.                                 |
+| DASH-05 | Pulsar «Alquiler n.º 9» en los vencidos.                         | Se abre el detalle del alquiler n.º 9.                                                                                                                     |
+| DASH-06 | La API responde 500.                                             | «No se pudo cargar el dashboard» dentro del layout, con «Reintentar» hacia `/dashboard`.                                                                   |
+| DASH-08 | Recorrer las regiones de Hoy y Mañana con un lector de pantalla. | «Entregas de hoy», «Devoluciones de hoy», «Entregas de mañana» y «Devoluciones de mañana»; los títulos visibles siguen siendo «Entregas» y «Devoluciones». |
 
 La API se prueba contra PostgreSQL real, con el rol de la API:
 
@@ -175,5 +176,9 @@ La API se prueba contra PostgreSQL real, con el rol de la API:
 | ------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | DASH-07 | Revisar el dashboard con datos y vacío, en escritorio y a 320px. | Totales en dos columnas en móvil y en cinco en escritorio, tarjetas legibles sin desplazamiento horizontal, enlaces de 44px y foco visible. |
 
-**Estado de DASH-07:** pendiente. jsdom no aplica el CSS, así que las pruebas
-automatizadas no lo cubren.
+**Estado de DASH-07:** completado (JOS-64), en Chrome a 1440, 375 y 320 px, con
+los datos de demo y como empleado. Sin desplazamiento horizontal. La marca de
+atraso quedaba en 1.56:1 porque `.app-layout .app-content p` le ganaba en
+especificidad; `.dashboard .dashboard-item .dashboard-atraso` le devuelve su
+color. Las subsecciones de Hoy y Mañana repetían las regiones «Entregas» y
+«Devoluciones»; ahora cada una lleva el día en su nombre accesible (DASH-08).

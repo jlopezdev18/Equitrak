@@ -28,7 +28,12 @@ export default function HistorialEstado({ historial }: { historial: PaginaHistor
       {datos.length === 0 ? (
         <p>Aún no hay cambios registrados.</p>
       ) : (
-        <div className="equipos-table" role="region" aria-labelledby={headingId} tabIndex={0}>
+        <div
+          className="equipos-table"
+          role="region"
+          aria-label="Tabla del historial de estado"
+          tabIndex={0}
+        >
           <table>
             <caption className="equipos-visually-hidden">Historial de estado</caption>
             <thead>

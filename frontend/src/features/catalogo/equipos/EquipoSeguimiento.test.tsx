@@ -55,6 +55,17 @@ function detalleCon(historial = paginaDeHistorial([aMantenimiento, alta])) {
 }
 
 describe('Historial de estado en el detalle del equipo', () => {
+  it('SEG-07: la tabla del historial se desplaza con el teclado y su región no repite el nombre de la sección', async () => {
+    renderEquiposRoute('/equipos/6', detalleCon())
+
+    await screen.findByRole('heading', { level: 2, name: 'Historial de estado' })
+    expect(screen.getAllByRole('region', { name: 'Historial de estado' })).toHaveLength(1)
+    expect(screen.getByRole('region', { name: 'Tabla del historial de estado' })).toHaveAttribute(
+      'tabindex',
+      '0',
+    )
+  })
+
   it('SEG-01: muestra cada cambio del más reciente al más antiguo, con su responsable', async () => {
     renderEquiposRoute('/equipos/6', detalleCon())
 
