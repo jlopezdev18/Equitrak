@@ -3,6 +3,7 @@ import ClientSearch from './ClientSearch.tsx'
 import { clientTypeLabels, formatPhone } from './format.ts'
 import type { clientsLoader } from './loaders.ts'
 import StatusBadge from './StatusBadge.tsx'
+import ButtonLink from '../../components/ui/ButtonLink.tsx'
 
 function countLabel(total: number): string {
   return total === 1 ? '1 cliente' : `${total} clientes`
@@ -34,16 +35,14 @@ export default function ClientListPage() {
       <title>Clientes — Equitrak</title>
       <div className="clientes-header">
         <h1>Clientes</h1>
-        <Link className="clientes-button" to="/clientes/nuevo">
-          Nuevo cliente
-        </Link>
+        <ButtonLink to="/clientes/nuevo">Nuevo cliente</ButtonLink>
       </div>
       <ClientSearch />
       <p role="status">{summary}</p>
       {datos.length > 0 ? (
         <div className="clientes-table" role="region" aria-label="Lista de clientes" tabIndex={0}>
           <table>
-            <caption className="clientes-visually-hidden">Clientes</caption>
+            <caption className="visually-hidden">Clientes</caption>
             <thead>
               <tr>
                 <th scope="col">Nombre</th>
