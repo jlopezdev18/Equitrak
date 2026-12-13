@@ -34,6 +34,20 @@ describe('Detalle de una factura', () => {
     )
   })
 
+  it('APP-14: las migas de pan llevan a la lista de facturas y marcan la página actual', async () => {
+    renderFacturacionRoute('/facturas/4', {
+      'GET /api/facturas/4': { status: 200, body: factura },
+    })
+
+    const migas = await screen.findByRole('navigation', { name: 'Migas de pan' })
+    expect(within(migas).getByRole('link', { name: 'Facturas' })).toHaveAttribute(
+      'href',
+      '/facturas',
+    )
+    expect(within(migas).getByText('Factura EQ-000123')).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('link', { name: /^Volver a/ })).not.toBeInTheDocument()
+  })
+
   it('FAC-05: muestra el cliente, cada línea con sus días, su tarifa y su cargo, y el subtotal, el ISV y el total', async () => {
     renderFacturacionRoute('/facturas/4', {
       'GET /api/facturas/4': { status: 200, body: factura },

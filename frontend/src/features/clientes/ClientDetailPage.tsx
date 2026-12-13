@@ -1,10 +1,11 @@
-import { Link, useFetcher, useLoaderData } from 'react-router'
+import { useFetcher, useLoaderData } from 'react-router'
 import type { clientStatusAction } from './actions.ts'
 import { clientTypeLabels, formatDate, formatPhone } from './format.ts'
 import type { clientLoader } from './loaders.ts'
 import StatusBadge from './StatusBadge.tsx'
 import Button from '../../components/ui/Button.tsx'
 import ButtonLink from '../../components/ui/ButtonLink.tsx'
+import PageHeader from '../../components/ui/PageHeader.tsx'
 
 export default function ClientDetailPage() {
   const client = useLoaderData<typeof clientLoader>()
@@ -14,10 +15,10 @@ export default function ClientDetailPage() {
   return (
     <div className="clientes">
       <title>{`${nombre} — Equitrak`}</title>
-      <Link className="clientes-back" to="/clientes">
-        Volver a clientes
-      </Link>
-      <h1>{nombre}</h1>
+      <PageHeader
+        title={nombre}
+        breadcrumbs={[{ label: 'Clientes', to: '/clientes' }, { label: nombre }]}
+      />
       {activo ? null : (
         <div className="clientes-note">
           Este cliente está inactivo: no aparece al crear alquileres, pero conserva su historial.

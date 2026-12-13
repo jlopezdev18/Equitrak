@@ -7,7 +7,6 @@
 
 /* Layout. */
 .facturas .facturas-header,
-.facturas .facturas-controles,
 .facturas .facturas-details,
 .facturas .facturas-table,
 .facturas .facturas-form,
@@ -21,8 +20,7 @@
   text-wrap: balance;
 }
 
-.facturas .facturas-header,
-.facturas .facturas-controles {
+.facturas .facturas-header {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -42,12 +40,6 @@
   color: var(--color-primary);
   font-weight: 600;
   text-underline-offset: 0.2em;
-}
-
-.facturas .facturas-emisor {
-  margin: 0 0 var(--space-1);
-  color: var(--color-muted);
-  font-weight: 600;
 }
 
 .facturas .facturas-section {
@@ -299,12 +291,11 @@
   }
 }
 
-/* Impresión: el comprobante en blanco y negro, sin controles ni enlaces subrayados. */
+/*
+ * Impresión: el comprobante en blanco y negro, sin enlaces subrayados. PageHeader
+ * oculta las migas de pan y «Imprimir».
+ */
 @media print {
-  .facturas .facturas-controles {
-    display: none;
-  }
-
   .facturas .facturas-details,
   .facturas .facturas-table {
     overflow: visible;

@@ -32,6 +32,20 @@ describe('Detalle del alquiler', () => {
     ).toHaveAttribute('href', '/equipos/5')
   })
 
+  it('APP-14: las migas de pan llevan a la lista de alquileres y marcan la página actual', async () => {
+    renderAlquileresRoute('/alquileres/12', {
+      'GET /api/alquileres/12': { status: 200, body: alquiler },
+    })
+
+    const migas = await screen.findByRole('navigation', { name: 'Migas de pan' })
+    expect(within(migas).getByRole('link', { name: 'Alquileres' })).toHaveAttribute(
+      'href',
+      '/alquileres',
+    )
+    expect(within(migas).getByText('Alquiler n.º 12')).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('link', { name: /^Volver a/ })).not.toBeInTheDocument()
+  })
+
   it('LIS-07: marca el alquiler vencido y muestra los días de atraso de su línea vencida', async () => {
     const [excavadora, compactadora] = alquiler.lineas
     renderAlquileresRoute('/alquileres/12', {
