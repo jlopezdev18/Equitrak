@@ -235,4 +235,16 @@ describe('Vista de categorías', () => {
       await rowOf('Andamios').findByText('No se puede eliminar una categoría que tiene equipos.'),
     ).toBeInTheDocument()
   })
+
+  it('CAT-12: la tabla está en una región con nombre a la que se llega con el teclado', async () => {
+    const { user } = await renderCategorias(account)
+    const region = screen.getByRole('region', { name: 'Lista de categorías' })
+
+    // En pantallas estrechas la tabla se desplaza dentro de la región: con el foco en
+    // ella, las flechas la desplazan sin ratón.
+    for (let step = 0; step < 20 && document.activeElement !== region; step++) await user.tab()
+
+    expect(region).toHaveFocus()
+    expect(within(region).getByRole('table', { name: 'Categorías' })).toBeInTheDocument()
+  })
 })
