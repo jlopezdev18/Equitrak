@@ -16,7 +16,9 @@ tiene un canal verificado (email o SMS) para recuperar contraseñas.
   pendiente** de rol empleado, que no puede iniciar sesión hasta que un admin la
   apruebe.
 - **Sesión:** se guarda en una tabla de PostgreSQL y el navegador recibe solo un
-  identificador en una cookie `httpOnly`, `Secure` y `SameSite=Lax`.
+  identificador en una cookie `httpOnly`, `Secure` y `SameSite=Lax`. Solo en
+  local y en las pruebas la cookie no es `Secure`, para funcionar en
+  `http://localhost`.
   «Recordarme» marcado mantiene la sesión 30 días; desmarcado, la cookie dura
   hasta cerrar el navegador.
 - **Contraseñas:** cifradas con argon2id.
