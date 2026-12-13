@@ -3,6 +3,7 @@ export { crearRutasCategorias } from './routes.ts'
 export type { EquipoDelCatalogo } from './equipos/repository.ts'
 export { crearRutasEquipos } from './equipos/routes.ts'
 export {
+  darDeAltaEquipo,
   obtenerEquipo,
   obtenerEquipos,
   obtenerEquiposConAlta,
@@ -12,3 +13,4 @@ export {
   type EquipoConAlta,
   type Seguimiento,
 } from './equipos/service.ts'
+export { crearCategoria, listarCategorias } from './service.ts'
