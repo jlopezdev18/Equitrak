@@ -1,0 +1,76 @@
+/*
+ * Migas de pan (Breadcrumbs). En móvil se ve solo el nivel anterior con una
+ * flecha hacia atrás; desde 40rem, la ruta completa.
+ */
+
+/* Layout. */
+.ui-breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
+.ui-breadcrumbs li {
+  display: none;
+  align-items: center;
+}
+
+.ui-breadcrumbs li:nth-last-child(2) {
+  display: flex;
+}
+
+.ui-breadcrumbs a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--target-size);
+  margin-inline-start: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius);
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ui-breadcrumbs a:hover {
+  text-decoration: underline;
+}
+
+.ui-breadcrumbs svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex-shrink: 0;
+}
+
+.ui-breadcrumbs-separator {
+  display: none;
+  color: var(--color-muted);
+}
+
+.ui-breadcrumbs [aria-current='page'] {
+  color: var(--color-text-soft);
+}
+
+/* Breakpoints. */
+@media (min-width: 40rem) {
+  .ui-breadcrumbs li {
+    display: flex;
+  }
+
+  .ui-breadcrumbs-separator {
+    display: block;
+  }
+
+  .ui-breadcrumbs-back {
+    display: none;
+  }
+
+  .ui-breadcrumbs a {
+    margin-inline-start: 0;
+    font-weight: 500;
+  }
+}
