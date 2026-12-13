@@ -4,6 +4,7 @@ import { useId, useMemo } from 'react'
 import { useForm, type FieldErrors } from 'react-hook-form'
 import type { FetcherWithComponents } from 'react-router'
 import type { CategoriaActionResult } from './categorias.ts'
+import Button from '../../components/ui/Button.tsx'
 
 export type CategoriaFetcher = FetcherWithComponents<CategoriaActionResult>
 
@@ -76,16 +77,12 @@ export default function CategoriaForm({
         ) : null}
       </div>
       <div className="categoria-form-actions">
-        <button
-          className="categoria-button categoria-button-primary"
-          type="submit"
-          disabled={saving}
-        >
+        <Button type="submit" disabled={saving}>
           {submitLabel}
-        </button>
-        <button className="categoria-button" type="button" onClick={onCancel}>
+        </Button>
+        <Button variant="secondary" type="button" onClick={onCancel}>
           Cancelar
-        </button>
+        </Button>
       </div>
       {generalError ? (
         <p className="categoria-error" role="alert">

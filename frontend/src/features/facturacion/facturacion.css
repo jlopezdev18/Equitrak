@@ -4,11 +4,6 @@
  * `.app-layout :focus-visible` (layout.css). Cada bloque propio deja el mismo
  * espacio debajo.
  */
-.facturas {
-  --target-size: 2.75rem;
-  --radius: 0.5rem;
-  --motion-duration: 150ms;
-}
 
 /* Layout. */
 .facturas .facturas-header,
@@ -97,15 +92,6 @@
 .facturas .facturas-hint {
   margin: 0 0 var(--space-4);
   color: var(--color-text-soft);
-}
-
-.facturas .facturas-visually-hidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* Campos. */
@@ -255,41 +241,14 @@
   border-color: var(--color-primary);
 }
 
-/* Botones. */
+/* Acciones. */
 .facturas .facturas-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
 }
 
-.facturas .facturas-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-block-size: var(--target-size);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius);
-  color: #fff;
-  font-weight: 600;
-  background: var(--color-primary);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    background-color var(--motion-duration) ease,
-    border-color var(--motion-duration) ease;
-}
-
 /* Estados. */
-.facturas .facturas-button:hover {
-  border-color: var(--color-primary-dark);
-  background: var(--color-primary-dark);
-}
-
-.facturas .facturas-button:disabled {
-  cursor: progress;
-  opacity: 0.7;
-}
 
 .facturas .facturas-field input:hover {
   border-color: var(--color-primary);
@@ -318,33 +277,8 @@
   font-weight: 600;
 }
 
-.facturas .facturas-badge {
-  display: inline-block;
-  padding: 0.125rem var(--space-2);
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.facturas .facturas-badge[data-estado='vigente'] {
-  color: #604421;
-  background: #fff6eb;
-}
-
-.facturas .facturas-badge[data-estado='anulada'] {
-  color: #7a2e20;
-  background: #fbebe7;
-}
-
-/* Pagada (saldo 0) en verde; la vigente, que aún tiene saldo pendiente, en ámbar. */
-.facturas .facturas-badge[data-estado='pagada'] {
-  color: #135939;
-  background: #ebf7f1;
-}
-
 /* Breakpoints: en móvil, el botón del formulario ocupa todo el ancho. */
-.facturas .facturas-form .facturas-button {
+.facturas .facturas-form .ui-button {
   inline-size: 100%;
 }
 
@@ -353,15 +287,14 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .facturas .facturas-form .facturas-button {
+  .facturas .facturas-form .ui-button {
     inline-size: auto;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .facturas .facturas-field input,
-  .facturas .facturas-filtros select,
-  .facturas .facturas-button {
+  .facturas .facturas-filtros select {
     transition: none;
   }
 }
@@ -392,11 +325,5 @@
   .facturas .facturas-table tr {
     background: none;
     break-inside: avoid;
-  }
-
-  .facturas .facturas-badge {
-    padding: 0;
-    color: inherit;
-    background: none;
   }
 }

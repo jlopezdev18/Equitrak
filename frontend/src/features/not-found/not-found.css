@@ -2,10 +2,6 @@
 
 /* Layout. */
 .not-found-page {
-  --radius: 0.5rem;
-  --target-size: 2.75rem;
-  --motion-duration: 150ms;
-
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -3,11 +3,6 @@
  * detalle, con la paleta del layout. El foco visible lo da `.app-layout
  * :focus-visible` (layout.css). Cada bloque propio deja el mismo espacio debajo.
  */
-.alquileres {
-  --target-size: 2.75rem;
-  --radius: 0.5rem;
-  --motion-duration: 150ms;
-}
 
 /* Layout. */
 .alquileres .alquileres-actions,
@@ -72,15 +67,6 @@
   color: var(--color-primary);
   font-weight: 600;
   text-underline-offset: 0.2em;
-}
-
-.alquileres .alquileres-visually-hidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* Campos. */
@@ -240,46 +226,6 @@
   white-space: nowrap;
 }
 
-/* Botones. */
-.alquileres .alquileres-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-block-size: var(--target-size);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius);
-  color: #fff;
-  font-weight: 600;
-  text-decoration: none;
-  background: var(--color-primary);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    background-color var(--motion-duration) ease,
-    border-color var(--motion-duration) ease,
-    color var(--motion-duration) ease;
-}
-
-.alquileres .alquileres-button:hover {
-  border-color: var(--color-primary-dark);
-  background: var(--color-primary-dark);
-}
-
-.alquileres .alquileres-button-secondary {
-  color: var(--color-primary-dark);
-  background: #fff;
-}
-
-.alquileres .alquileres-button-secondary:hover {
-  color: #fff;
-}
-
-.alquileres .alquileres-button:disabled {
-  cursor: progress;
-  opacity: 0.7;
-}
-
 /* Estados. */
 .alquileres .alquileres-field input[aria-invalid='true'],
 .alquileres .alquileres-field select[aria-invalid='true'] {
@@ -295,46 +241,12 @@
   background: #fff6eb;
 }
 
-.alquileres .alquileres-badge {
-  display: inline-block;
-  padding: 0.125rem var(--space-2);
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.alquileres .alquileres-badge[data-estado='reservado'] {
-  color: #0b4a6f;
-  background: #e8f3fa;
-}
-
-.alquileres .alquileres-badge[data-estado='entregado'] {
-  color: #604421;
-  background: #fff6eb;
-}
-
-.alquileres .alquileres-badge[data-estado='devuelto'] {
-  color: #135939;
-  background: #ebf7f1;
-}
-
-.alquileres .alquileres-badge[data-estado='cancelado'] {
-  color: var(--color-text-soft);
-  background: #eef1f2;
-}
-
 /* Vencido: una condición del alquiler y de su línea, con texto además del color. */
 .alquileres .alquileres-estado {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
-}
-
-.alquileres .alquileres-badge.alquileres-vencido {
-  color: var(--color-error);
-  background: #fdeeea;
 }
 
 /* Breakpoints. */
@@ -354,8 +266,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .alquileres .alquileres-field input,
-  .alquileres .alquileres-field select,
-  .alquileres .alquileres-button {
+  .alquileres .alquileres-field select {
     transition: none;
   }
 }

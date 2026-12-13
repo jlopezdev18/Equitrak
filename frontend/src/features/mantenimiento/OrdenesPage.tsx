@@ -4,6 +4,7 @@ import { Link, useLoaderData, useSearchParams } from 'react-router'
 import { formatearDia } from '../alquileres/formato.ts'
 import { equipoDeLaOrden, tipoLabels } from './formato.ts'
 import type { ordenesLoader } from './loaders.ts'
+import ButtonLink from '../../components/ui/ButtonLink.tsx'
 
 /** «1 orden abierta» o «3 órdenes cerradas». */
 function countLabel(total: number, estado: EstadoOrden): string {
@@ -41,9 +42,7 @@ export default function OrdenesPage() {
       <title>Mantenimiento — Equitrak</title>
       <div className="mantenimiento-header">
         <h1>Mantenimiento</h1>
-        <Link className="mantenimiento-button" to="/mantenimiento/nueva">
-          Abrir orden
-        </Link>
+        <ButtonLink to="/mantenimiento/nueva">Abrir orden</ButtonLink>
       </div>
       <nav className="mantenimiento-tabs" aria-label="Estado de las órdenes">
         {pestanas.map((pestana) => {
@@ -73,7 +72,7 @@ export default function OrdenesPage() {
         {datos.length > 0 ? (
           <div className="mantenimiento-table" role="region" aria-label={caption} tabIndex={0}>
             <table>
-              <caption className="mantenimiento-visually-hidden">{caption}</caption>
+              <caption className="visually-hidden">{caption}</caption>
               <thead>
                 <tr>
                   <th scope="col">N.º</th>

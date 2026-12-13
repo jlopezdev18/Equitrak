@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import Button from '../../components/ui/Button.tsx'
+import VisuallyHidden from '../../components/ui/VisuallyHidden.tsx'
 
 interface RegistrarEntregaProps {
   /** Código y nombre del equipo de la línea, para nombrar sus botones. */
@@ -41,34 +43,23 @@ export default function RegistrarEntrega({
         >
           <p>El equipo pasará a alquilado en la obra.</p>
           <div className="alquileres-actions">
-            <button
-              ref={confirmarRef}
-              className="alquileres-button"
-              type="button"
-              disabled={enviando}
-              onClick={onConfirmar}
-            >
+            <Button ref={confirmarRef} type="button" disabled={enviando} onClick={onConfirmar}>
               {enviando ? 'Registrando…' : 'Confirmar entrega'}
-            </button>
-            <button
-              className="alquileres-button alquileres-button-secondary"
+            </Button>
+            <Button
+              variant="secondary"
               type="button"
               disabled={enviando}
               onClick={() => mostrarConfirmacion(false)}
             >
               Cancelar
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
-        <button
-          ref={registrarRef}
-          className="alquileres-button"
-          type="button"
-          onClick={() => mostrarConfirmacion(true)}
-        >
-          Registrar entrega <span className="alquileres-visually-hidden">de {equipo}</span>
-        </button>
+        <Button ref={registrarRef} type="button" onClick={() => mostrarConfirmacion(true)}>
+          Registrar entrega <VisuallyHidden>de {equipo}</VisuallyHidden>
+        </Button>
       )}
       {error ? (
         <p className="alquileres-field-error" role="alert">

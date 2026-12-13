@@ -3,6 +3,7 @@ import { formatearDia } from '../alquileres/formato.ts'
 import DashboardSection from './DashboardSection.tsx'
 import LineaResumida from './LineaResumida.tsx'
 import ListaDeLineas from './ListaDeLineas.tsx'
+import VisuallyHidden from '../../components/ui/VisuallyHidden.tsx'
 
 interface TrabajoDelDiaProps {
   /** El día, que da nombre a la sección y a sus mensajes vacíos. */
@@ -17,7 +18,7 @@ interface TrabajoDelDiaProps {
 function ConDia({ texto, dia }: { texto: string; dia: string }) {
   return (
     <>
-      {texto} <span className="dashboard-visually-hidden">de {dia}</span>
+      {texto} <VisuallyHidden>de {dia}</VisuallyHidden>
     </>
   )
 }

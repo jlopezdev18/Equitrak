@@ -1,6 +1,8 @@
 import type { MiembroPersonal } from '@equitrak/shared'
 import { useState, type ReactNode } from 'react'
 import type { PersonalSubmission } from './personal.ts'
+import Button from '../../components/ui/Button.tsx'
+import VisuallyHidden from '../../components/ui/VisuallyHidden.tsx'
 
 interface ActionButtonProps {
   /** Nombre del miembro: completa el nombre accesible, como «Aprobar a Carla Mejía». */
@@ -8,7 +10,8 @@ interface ActionButtonProps {
   /** Lo que une la acción con el nombre: «Aprobar a…», «Contraseña temporal para…». */
   preposition?: 'a' | 'para'
   busy: boolean
-  primary?: boolean
+  /** `primary` para la acción que se espera (Aprobar, Generar); `secondary` para el resto. */
+  variant?: 'primary' | 'secondary'
   autoFocus?: boolean
   onClick: () => void
   children: ReactNode
@@ -22,24 +25,24 @@ function ActionButton({
   name,
   preposition = 'a',
   busy,
-  primary = false,
+  variant = 'secondary',
   autoFocus = false,
   onClick,
   children,
 }: ActionButtonProps) {
   return (
-    <button
-      className={primary ? 'personal-button personal-button-primary' : 'personal-button'}
+    <Button
+      variant={variant}
       type="button"
       aria-disabled={busy || undefined}
       autoFocus={autoFocus}
       onClick={onClick}
     >
       {children}{' '}
-      <span className="visually-hidden">
+      <VisuallyHidden>
         {preposition} {name}
-      </span>
-    </button>
+      </VisuallyHidden>
+    </Button>
   )
 }
 
@@ -65,7 +68,7 @@ function TemporaryPasswordAction({ name, busy, onConfirm }: TemporaryPasswordAct
           name={name}
           preposition="para"
           busy={busy}
-          primary
+          variant="primary"
           // Se abre con un clic en «Contraseña temporal», que deja de existir.
           autoFocus
           onClick={() => {
@@ -73,7 +76,7 @@ function TemporaryPasswordAction({ name, busy, onConfirm }: TemporaryPasswordAct
             onConfirm()
           }}
         >
-          Generar <span className="visually-hidden">contraseña temporal</span>
+          Generar <VisuallyHidden>contraseña temporal</VisuallyHidden>
         </ActionButton>
         <ActionButton
           name={name}
@@ -81,7 +84,7 @@ function TemporaryPasswordAction({ name, busy, onConfirm }: TemporaryPasswordAct
           busy={false}
           onClick={() => setStage('closed')}
         >
-          Cancelar <span className="visually-hidden">contraseña temporal</span>
+          Cancelar <VisuallyHidden>contraseña temporal</VisuallyHidden>
         </ActionButton>
       </span>
     )
@@ -124,7 +127,7 @@ export default function MiembroAcciones({ miembro, busy, onAction }: MiembroAcci
         <ActionButton
           name={name}
           busy={busy}
-          primary
+          variant="primary"
           onClick={() => onAction({ intent: 'aprobar', id })}
         >
           Aprobar

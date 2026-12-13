@@ -8,6 +8,7 @@ import AvisoDeAnulacion from './AvisoDeAnulacion.tsx'
 import EstadoDeLaFactura from './EstadoDeLaFactura.tsx'
 import type { facturaLoader } from './loaders.ts'
 import PagosDeLaFactura from './PagosDeLaFactura.tsx'
+import Button from '../../components/ui/Button.tsx'
 
 /**
  * Detalle de una factura y su versión imprimible: al imprimir, la hoja de
@@ -27,9 +28,9 @@ export default function FacturaDetallePage() {
         <Link className="facturas-back" to="/facturas">
           Volver a facturas
         </Link>
-        <button className="facturas-button" type="button" onClick={() => window.print()}>
+        <Button type="button" onClick={() => window.print()}>
           Imprimir
-        </button>
+        </Button>
       </div>
       <p className="facturas-emisor">Equitrak · Alquiler de maquinaria</p>
       <h1>{titulo}</h1>

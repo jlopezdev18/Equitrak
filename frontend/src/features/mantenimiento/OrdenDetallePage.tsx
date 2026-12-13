@@ -3,6 +3,7 @@ import { useId } from 'react'
 import { Link, useFetcher, useLoaderData } from 'react-router'
 import { formatearDia } from '../alquileres/formato.ts'
 import type { ClientActionResult } from '../clientes/types.ts'
+import Badge from '../../components/ui/Badge.tsx'
 import CierreForm from './CierreForm.tsx'
 import { equipoDeLaOrden, estadoOrdenLabels, tipoLabels } from './formato.ts'
 import type { ordenLoader } from './loaders.ts'
@@ -42,9 +43,9 @@ export default function OrdenDetallePage() {
         <div>
           <dt>Estado</dt>
           <dd>
-            <span className="mantenimiento-badge" data-estado={orden.estado}>
+            <Badge tone={orden.estado === 'abierta' ? 'warning' : 'success'}>
               {estadoOrdenLabels[orden.estado]}
-            </span>
+            </Badge>
           </dd>
         </div>
         <div>

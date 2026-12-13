@@ -4,11 +4,6 @@
  * `.app-layout :focus-visible` (layout.css). Cada bloque propio deja el mismo
  * espacio debajo.
  */
-.mantenimiento {
-  --target-size: 2.75rem;
-  --radius: 0.5rem;
-  --motion-duration: 150ms;
-}
 
 /* Layout. */
 .mantenimiento .mantenimiento-header,
@@ -104,15 +99,6 @@
   color: var(--color-primary);
   font-weight: 600;
   text-underline-offset: 0.2em;
-}
-
-.mantenimiento .mantenimiento-visually-hidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* Pestañas de abiertas y cerradas. */
@@ -268,37 +254,6 @@
   text-underline-offset: 0.2em;
 }
 
-/* Botones. */
-.mantenimiento .mantenimiento-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-block-size: var(--target-size);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius);
-  color: #fff;
-  font-weight: 600;
-  text-decoration: none;
-  background: var(--color-primary);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    background-color var(--motion-duration) ease,
-    border-color var(--motion-duration) ease,
-    color var(--motion-duration) ease;
-}
-
-.mantenimiento .mantenimiento-button:hover {
-  border-color: var(--color-primary-dark);
-  background: var(--color-primary-dark);
-}
-
-.mantenimiento .mantenimiento-button:disabled {
-  cursor: progress;
-  opacity: 0.7;
-}
-
 /* Estados. */
 .mantenimiento .mantenimiento-tabs a:hover {
   color: var(--color-primary);
@@ -351,25 +306,6 @@
   font-weight: 600;
 }
 
-.mantenimiento .mantenimiento-badge {
-  display: inline-block;
-  padding: 0.125rem var(--space-2);
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.mantenimiento .mantenimiento-badge[data-estado='abierta'] {
-  color: #604421;
-  background: #fff6eb;
-}
-
-.mantenimiento .mantenimiento-badge[data-estado='cerrada'] {
-  color: #135939;
-  background: #ebf7f1;
-}
-
 /*
  * Transiciones entre pestañas: React pone estas clases en los <ViewTransition> de
  * OrdenesPage. Los pseudoelementos cuelgan de la raíz del documento y no heredan
@@ -386,7 +322,7 @@
 }
 
 /* Breakpoints: en móvil, el botón de cada formulario ocupa todo el ancho. */
-.mantenimiento .mantenimiento-form .mantenimiento-button {
+.mantenimiento .mantenimiento-form .ui-button {
   inline-size: 100%;
 }
 
@@ -395,7 +331,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .mantenimiento .mantenimiento-form .mantenimiento-button {
+  .mantenimiento .mantenimiento-form .ui-button {
     inline-size: auto;
   }
 }
@@ -404,8 +340,7 @@
   .mantenimiento .mantenimiento-tabs a,
   .mantenimiento .mantenimiento-field input,
   .mantenimiento .mantenimiento-field select,
-  .mantenimiento .mantenimiento-field textarea,
-  .mantenimiento .mantenimiento-button {
+  .mantenimiento .mantenimiento-field textarea {
     transition: none;
   }
 

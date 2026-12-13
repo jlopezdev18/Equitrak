@@ -3,6 +3,8 @@ import type { clientStatusAction } from './actions.ts'
 import { clientTypeLabels, formatDate, formatPhone } from './format.ts'
 import type { clientLoader } from './loaders.ts'
 import StatusBadge from './StatusBadge.tsx'
+import Button from '../../components/ui/Button.tsx'
+import ButtonLink from '../../components/ui/ButtonLink.tsx'
 
 export default function ClientDetailPage() {
   const client = useLoaderData<typeof clientLoader>()
@@ -50,19 +52,17 @@ export default function ClientDetailPage() {
         </div>
       </dl>
       <div className="clientes-actions">
-        <Link className="clientes-button" to={`/clientes/${id}/editar`}>
-          Editar
-        </Link>
+        <ButtonLink to={`/clientes/${id}/editar`}>Editar</ButtonLink>
         <status.Form method="post">
-          <button
-            className="clientes-button clientes-button-secondary"
+          <Button
+            variant="secondary"
             type="submit"
             name="activo"
             value={String(!activo)}
             disabled={status.state !== 'idle'}
           >
             {activo ? 'Marcar como inactivo' : 'Reactivar'}
-          </button>
+          </Button>
         </status.Form>
       </div>
       <div className="clientes-message" data-type={status.data?.type} role="status">

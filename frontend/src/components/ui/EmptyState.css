@@ -1,0 +1,41 @@
+/* Estado vacío de listas y vistas (EmptyState). */
+
+/* Layout. */
+.ui-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-soft);
+  text-align: center;
+  background: var(--color-surface);
+}
+
+.ui-empty-state p {
+  margin: 0;
+  max-inline-size: 40ch;
+}
+
+.ui-empty-state-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: 50%;
+  color: var(--color-primary);
+  background: var(--color-surface-highlight);
+}
+
+.ui-empty-state-icon svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.ui-empty-state .ui-empty-state-title {
+  color: var(--color-text);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}

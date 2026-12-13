@@ -10,6 +10,7 @@ import { useForm } from 'react-hook-form'
 import { useNavigation, useSearchParams } from 'react-router'
 import { CampoSeleccion, CampoTexto } from './campos.tsx'
 import { agrupacionLabels } from './formato.ts'
+import Button from '../../components/ui/Button.tsx'
 
 /**
  * Rango de fechas y agrupación del reporte. Valida con el esquema de `shared`, el
@@ -55,9 +56,9 @@ export default function FiltrosUtilizacion({ consulta }: { consulta: ConsultaUti
           </option>
         ))}
       </CampoSeleccion>
-      <button className="reportes-button" type="submit" disabled={loading}>
+      <Button type="submit" disabled={loading}>
         Consultar
-      </button>
+      </Button>
     </form>
   )
 }

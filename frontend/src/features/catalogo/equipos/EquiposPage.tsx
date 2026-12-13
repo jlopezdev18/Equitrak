@@ -3,6 +3,7 @@ import { Link, useLoaderData, useSearchParams } from 'react-router'
 import EquiposBusqueda from './EquiposBusqueda.tsx'
 import EstadoBadge from './EstadoBadge.tsx'
 import type { equiposLoader } from './loaders.ts'
+import ButtonLink from '../../../components/ui/ButtonLink.tsx'
 
 function countLabel(total: number): string {
   return total === 1 ? '1 equipo' : `${total} equipos`
@@ -39,12 +40,10 @@ export default function EquiposPage() {
       <div className="equipos-header">
         <h1>Equipos</h1>
         <div className="equipos-actions">
-          <Link className="equipos-button equipos-button-secondary" to="/equipos/categorias">
+          <ButtonLink variant="secondary" to="/equipos/categorias">
             Categorías
-          </Link>
-          <Link className="equipos-button" to="/equipos/nuevo">
-            Nuevo equipo
-          </Link>
+          </ButtonLink>
+          <ButtonLink to="/equipos/nuevo">Nuevo equipo</ButtonLink>
         </div>
       </div>
       <EquiposBusqueda categorias={categorias} />
@@ -52,7 +51,7 @@ export default function EquiposPage() {
       {datos.length > 0 ? (
         <div className="equipos-table" role="region" aria-label="Lista de equipos" tabIndex={0}>
           <table>
-            <caption className="equipos-visually-hidden">Equipos</caption>
+            <caption className="visually-hidden">Equipos</caption>
             <thead>
               <tr>
                 <th scope="col">Código</th>

@@ -1,0 +1,23 @@
+/* Tarjetas (Card). */
+
+/* Layout. */
+.ui-card {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+/* Breakpoints. */
+@media (min-width: 48rem) {
+  .ui-card {
+    padding: var(--space-5);
+  }
+}
+
+@media print {
+  .ui-card {
+    box-shadow: none;
+    border: 1px solid var(--color-border);
+  }
+}

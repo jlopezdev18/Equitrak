@@ -4,6 +4,8 @@ import { useFetcher } from 'react-router'
 import CategoriaForm from './CategoriaForm.tsx'
 import type { CategoriaActionResult, CategoriaSubmission } from './categorias.ts'
 import EliminarCategoria from './EliminarCategoria.tsx'
+import Button from '../../components/ui/Button.tsx'
+import VisuallyHidden from '../../components/ui/VisuallyHidden.tsx'
 
 interface CategoriaFilaProps {
   categoria: Categoria
@@ -59,14 +61,14 @@ export function CategoriaFilaEditable({ categoria }: CategoriaFilaProps) {
       <td>
         {editing ? null : (
           <div className="categoria-actions">
-            <button
-              className="categoria-button"
+            <Button
+              variant="secondary"
               type="button"
               autoFocus={stage !== 'initial'}
               onClick={startEditing}
             >
-              Renombrar <span className="visually-hidden">{nombre}</span>
-            </button>
+              Renombrar <VisuallyHidden>{nombre}</VisuallyHidden>
+            </Button>
             {/* Una categoría con equipos no se elimina; la API también lo impide. */}
             {equipos === 0 ? <EliminarCategoria categoria={categoria} /> : null}
           </div>

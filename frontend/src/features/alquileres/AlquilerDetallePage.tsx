@@ -2,6 +2,7 @@ import { formatearLempiras } from '@equitrak/shared'
 import { useId } from 'react'
 import { Link, useLoaderData } from 'react-router'
 import { formatDate } from '../clientes/format.ts'
+import Badge from '../../components/ui/Badge.tsx'
 import CancelarReserva from './CancelarReserva.tsx'
 import Devoluciones from './Devoluciones.tsx'
 import Entregas from './Entregas.tsx'
@@ -97,9 +98,7 @@ export default function AlquilerDetallePage() {
                   <span className="alquileres-estado">
                     {estadoLineaLabels[linea.estado]}
                     {linea.diasDeAtraso > 0 ? (
-                      <span className="alquileres-badge alquileres-vencido">
-                        {formatearAtraso(linea.diasDeAtraso)}
-                      </span>
+                      <Badge tone="danger">{formatearAtraso(linea.diasDeAtraso)}</Badge>
                     ) : null}
                     {linea.cargoPorRetraso && linea.cargoPorRetraso !== '0.00' ? (
                       <span className="alquileres-cargo">

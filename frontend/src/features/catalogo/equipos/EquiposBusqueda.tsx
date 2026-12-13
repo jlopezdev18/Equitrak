@@ -3,6 +3,7 @@ import { useId } from 'react'
 import { useForm } from 'react-hook-form'
 import { useSearchParams } from 'react-router'
 import { estadoLabels } from './formato.ts'
+import Button from '../../../components/ui/Button.tsx'
 
 /** Valores del formulario, como los parámetros de la URL; '' es «todos». */
 interface SearchValues {
@@ -71,9 +72,7 @@ export default function EquiposBusqueda({ categorias }: { categorias: Categoria[
           ))}
         </select>
       </div>
-      <button className="equipos-button" type="submit">
-        Buscar
-      </button>
+      <Button type="submit">Buscar</Button>
     </form>
   )
 }

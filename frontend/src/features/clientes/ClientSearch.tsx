@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { useForm } from 'react-hook-form'
 import { useSearchParams } from 'react-router'
+import Button from '../../components/ui/Button.tsx'
 
 interface SearchValues {
   busqueda: string
@@ -51,9 +52,7 @@ export default function ClientSearch() {
           <option value="false">Inactivos</option>
         </select>
       </div>
-      <button className="clientes-button" type="submit">
-        Buscar
-      </button>
+      <Button type="submit">Buscar</Button>
     </form>
   )
 }

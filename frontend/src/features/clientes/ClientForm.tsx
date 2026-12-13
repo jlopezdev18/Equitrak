@@ -7,10 +7,12 @@ import {
 } from '@equitrak/shared'
 import { useId, useMemo } from 'react'
 import { useForm, type FieldErrors } from 'react-hook-form'
-import { Link, useActionData, useNavigation, useSubmit } from 'react-router'
+import { useActionData, useNavigation, useSubmit } from 'react-router'
 import { TextAreaField, TextField } from './fields.tsx'
 import { clientTypeLabels } from './format.ts'
 import type { ClientActionResult } from './types.ts'
+import Button from '../../components/ui/Button.tsx'
+import ButtonLink from '../../components/ui/ButtonLink.tsx'
 
 /** Los errores por campo de la API, en el formato de react-hook-form. */
 function toFieldErrors(
@@ -117,12 +119,12 @@ export default function ClientForm({ defaultValues, submitLabel, cancelTo }: Cli
         </div>
       ) : null}
       <div className="clientes-actions">
-        <button className="clientes-button" type="submit" disabled={submitting}>
+        <Button type="submit" disabled={submitting}>
           {submitting ? 'Guardando…' : submitLabel}
-        </button>
-        <Link className="clientes-button clientes-button-secondary" to={cancelTo}>
+        </Button>
+        <ButtonLink variant="secondary" to={cancelTo}>
           Cancelar
-        </Link>
+        </ButtonLink>
       </div>
     </form>
   )

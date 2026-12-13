@@ -63,7 +63,7 @@ export default function TablaOrdenable<T>({
   return (
     <div className="reportes-table" role="region" aria-label={titulo} tabIndex={0}>
       <table>
-        <caption className="reportes-visually-hidden">{titulo}</caption>
+        <caption className="visually-hidden">{titulo}</caption>
         <thead>
           <tr>
             {columnas.map((columna) => {

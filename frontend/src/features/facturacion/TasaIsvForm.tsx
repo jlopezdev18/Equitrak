@@ -10,6 +10,7 @@ import { useForm } from 'react-hook-form'
 import type { FetcherWithComponents } from 'react-router'
 import { toFieldErrors } from '../catalogo/equipos/errores-del-servidor.ts'
 import type { ClientActionResult } from '../clientes/types.ts'
+import Button from '../../components/ui/Button.tsx'
 
 interface TasaIsvFormProps {
   /** Fetcher de la página: su aviso se anuncia en la región viva de la página. */
@@ -78,9 +79,9 @@ export default function TasaIsvForm({ fetcher, tasa, labelledBy }: TasaIsvFormPr
         </div>
       ) : null}
       <div className="facturas-actions">
-        <button className="facturas-button" type="submit" disabled={submitting}>
+        <Button type="submit" disabled={submitting}>
           {submitting ? 'Guardando…' : 'Guardar tasa'}
-        </button>
+        </Button>
       </div>
     </form>
   )

@@ -6,6 +6,7 @@ import { useFetcher, type FetcherWithComponents } from 'react-router'
 import type { UbicacionActionResult } from './actions.ts'
 import { CampoTexto } from './campos.tsx'
 import { toFieldErrors } from './errores-del-servidor.ts'
+import Button from '../../../components/ui/Button.tsx'
 
 const valoresIniciales: ValoresUbicacion = { ubicacion: '', nota: '' }
 
@@ -63,9 +64,9 @@ function UbicacionForm({ fetcher, labelledBy }: UbicacionFormProps) {
         </div>
       ) : null}
       <div className="equipos-actions">
-        <button className="equipos-button" type="submit" disabled={submitting}>
+        <Button type="submit" disabled={submitting}>
           {submitting ? 'Guardando…' : 'Actualizar ubicación'}
-        </button>
+        </Button>
       </div>
     </form>
   )

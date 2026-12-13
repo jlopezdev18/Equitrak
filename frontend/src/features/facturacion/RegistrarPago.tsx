@@ -12,6 +12,7 @@ import type { FetcherWithComponents } from 'react-router'
 import { toFieldErrors } from '../catalogo/equipos/errores-del-servidor.ts'
 import type { ClientActionResult } from '../clientes/types.ts'
 import { etiquetasDelMetodo } from './pago.ts'
+import Button from '../../components/ui/Button.tsx'
 
 interface RegistrarPagoProps {
   /** Fetcher de la sección: su aviso se anuncia en la región viva de la sección. */
@@ -115,9 +116,9 @@ export default function RegistrarPago({ fetcher, facturaId, saldo }: RegistrarPa
         </div>
       ) : null}
       <div className="facturas-actions">
-        <button className="facturas-button" type="submit" disabled={enviando}>
+        <Button type="submit" disabled={enviando}>
           {enviando ? 'Registrando…' : 'Registrar pago'}
-        </button>
+        </Button>
       </div>
     </form>
   )

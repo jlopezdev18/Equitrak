@@ -11,6 +11,8 @@ import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useForm, useWatch, type DefaultValues, type UseFormRegisterReturn } from 'react-hook-form'
 import { formatearDias } from './formato.ts'
+import Button from '../../components/ui/Button.tsx'
+import VisuallyHidden from '../../components/ui/VisuallyHidden.tsx'
 
 type LineaPorDevolver = Pick<LineaDeAlquiler, 'tarifaDiaria' | 'diasDeAtraso'>
 
@@ -162,23 +164,18 @@ export default function RegistrarDevolucion({
           {condicion ? <p className="alquileres-hint">{destinoDelEquipo[condicion]}</p> : null}
           <CampoNota registro={register('nota')} error={errors.nota?.message} />
           <div className="alquileres-actions">
-            <button className="alquileres-button" type="submit" disabled={enviando}>
+            <Button type="submit" disabled={enviando}>
               {enviando ? 'Registrando…' : 'Confirmar devolución'}
-            </button>
-            <button
-              className="alquileres-button alquileres-button-secondary"
-              type="button"
-              disabled={enviando}
-              onClick={cancelar}
-            >
+            </Button>
+            <Button variant="secondary" type="button" disabled={enviando} onClick={cancelar}>
               Cancelar
-            </button>
+            </Button>
           </div>
         </form>
       ) : (
-        <button ref={registrarRef} className="alquileres-button" type="button" onClick={abrir}>
-          Registrar devolución <span className="alquileres-visually-hidden">de {equipo}</span>
-        </button>
+        <Button ref={registrarRef} type="button" onClick={abrir}>
+          Registrar devolución <VisuallyHidden>de {equipo}</VisuallyHidden>
+        </Button>
       )}
       {error ? (
         <p className="alquileres-field-error" role="alert">

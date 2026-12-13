@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import type { TemporaryPassword } from './personal.ts'
+import Button from '../../components/ui/Button.tsx'
 
 interface ContrasenaTemporalAvisoProps {
   temporaryPassword: TemporaryPassword
@@ -37,18 +38,17 @@ export default function ContrasenaTemporalAviso({
         <code translate="no">{password}</code>
       </p>
       <div className="personal-actions">
-        <button
-          className="personal-button personal-button-primary"
+        <Button
           type="button"
           // Aparece al terminar la acción: el foco pasa a lo siguiente que hará el admin.
           autoFocus
           onClick={copy}
         >
           Copiar contraseña
-        </button>
-        <button className="personal-button" type="button" onClick={onHide}>
+        </Button>
+        <Button variant="secondary" type="button" onClick={onHide}>
           Ocultar
-        </button>
+        </Button>
       </div>
       <p className="personal-temporary-status" role="status">
         {copyStatus}
