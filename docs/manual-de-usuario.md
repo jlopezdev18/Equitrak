@@ -45,7 +45,8 @@ elegir una nueva antes de seguir.
 
 La cabecera muestra las secciones: Dashboard, Equipos, Clientes, Alquileres,
 Facturas y Mantenimiento; el admin ve además Personal y Reportes. En el móvil,
-están tras el botón **Menú**. **Cerrar sesión** está junto a su nombre.
+están tras el botón **Menú**. Para cerrar la sesión, pulse el círculo con sus
+iniciales, arriba a la derecha, y elija **Cerrar sesión**.
 
 Todas las vistas se usan con el teclado. Los errores aparecen junto al campo que
 hay que corregir, y los avisos de resultado («Pago registrado…») se leen también

@@ -453,6 +453,7 @@ describe('UI de autenticación', () => {
       'POST /api/auth/logout': { status: 204 },
     })
     const { user, router } = await renderDashboard()
+    await user.click(screen.getByRole('button', { name: 'Cuenta de Ana López' }))
     await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
     expect(screen.getByRole('form', { name: 'Iniciar sesión' })).toBeInTheDocument()
@@ -465,6 +466,7 @@ describe('UI de autenticación', () => {
       'POST /api/auth/logout': 'offline',
     })
     const { user, router } = await renderDashboard()
+    await user.click(screen.getByRole('button', { name: 'Cuenta de Ana López' }))
     await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
     await expectStatus(/No se pudo cerrar la sesión/)
     expect(router.state.location.pathname).toBe('/dashboard')
