@@ -1,7 +1,8 @@
 # ADR 0014: Despliegue en Vercel
 
 **Estado:** aceptada · **Fecha:** 2026-12-01 · Sustituye al
-[ADR 0005](0005-despliegue-en-una-sola-url.md)
+[ADR 0005](0005-despliegue-en-una-sola-url.md) · El [ADR 0016](0016-rutas-y-headers-en-la-salida-de-vercel.md)
+sustituye el punto **SPA**
 
 ## Contexto
 
