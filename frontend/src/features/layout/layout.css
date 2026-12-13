@@ -1,9 +1,6 @@
 /* Layout de las vistas del personal, con la paleta de las plantillas de login. */
 .app-layout {
   --header-gutter: max(var(--space-4), env(safe-area-inset-left), env(safe-area-inset-right));
-  --target-size: 2.75rem;
-  --radius: 0.5rem;
-  --motion-duration: 150ms;
 
   display: flex;
   flex-direction: column;
