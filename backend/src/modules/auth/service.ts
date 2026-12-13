@@ -7,39 +7,60 @@ import {
   borrarSesion,
   buscarHashContrasena,
   buscarPorCorreo,
+  buscarPorTelefono,
   buscarSesion,
   guardarContrasenaNueva,
   insertarPersonal,
   insertarSesion,
+  restriccionUnicaViolada,
   type CuentaConCredenciales,
   type CuentaPersonal,
 } from './repository.ts'
 import { calcularExpiracion, generarToken, hashDelToken } from './sesiones.ts'
 
 /** El correo se compara sin distinguir mayúsculas ni espacios externos. */
-function normalizarCorreo(correo: string): string {
+export function normalizarCorreo(correo: string): string {
   return correo.trim().toLowerCase()
 }
 
+type NuevaCuenta = Parameters<typeof insertarPersonal>[1]
+
 /**
- * Crea una cuenta pendiente de empleado (ADR 0006): no inicia sesión hasta que un
- * admin la apruebe. La contraseña se cifra tal como se escribió.
+ * Guarda la cuenta. Un correo o un teléfono ya registrados responden 409 con el
+ * error junto a su campo del formulario.
+ */
+export async function guardarCuenta(db: Db, datos: NuevaCuenta): Promise<CuentaPersonal> {
+  try {
+    return await insertarPersonal(db, datos)
+  } catch (error) {
+    const restriccion = restriccionUnicaViolada(error)
+    if (restriccion === 'personal_correo_unique') {
+      throw new ErrorApp(409, 'CORREO_REGISTRADO', 'Revise los campos marcados.', {
+        email: 'Ya existe una cuenta con este correo electrónico.',
+      })
+    }
+    if (restriccion === 'personal_telefono_unique') {
+      throw new ErrorApp(409, 'TELEFONO_REGISTRADO', 'Revise los campos marcados.', {
+        phone: 'Ya existe una cuenta con este teléfono.',
+      })
+    }
+    throw error
+  }
+}
+
+/**
+ * Crea una cuenta pendiente de admin (ADR 0006): no inicia sesión hasta que otro
+ * admin la apruebe. Los empleados no se registran: los crea un admin desde
+ * «Personal» (JOS-73). La contraseña se cifra tal como se escribió.
  */
 export async function registrarCuenta(db: Db, datos: DatosRegistro): Promise<CuentaPersonal> {
-  const cuenta = await insertarPersonal(db, {
+  return guardarCuenta(db, {
     nombreCompleto: datos.name.trim(),
     correo: normalizarCorreo(datos.email),
     telefono: datos.phone.trim(),
     hashContrasena: await cifrarContrasena(datos.password),
+    rol: 'admin',
   })
-
-  if (!cuenta) {
-    throw new ErrorApp(409, 'CORREO_REGISTRADO', 'Revise los campos marcados.', {
-      email: 'Ya existe una cuenta con este correo electrónico.',
-    })
-  }
-
-  return cuenta
 }
 
 export interface DatosAdmin {
@@ -59,15 +80,19 @@ export async function crearAdmin(
   datos: DatosAdmin,
 ): Promise<{ cuenta: CuentaPersonal; creada: boolean }> {
   const correo = normalizarCorreo(datos.correo)
-  const nueva = await insertarPersonal(db, {
-    nombreCompleto: datos.nombreCompleto.trim(),
-    correo,
-    telefono: datos.telefono.trim(),
-    hashContrasena: await cifrarContrasena(datos.contrasena),
-    rol: 'admin',
-    estadoCuenta: 'aprobada',
-  })
-  if (nueva) return { cuenta: nueva, creada: true }
+  try {
+    const nueva = await guardarCuenta(db, {
+      nombreCompleto: datos.nombreCompleto.trim(),
+      correo,
+      telefono: datos.telefono.trim(),
+      hashContrasena: await cifrarContrasena(datos.contrasena),
+      rol: 'admin',
+      estadoCuenta: 'aprobada',
+    })
+    return { cuenta: nueva, creada: true }
+  } catch (error) {
+    if (!(error instanceof ErrorApp && error.codigo === 'CORREO_REGISTRADO')) throw error
+  }
 
   const existente = await buscarPorCorreo(db, correo)
   if (!existente) throw new Error(`No se pudo crear ni encontrar la cuenta ${correo}.`)
@@ -78,8 +103,8 @@ export async function crearAdmin(
 let hashFicticio: Promise<string> | undefined
 
 /**
- * Si el correo no existe se verifica igualmente contra un hash de relleno, para
- * que el tiempo de respuesta no revele qué correos están registrados.
+ * Si la cuenta no existe se verifica igualmente contra un hash de relleno, para
+ * que el tiempo de respuesta no revele qué correos o teléfonos están registrados.
  */
 function hashDeRelleno(): Promise<string> {
   hashFicticio ??= cifrarContrasena(randomUUID())
@@ -114,9 +139,19 @@ function comprobarQuePuedeEntrar({ activo, estadoCuenta }: CuentaConCredenciales
   }
 }
 
-/** Comprueba las credenciales y crea una sesión. El error no dice si el correo existe. */
+/** La cuenta del correo, si lo escrito lleva @, o la del teléfono (JOS-73). */
+function buscarPorIdentificador(db: Db, identificador: string) {
+  return identificador.includes('@')
+    ? buscarPorCorreo(db, normalizarCorreo(identificador))
+    : buscarPorTelefono(db, identificador)
+}
+
+/**
+ * Comprueba las credenciales y crea una sesión. Se entra con el correo o con el
+ * teléfono, y el error no dice si alguno de los dos existe.
+ */
 export async function iniciarSesion(db: Db, datos: DatosLogin): Promise<SesionIniciada> {
-  const encontrada = await buscarPorCorreo(db, normalizarCorreo(datos.email))
+  const encontrada = await buscarPorIdentificador(db, datos.identifier)
   const hash = encontrada?.hashContrasena ?? (await hashDeRelleno())
   const contrasenaValida = await verificarContrasena(datos.password, hash)
 
@@ -124,7 +159,7 @@ export async function iniciarSesion(db: Db, datos: DatosLogin): Promise<SesionIn
     throw new ErrorApp(
       401,
       'CREDENCIALES_INVALIDAS',
-      'Correo electrónico o contraseña incorrectos.',
+      'Correo electrónico, teléfono o contraseña incorrectos.',
     )
   }
   comprobarQuePuedeEntrar(encontrada)

@@ -1,6 +1,7 @@
 # ADR 0006: Sesiones en el servidor y cuentas aprobadas por un admin
 
-**Estado:** aceptada · **Fecha:** 2026-11-19
+**Estado:** aceptada · **Fecha:** 2026-11-19 · El [ADR 0018](0018-ingreso-con-correo-o-telefono.md)
+sustituye el punto **Registro**
 
 ## Contexto
 

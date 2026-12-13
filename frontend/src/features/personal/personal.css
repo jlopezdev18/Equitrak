@@ -121,6 +121,75 @@
   background: var(--color-primary-dark);
 }
 
+/* Alta de un empleado. */
+/* Botón o formulario, y debajo el aviso de la cuenta creada. */
+.personal-page .personal-nuevo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-block-end: var(--space-4);
+}
+
+/* Sin display: none, para que la región siga anunciando el aviso cuando llegue. */
+.personal-page .personal-nuevo .personal-notice:not(:empty) {
+  margin-block-start: var(--space-2);
+}
+
+.personal-page .personal-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-inline-size: 48rem;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--personal-radius);
+}
+
+.personal-page .personal-form-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-3);
+}
+
+.personal-page .personal-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.personal-page .personal-field label {
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.personal-page .personal-field input {
+  min-block-size: var(--personal-target-size);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--personal-radius);
+  color: var(--color-text);
+  background: #fff;
+  transition: border-color var(--personal-motion-duration) ease;
+}
+
+.personal-page .personal-field input:hover {
+  border-color: var(--color-muted);
+}
+
+.personal-page .personal-field input[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.personal-page .personal-field-error {
+  color: var(--color-error);
+  font-size: 0.875rem;
+}
+
+.personal-page .personal-muted {
+  color: var(--color-muted);
+}
+
 /* Estados. */
 .personal-page .personal-badge {
   display: inline-block;
@@ -246,7 +315,8 @@
 @media (prefers-reduced-motion: reduce) {
   .personal-page .personal-filter a,
   .personal-page .personal-pagination a,
-  .personal-page .personal-button {
+  .personal-page .personal-button,
+  .personal-page .personal-field input {
     transition: none;
   }
 }

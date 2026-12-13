@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { requestsTo } from '../../test/api.ts'
+import { account, requestsTo } from '../../test/api.ts'
 import { alquiler } from '../alquileres/testing.tsx'
 import { emptyDashboard, renderDashboardRoute } from './testing.tsx'
 
@@ -21,6 +21,16 @@ function itemsOf(region: HTMLElement) {
 }
 
 describe('Dashboard del personal', () => {
+  it('DASH-09: una cuenta sin correo se identifica con su teléfono', async () => {
+    renderDashboardRoute('/dashboard', undefined, {
+      'GET /api/auth/yo': { status: 200, body: { ...account, correo: null } },
+    })
+
+    expect(
+      await screen.findByText('Sesión iniciada como Ana López (9999-0000).'),
+    ).toBeInTheDocument()
+  })
+
   it('DASH-01: muestra el número de equipos por estado, cada uno enlazado a la lista filtrada', async () => {
     const { fetchSpy } = renderDashboardRoute('/dashboard')
 

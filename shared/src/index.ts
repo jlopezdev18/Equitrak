@@ -1,9 +1,11 @@
 export {
   cambioContrasenaSchema,
   loginSchema,
+  nuevoEmpleadoSchema,
   registroSchema,
   type DatosCambioContrasena,
   type DatosLogin,
+  type DatosNuevoEmpleado,
   type DatosRegistro,
 } from './autenticacion.ts'
 export { errorApiSchema, type ErrorApi } from './errores.ts'

@@ -16,37 +16,27 @@ describe('aprobacionSchema', () => {
 })
 
 describe('cambioPersonalSchema', () => {
-  it.each([
-    { rol: 'admin' },
-    { rol: 'empleado' },
-    { activo: false },
-    { rol: 'admin', activo: true },
-  ])('acepta el cambio %j', (cambio) => {
+  it.each([{ activo: false }, { activo: true }])('acepta el cambio %j', (cambio) => {
     expect(cambioPersonalSchema.parse(cambio)).toEqual(cambio)
   })
 
-  it('rechaza un cambio vacío', () => {
-    const resultado = cambioPersonalSchema.safeParse({})
-
-    expect(resultado.error?.issues.map(({ path, message }) => [path, message])).toEqual([
-      [[], 'Indique el rol o el estado que desea cambiar.'],
-    ])
-  })
-
-  it.each([
-    [{ rol: 'gerente' }, 'rol', 'El rol debe ser admin o empleado.'],
-    [{ activo: 'no' }, 'activo', 'Indique si la cuenta queda activa.'],
-  ])('rechaza %j con un mensaje en su campo', (cambio, campo, mensaje) => {
+  it.each([{}, { activo: 'no' }])('exige indicar si la cuenta queda activa: %j', (cambio) => {
     const resultado = cambioPersonalSchema.safeParse(cambio)
 
     expect(resultado.error?.issues.map(({ path, message }) => [path, message])).toEqual([
-      [[campo], mensaje],
+      [['activo'], 'Indique si la cuenta queda activa.'],
     ])
   })
 
-  it('rechaza campos que no se pueden cambiar desde aquí', () => {
-    const resultado = cambioPersonalSchema.safeParse({ activo: true, estadoCuenta: 'aprobada' })
+  // JOS-73: admins y empleados son cuentas distintas; el rol no se cambia.
+  it.each([
+    { rol: 'admin', activo: true },
+    { activo: true, estadoCuenta: 'aprobada' },
+  ])('rechaza cambiar otros datos de la cuenta: %j', (cambio) => {
+    const resultado = cambioPersonalSchema.safeParse(cambio)
 
-    expect(resultado.success).toBe(false)
+    expect(resultado.error?.issues.map(({ path, message }) => [path, message])).toEqual([
+      [[], 'Solo se puede activar o desactivar la cuenta.'],
+    ])
   })
 })

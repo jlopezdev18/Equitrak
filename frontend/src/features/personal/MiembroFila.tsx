@@ -19,7 +19,7 @@ function statusOf({ estadoCuenta, activo }: MiembroPersonal) {
 
 interface MiembroFilaProps {
   miembro: MiembroPersonal
-  /** La fila de la propia cuenta no tiene acciones: un admin no se desactiva ni se quita el rol. */
+  /** La fila de la propia cuenta no tiene acciones: un admin no se desactiva a sí mismo. */
   isCurrentAccount: boolean
   busy: boolean
   onAction: (submission: PersonalSubmission) => void
@@ -37,7 +37,7 @@ export default function MiembroFila({
   return (
     <tr>
       <td>{nombreCompleto}</td>
-      <td>{correo}</td>
+      <td>{correo ?? <span className="personal-muted">Sin correo</span>}</td>
       <td className="personal-nowrap">{telefono}</td>
       <td>{roleLabels[rol]}</td>
       <td>

@@ -1,6 +1,6 @@
-import { and, eq, ne } from 'drizzle-orm'
+import { and, eq, ne, type SQL } from 'drizzle-orm'
 import type { Db } from '../../shared/db.ts'
-import { personal, sesiones } from './schema.ts'
+import { digitosDelTelefono, personal, sesiones } from './schema.ts'
 
 /**
  * Datos de una cuenta que se pueden devolver: nunca incluyen el hash de la
@@ -35,21 +35,29 @@ const columnasCuenta = {
   debeCambiarContrasena: personal.debeCambiarContrasena,
 }
 
-/** Crea la cuenta, o devuelve null si el correo ya está registrado. */
-export async function insertarPersonal(db: Db, datos: NuevaCuenta): Promise<CuentaPersonal | null> {
-  const [cuenta] = await db
-    .insert(personal)
-    .values(datos)
-    .onConflictDoNothing({ target: personal.correo })
-    .returning(columnasCuenta)
-  return cuenta ?? null
+/**
+ * Crea la cuenta. Si el correo o el teléfono ya están registrados, PostgreSQL la
+ * rechaza: `restriccionUnicaViolada` dice cuál de los dos.
+ */
+export async function insertarPersonal(db: Db, datos: NuevaCuenta): Promise<CuentaPersonal> {
+  const [cuenta] = await db.insert(personal).values(datos).returning(columnasCuenta)
+  return cuenta
 }
 
-/** Busca la cuenta por su correo ya normalizado, o devuelve null si no existe. */
-export async function buscarPorCorreo(
-  db: Db,
-  correo: string,
-): Promise<CuentaConCredenciales | null> {
+/**
+ * Restricción única que rechazó una escritura, o undefined si el error es otro.
+ * Drizzle envuelve el error de `pg` en `cause`.
+ */
+export function restriccionUnicaViolada(error: unknown): string | undefined {
+  const causa = error instanceof Error && error.cause ? error.cause : error
+  if (typeof causa !== 'object' || causa === null) return undefined
+  if (!('code' in causa) || causa.code !== '23505') return undefined
+  return 'constraint' in causa && typeof causa.constraint === 'string'
+    ? causa.constraint
+    : undefined
+}
+
+async function buscarCredenciales(db: Db, donde: SQL): Promise<CuentaConCredenciales | null> {
   const [cuenta] = await db
     .select({
       ...columnasCuenta,
@@ -57,8 +65,24 @@ export async function buscarPorCorreo(
       hashContrasena: personal.hashContrasena,
     })
     .from(personal)
-    .where(eq(personal.correo, correo))
+    .where(donde)
   return cuenta ?? null
+}
+
+/** Busca la cuenta por su correo ya normalizado, o devuelve null si no existe. */
+export function buscarPorCorreo(db: Db, correo: string): Promise<CuentaConCredenciales | null> {
+  return buscarCredenciales(db, eq(personal.correo, correo))
+}
+
+/**
+ * Busca la cuenta por su teléfono tal como se escribió. Se comparan los dígitos
+ * con la misma función que el índice único, así que el formato no importa.
+ */
+export function buscarPorTelefono(db: Db, telefono: string): Promise<CuentaConCredenciales | null> {
+  return buscarCredenciales(
+    db,
+    eq(digitosDelTelefono(personal.telefono), digitosDelTelefono(telefono)),
+  )
 }
 
 export async function insertarSesion(db: Db, sesion: NuevaSesion): Promise<void> {

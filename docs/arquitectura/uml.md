@@ -22,7 +22,7 @@ flowchart LR
 
   subgraph equitrak["Equitrak"]
     direction TB
-    registrarse(["Registrarse<br/>(cuenta pendiente)"])
+    registrarse(["Registrarse<br/>(admin pendiente)"])
     iniciarSesion(["Iniciar sesión"])
     gestionarEquipos(["Gestionar equipos"])
     gestionarClientes(["Gestionar clientes"])
@@ -37,6 +37,7 @@ flowchart LR
     gestionarMantenimiento(["Gestionar órdenes<br/>de mantenimiento"])
     consultarEstado(["Consultar estado de equipos"])
 
+    crearEmpleados(["Crear cuentas de empleado"])
     aprobarCuentas(["Aprobar cuentas pendientes"])
     restablecerContrasena(["Restablecer contraseña"])
     definirTarifas(["Definir categorías y tarifas"])
@@ -48,7 +49,6 @@ flowchart LR
     enviarMensajes(["Enviar recordatorios<br/>y avisos de vencimiento"])
   end
 
-  empleado --- registrarse
   empleado --- iniciarSesion
   empleado --- gestionarEquipos
   empleado --- gestionarClientes
@@ -61,6 +61,8 @@ flowchart LR
   empleado --- gestionarMantenimiento
   empleado --- consultarEstado
 
+  admin --- registrarse
+  admin --- crearEmpleados
   admin --- aprobarCuentas
   admin --- restablecerContrasena
   admin --- definirTarifas
@@ -87,7 +89,7 @@ classDiagram
 
   class Personal {
     nombreCompleto: Texto
-    correo: Texto
+    correo: Texto [0..1]
     telefono: Texto
     rol: Rol
     estadoCuenta: EstadoCuenta

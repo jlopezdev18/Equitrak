@@ -51,7 +51,7 @@ describe('Cambio obligatorio de la contraseña temporal', () => {
       'GET /api/auth/yo': [noSession, withTemporaryPassword],
     })
     const { user, router } = renderAt('/login')
-    await user.type(await screen.findByLabelText('Correo electrónico'), 'ana@gmail.com')
+    await user.type(await screen.findByLabelText('Correo o teléfono'), 'ana@gmail.com')
     await user.type(screen.getByLabelText('Contraseña', { exact: true }), 'Kp7mXq3rTz9w')
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
 

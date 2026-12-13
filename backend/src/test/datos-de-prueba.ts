@@ -23,7 +23,8 @@ export async function crearPersonal(datos: Partial<typeof personal.$inferInsert>
     .values({
       nombreCompleto: 'Ana López',
       correo: `ana${n}@gmail.com`,
-      telefono: '9999-0000',
+      // El teléfono es único en el personal.
+      telefono: `9999-${String(n).padStart(4, '0')}`,
       hashContrasena: '$argon2id$v=19$m=19456,t=2,p=1$c2FsdHNhbHRzYWx0$aGFzaGhhc2g',
       ...datos,
     })

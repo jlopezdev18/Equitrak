@@ -57,7 +57,7 @@ export async function buscarMiembro(db: Db, id: number): Promise<MiembroPersonal
 type CambiosMiembro = Partial<
   Pick<
     typeof personal.$inferInsert,
-    'rol' | 'activo' | 'estadoCuenta' | 'hashContrasena' | 'debeCambiarContrasena'
+    'activo' | 'estadoCuenta' | 'hashContrasena' | 'debeCambiarContrasena'
   >
 >
 

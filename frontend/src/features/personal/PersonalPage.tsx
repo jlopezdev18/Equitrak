@@ -3,6 +3,7 @@ import { Link, useFetcher, useLoaderData, useSearchParams } from 'react-router'
 import { useCurrentAccount } from '../auth/session.ts'
 import ContrasenaTemporalAviso from './ContrasenaTemporalAviso.tsx'
 import MiembroFila from './MiembroFila.tsx'
+import NuevoEmpleado from './NuevoEmpleado.tsx'
 import type { PersonalActionResult, PersonalSubmission, personalLoader } from './personal.ts'
 
 function summaryOf(total: number, pendingOnly: boolean): string {
@@ -15,9 +16,9 @@ function summaryOf(total: number, pendingOnly: boolean): string {
 }
 
 /**
- * Vista «Personal», solo para el admin (ADR 0006): aprueba o rechaza las cuentas
- * pendientes, cambia el rol, desactiva o reactiva a los miembros y les genera una
- * contraseña temporal. La API aplica las mismas reglas.
+ * Vista «Personal», solo para el admin (ADR 0006): crea a los empleados (JOS-73),
+ * aprueba o rechaza las cuentas pendientes, desactiva o reactiva a los miembros y
+ * les genera una contraseña temporal. La API aplica las mismas reglas.
  */
 export default function PersonalPage() {
   const { datos, pagina, limite, total } = useLoaderData<typeof personalLoader>()
@@ -60,8 +61,10 @@ export default function PersonalPage() {
       <title>Personal — Equitrak</title>
       <h1>Personal</h1>
       <p>
-        Apruebe las cuentas creadas desde el registro y gestione el rol y el acceso del personal.
+        Cree las cuentas de los empleados, apruebe las cuentas creadas desde el registro y gestione
+        el acceso del personal.
       </p>
+      <NuevoEmpleado />
       <nav className="personal-filter" aria-label="Filtrar personal">
         <Link to="/personal" aria-current={pendingOnly ? undefined : 'page'}>
           Todo el personal
