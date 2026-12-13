@@ -52,7 +52,7 @@ export default function FacturasPage() {
       {datos.length > 0 ? (
         <div className="facturas-table" role="region" aria-label={caption} tabIndex={0}>
           <table>
-            <caption className="facturas-visually-hidden">{caption}</caption>
+            <caption className="visually-hidden">{caption}</caption>
             <thead>
               <tr>
                 <th scope="col">Número</th>

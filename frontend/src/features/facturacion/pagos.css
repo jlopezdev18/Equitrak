@@ -1,7 +1,7 @@
 /*
  * Sección «Pagos» del detalle de una factura: el resumen del saldo, la tabla de
- * pagos y el formulario para registrar otro. Usa la tabla, los campos, los
- * botones y los avisos de facturacion.css; el foco visible lo da
+ * pagos y el formulario para registrar otro. Usa la tabla, los campos y
+ * los avisos de facturacion.css, y los botones de components/ui; el foco visible lo da
  * `.app-layout :focus-visible` (layout.css).
  */
 

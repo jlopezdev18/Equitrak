@@ -3,6 +3,7 @@ import { useId } from 'react'
 import { useForm } from 'react-hook-form'
 import { useSearchParams } from 'react-router'
 import { etiquetasDelFiltroDePago, filtroDePagoDe } from './formato.ts'
+import Button from '../../components/ui/Button.tsx'
 
 /** Valor del formulario, como el parámetro de la URL; '' es «todas». */
 interface ValoresFiltro {
@@ -44,9 +45,7 @@ export default function FiltroPorPago() {
           ))}
         </select>
       </div>
-      <button className="facturas-button" type="submit">
-        Filtrar
-      </button>
+      <Button type="submit">Filtrar</Button>
     </form>
   )
 }

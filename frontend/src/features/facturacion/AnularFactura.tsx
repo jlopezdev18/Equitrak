@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form'
 import { useFetcher } from 'react-router'
 import { toFieldErrors } from '../catalogo/equipos/errores-del-servidor.ts'
 import type { ClientActionResult } from '../clientes/types.ts'
+import Button from '../../components/ui/Button.tsx'
 import './anulacion.css'
 
 interface AnularFacturaProps {
@@ -93,33 +94,29 @@ export default function AnularFactura({ facturaId, numero, anulada }: AnularFact
             </div>
           ) : null}
           <div className="facturas-actions">
-            <button
-              className="facturas-button facturas-button-danger"
-              type="submit"
-              disabled={submitting}
-            >
+            <Button variant="danger" type="submit" disabled={submitting}>
               {submitting ? 'Anulando…' : 'Confirmar anulación'}
-            </button>
-            <button
-              className="facturas-button facturas-button-secondary"
+            </Button>
+            <Button
+              variant="secondary"
               type="button"
               disabled={submitting}
               onClick={() => mostrarConfirmacion(false)}
             >
               Cancelar
-            </button>
+            </Button>
           </div>
         </form>
       ) : (
         <div className="facturas-actions">
-          <button
+          <Button
             ref={anularRef}
-            className="facturas-button facturas-button-danger"
+            variant="danger"
             type="button"
             onClick={() => mostrarConfirmacion(true)}
           >
             Anular factura
-          </button>
+          </Button>
         </div>
       )}
       <p className="facturas-status" role="status">
