@@ -23,7 +23,7 @@
 
 .not-found-page .not-found-code {
   margin-block: var(--space-4) var(--space-1);
-  color: var(--color-accent);
+  color: var(--color-accent-dark);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;

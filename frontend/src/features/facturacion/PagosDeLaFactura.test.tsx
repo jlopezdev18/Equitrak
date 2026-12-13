@@ -61,6 +61,17 @@ function seccionDePagos() {
 }
 
 describe('Pagos de una factura', () => {
+  it('FAC-25: la tabla de pagos es una región que se desplaza con el teclado en pantallas estrechas', async () => {
+    renderFacturacionRoute('/facturas/4', {
+      'GET /api/facturas/4': { status: 200, body: conDosPagos },
+    })
+
+    expect(await screen.findByRole('region', { name: 'Tabla de pagos' })).toHaveAttribute(
+      'tabindex',
+      '0',
+    )
+  })
+
   it('FAC-17: muestra cada pago con su fecha, su método, quién lo registró y su monto, y el saldo', async () => {
     renderFacturacionRoute('/facturas/4', {
       'GET /api/facturas/4': { status: 200, body: conDosPagos },

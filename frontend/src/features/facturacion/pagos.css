@@ -78,9 +78,13 @@
   color: var(--color-error);
 }
 
-/* Impresión: el resumen y la tabla de pagos se imprimen; el formulario y el aviso, no. */
+/*
+ * Impresión: el resumen y la tabla de pagos se imprimen; el formulario y el aviso,
+ * no. El formulario necesita las dos clases para ganar a `.facturas .facturas-form`
+ * (facturacion.css), que se carga después y lo mostraba en la segunda página.
+ */
 @media print {
-  .facturas .facturas-pago-form,
+  .facturas .facturas-form.facturas-pago-form,
   .facturas .facturas-pagos .facturas-status {
     display: none;
   }

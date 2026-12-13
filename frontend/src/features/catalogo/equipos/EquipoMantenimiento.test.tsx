@@ -47,6 +47,19 @@ function filas() {
 }
 
 describe('Órdenes de mantenimiento en el detalle del equipo', () => {
+  it('MAN-23: la tabla de órdenes se desplaza con el teclado y su región no repite el nombre de la sección', async () => {
+    renderEquiposRoute('/equipos/6', {
+      'GET /api/equipos/6': { status: 200, body: compactadora },
+      [`GET ${ordenesDelEquipoUrl(6)}`]: ordenes([abierta, cerrada]),
+    })
+
+    await screen.findByRole('heading', { level: 2, name: 'Órdenes de mantenimiento' })
+    expect(screen.getAllByRole('region', { name: 'Órdenes de mantenimiento' })).toHaveLength(1)
+    expect(
+      screen.getByRole('region', { name: 'Tabla de órdenes de mantenimiento' }),
+    ).toHaveAttribute('tabindex', '0')
+  })
+
   it('MAN-18: lista las órdenes del equipo con su estado, sus fechas y su coste en lempiras', async () => {
     renderEquiposRoute('/equipos/6', {
       'GET /api/equipos/6': { status: 200, body: compactadora },

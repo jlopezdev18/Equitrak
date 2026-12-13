@@ -1,7 +1,7 @@
 # UI de inicio de sesión y registro de Equitrak
 
 **Etapa:** interfaz de usuario. **Estado:** UI implementada con pruebas
-automatizadas; revisión visual final pendiente. **Rama:** `feature/login-registro`.
+automatizadas y revisión visual completada (VIS-01 y VIS-06). **Rama:** `feature/login-registro`.
 
 ## 1. Objetivo y plantillas obligatorias
 
@@ -225,12 +225,35 @@ contenido; la comparación visual se realizará por separado.
 | ID     | Comprobación                                                            | Resultado esperado                                                                                                                                                                                                    |
 | ------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | VIS-01 | Comparar las vistas React con las dos plantillas en escritorio y móvil. | Misma identidad visual y distribución; registro en una columna con contraseña y confirmación una debajo de la otra, campos legibles, controles accesibles, sin desbordamiento y con estados de foco y error visibles. |
+| VIS-06 | Revisar `/cambiar-contrasena` en escritorio y móvil.                    | Mismo diseño que el login, aviso legible sobre el formulario, «Cerrar sesión» con el estilo de los enlaces inferiores y foco y errores visibles.                                                                      |
 
-| VIS-06 | Revisar `/cambiar-contrasena` en escritorio y móvil. | Mismo diseño que el login, aviso legible sobre el formulario, «Cerrar sesión» con el estilo de los enlaces inferiores y foco y errores visibles. |
+**Estado de VIS-01 y VIS-06:** completados (JOS-64). Se compararon en Chrome, a
+1440 y 375 px, las vistas de React con capturas de las dos plantillas, también
+con los errores de validación a la vista. A 1440 px coincidían píxel a píxel; tras
+la revisión solo difieren los colores corregidos abajo (menos del 1 % de los
+píxeles) y el foco inicial: la plantilla de registro enfoca «Nombre y apellido»
+al cargar, y React solo enfoca el primer campo al cambiar de vista (UI-03). A
+375 px el contenido es el mismo, pero la plantilla mantiene `.auth` con el alto
+de la pantalla bajo la foto y obliga a desplazarse; React lo ajusta al
+contenido. Ninguna vista desborda a 375 px y todas se recorren con el teclado
+con el foco visible.
 
-**Estado de VIS-01:** pendiente de completar para la versión final. Los tests
-con jsdom comprueban interacción y contenido; la apariencia requiere una
-comparación en navegador.
+La revisión cambió cuatro colores de texto que no alcanzaban el contraste AA de
+WCAG (4.5:1 en texto pequeño) y el borde de un control que no alcanzaba 3:1:
+
+- «Regístrese aquí», «Inicie sesión aquí», «Cerrar sesión» y los enlaces a
+  términos y privacidad pasan del naranja `--color-accent` (3.2:1) a
+  `--color-accent-dark` (#b9531f, 4.6:1), el que la plantilla ya usa en
+  «¿Olvidó su contraseña?».
+- El pie (#839099, 2.8:1) y los textos de ejemplo de los campos (#83919a,
+  3.2:1) pasan a `--color-muted` (4.7:1 y 5.5:1).
+- Las etiquetas de la foto («Control de alquileres»…) tenían un velo blanco al
+  10 % y, sobre las zonas claras de la foto, el texto quedaba en 3.5:1. Un velo
+  oscuro al 30 % lo lleva a 6.5:1, medido sobre la captura.
+- El borde de las casillas sin marcar (#9eacb1, 2.3:1) pasa a `--color-muted`.
+
+El borde de los campos de texto (#cad4d7, 1.5:1) sigue el de la plantilla: se
+anotó en JOS-64 como mejora pendiente.
 
 ## 5. Orden de trabajo mediante TDD
 
@@ -266,4 +289,4 @@ El modo `test:watch` se usa durante el desarrollo y se detiene al terminar.
 
 La etapa estará terminada cuando UI-01 a UI-30 estén implementados y pasen,
 la comprobación de tipos, el lint y la compilación finalicen correctamente y
-se complete VIS-01 contra ambas plantillas. VIS-01 y VIS-06 siguen pendientes.
+se complete VIS-01 contra ambas plantillas. VIS-01 y VIS-06 están completados.

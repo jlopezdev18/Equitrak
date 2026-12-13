@@ -1,7 +1,8 @@
 import { useId, type ReactNode } from 'react'
 
 interface DashboardSectionProps {
-  title: string
+  /** Encabezado, que también nombra la región; puede llevar texto solo para lectores de pantalla. */
+  title: ReactNode
   /** Nivel del encabezado: 2 para las secciones, 3 para las que van dentro de otra. */
   level: 2 | 3
   children: ReactNode

@@ -136,7 +136,8 @@
   border: 1px solid rgb(255 255 255 / 30%);
   border-radius: 99px;
   color: #fff;
-  background: rgb(255 255 255 / 10%);
+  /* Velo oscuro: el texto blanco llega a 4.5:1 también sobre las zonas claras de la foto. */
+  background: rgb(11 22 28 / 30%);
   font-size: 0.71875rem;
   font-weight: 650;
   backdrop-filter: blur(10px);
@@ -145,7 +146,7 @@
 }
 
 .auth-page .features span:hover {
-  background: rgb(255 255 255 / 18%);
+  background: rgb(11 22 28 / 45%);
 }
 
 .auth-page .features svg {
@@ -289,7 +290,7 @@
 }
 
 .auth-page .field input::placeholder {
-  color: #83919a;
+  color: var(--color-muted);
 }
 
 .auth-page .field input:focus {
@@ -360,7 +361,7 @@
   inline-size: var(--space-4);
   block-size: var(--space-4);
   margin: 0;
-  border: 1.5px solid #9eacb1;
+  border: 1.5px solid var(--color-muted);
   border-radius: var(--space-1);
   background: #fff;
   cursor: pointer;
@@ -385,7 +386,7 @@
 .auth-page .text-link {
   padding: 3px 0;
   border: 0;
-  color: #b9531f;
+  color: var(--color-accent-dark);
   background: transparent;
   font-size: 0.75rem;
   font-weight: 700;
@@ -417,12 +418,12 @@
 }
 
 .auth-page .terms-check a {
-  color: var(--color-accent);
+  color: var(--color-accent-dark);
   font-weight: 600;
 }
 
 .auth-page .terms-check a:hover {
-  color: #b9531f;
+  text-decoration-thickness: 2px;
 }
 
 /* Submit, feedback and footer. */
@@ -465,7 +466,7 @@
 }
 
 .auth-page .switch-link {
-  color: var(--color-accent);
+  color: var(--color-accent-dark);
   font-size: 0.75rem;
   font-weight: 750;
   text-decoration: none;
@@ -509,7 +510,7 @@
 .auth-page .auth-footer {
   flex-shrink: 0;
   margin-block-start: 0.875rem;
-  color: #839099;
+  color: var(--color-muted);
   font-size: 0.6875rem;
   text-align: center;
 }

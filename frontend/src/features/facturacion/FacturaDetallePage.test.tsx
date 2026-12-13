@@ -23,6 +23,17 @@ afterEach(() => {
 })
 
 describe('Detalle de una factura', () => {
+  it('FAC-24: la tabla del detalle es una región que se desplaza con el teclado en pantallas estrechas', async () => {
+    renderFacturacionRoute('/facturas/4', {
+      'GET /api/facturas/4': { status: 200, body: factura },
+    })
+
+    expect(await screen.findByRole('region', { name: 'Detalle de la factura' })).toHaveAttribute(
+      'tabindex',
+      '0',
+    )
+  })
+
   it('FAC-05: muestra el cliente, cada línea con sus días, su tarifa y su cargo, y el subtotal, el ISV y el total', async () => {
     renderFacturacionRoute('/facturas/4', {
       'GET /api/facturas/4': { status: 200, body: factura },
