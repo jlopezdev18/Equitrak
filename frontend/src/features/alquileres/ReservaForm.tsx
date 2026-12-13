@@ -7,12 +7,15 @@ import {
 } from '@equitrak/shared'
 import { useMemo } from 'react'
 import { FormProvider, useFieldArray, useForm } from 'react-hook-form'
-import { Link, useActionData, useNavigation, useSubmit } from 'react-router'
+import { useActionData, useNavigation, useSubmit } from 'react-router'
 import type { ClientActionResult } from '../clientes/types.ts'
 import { CampoSeleccion, CampoTexto } from './campos.tsx'
 import { aErroresDelFormulario } from './errores-del-servidor.ts'
 import LineaReserva from './LineaReserva.tsx'
 import TotalEstimado from './TotalEstimado.tsx'
+import Button from '../../components/ui/Button.tsx'
+import ButtonLink from '../../components/ui/ButtonLink.tsx'
+import VisuallyHidden from '../../components/ui/VisuallyHidden.tsx'
 
 const lineaVacia: ValoresReserva['lineas'][number] = { equipoId: '', fechaInicio: '', fechaFin: '' }
 
@@ -96,24 +99,16 @@ export default function ReservaForm({ clientes, equipos }: OpcionesReserva) {
           {fields.map((field, index) => (
             <LineaReserva key={field.id} index={index} equipos={equipos} tarifas={tarifas}>
               {fields.length > 1 ? (
-                <button
-                  className="alquileres-button alquileres-button-secondary"
-                  type="button"
-                  onClick={() => remove(index)}
-                >
-                  Quitar <span className="alquileres-visually-hidden">la línea {index + 1}</span>
-                </button>
+                <Button variant="secondary" type="button" onClick={() => remove(index)}>
+                  Quitar <VisuallyHidden>la línea {index + 1}</VisuallyHidden>
+                </Button>
               ) : null}
             </LineaReserva>
           ))}
           {erroresDeLineas ? <p className="alquileres-field-error">{erroresDeLineas}</p> : null}
-          <button
-            className="alquileres-button alquileres-button-secondary"
-            type="button"
-            onClick={() => append(lineaVacia)}
-          >
+          <Button variant="secondary" type="button" onClick={() => append(lineaVacia)}>
             Añadir equipo
-          </button>
+          </Button>
         </div>
         <TotalEstimado tarifas={tarifas} />
         {result?.type === 'error' ? (
@@ -122,12 +117,12 @@ export default function ReservaForm({ clientes, equipos }: OpcionesReserva) {
           </div>
         ) : null}
         <div className="alquileres-actions">
-          <button className="alquileres-button" type="submit" disabled={submitting}>
+          <Button type="submit" disabled={submitting}>
             {submitting ? 'Reservando…' : 'Reservar'}
-          </button>
-          <Link className="alquileres-button alquileres-button-secondary" to="/alquileres">
+          </Button>
+          <ButtonLink variant="secondary" to="/alquileres">
             Cancelar
-          </Link>
+          </ButtonLink>
         </div>
       </form>
     </FormProvider>

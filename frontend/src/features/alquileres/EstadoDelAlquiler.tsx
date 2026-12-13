@@ -1,5 +1,13 @@
 import type { EstadoAlquiler } from '@equitrak/shared'
+import Badge, { type BadgeTone } from '../../components/ui/Badge.tsx'
 import { estadoAlquilerLabels } from './formato.ts'
+
+const tonos: Record<EstadoAlquiler, BadgeTone> = {
+  reservado: 'info',
+  entregado: 'warning',
+  devuelto: 'success',
+  cancelado: 'neutral',
+}
 
 interface EstadoDelAlquilerProps {
   estado: EstadoAlquiler
@@ -11,10 +19,8 @@ interface EstadoDelAlquilerProps {
 export default function EstadoDelAlquiler({ estado, vencido }: EstadoDelAlquilerProps) {
   return (
     <span className="alquileres-estado">
-      <span className="alquileres-badge" data-estado={estado}>
-        {estadoAlquilerLabels[estado]}
-      </span>
-      {vencido ? <span className="alquileres-badge alquileres-vencido">Vencido</span> : null}
+      <Badge tone={tonos[estado]}>{estadoAlquilerLabels[estado]}</Badge>
+      {vencido ? <Badge tone="danger">Vencido</Badge> : null}
     </span>
   )
 }

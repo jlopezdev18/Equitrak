@@ -4,6 +4,7 @@ import EstadoDelAlquiler from './EstadoDelAlquiler.tsx'
 import FiltrosAlquileres from './FiltrosAlquileres.tsx'
 import { formatearDia } from './formato.ts'
 import type { alquileresLoader } from './loaders.ts'
+import ButtonLink from '../../components/ui/ButtonLink.tsx'
 
 function countLabel(total: number): string {
   return total === 1 ? '1 alquiler' : `${total} alquileres`
@@ -40,9 +41,7 @@ export default function AlquileresPage() {
       <title>Alquileres — Equitrak</title>
       <div className="alquileres-header">
         <h1>Alquileres</h1>
-        <Link className="alquileres-button" to="/alquileres/nuevo">
-          Nueva reserva
-        </Link>
+        <ButtonLink to="/alquileres/nuevo">Nueva reserva</ButtonLink>
       </div>
       <FiltrosAlquileres clientes={clientes} />
       <p role="status">{summary}</p>
@@ -54,7 +53,7 @@ export default function AlquileresPage() {
           tabIndex={0}
         >
           <table>
-            <caption className="alquileres-visually-hidden">Alquileres</caption>
+            <caption className="visually-hidden">Alquileres</caption>
             <thead>
               <tr>
                 <th scope="col">N.º</th>

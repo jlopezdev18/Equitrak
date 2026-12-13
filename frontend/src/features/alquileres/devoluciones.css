@@ -1,7 +1,7 @@
 /*
  * Sección «Devoluciones» del detalle del alquiler: una fila por línea entregada
- * con «Registrar devolución» y su formulario. Usa los campos, botones y avisos de
- * alquileres.css; el foco visible lo da `.app-layout :focus-visible` (layout.css).
+ * con «Registrar devolución» y su formulario. Usa los campos y avisos de
+ * alquileres.css y los botones de components/ui; el foco visible lo da `.app-layout :focus-visible` (layout.css).
  */
 
 /* Layout. */
@@ -167,12 +167,12 @@
 }
 
 /* Breakpoints: en móvil, el botón ocupa todo el ancho de la fila. */
-.alquileres .alquileres-devolucion > .alquileres-button {
+.alquileres .alquileres-devolucion > .ui-button {
   inline-size: 100%;
 }
 
 @media (min-width: 40rem) {
-  .alquileres .alquileres-devolucion > .alquileres-button {
+  .alquileres .alquileres-devolucion > .ui-button {
     inline-size: auto;
   }
 }

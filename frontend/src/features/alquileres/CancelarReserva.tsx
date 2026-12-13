@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useFetcher } from 'react-router'
 import type { ClientActionResult } from '../clientes/types.ts'
+import Button from '../../components/ui/Button.tsx'
 import './CancelarReserva.css'
 
 interface CancelarReservaProps {
@@ -63,35 +64,35 @@ export default function CancelarReserva({
           <div className="alquileres-confirm" role="group" aria-label="Confirmar la cancelación">
             <p>{consecuencia(numeroDeLineas)}</p>
             <div className="alquileres-actions">
-              <button
+              <Button
                 ref={confirmarRef}
-                className="alquileres-button alquileres-button-danger"
+                variant="danger"
                 type="button"
                 disabled={submitting}
                 onClick={confirmar}
               >
                 {submitting ? 'Cancelando…' : 'Confirmar cancelación'}
-              </button>
-              <button
-                className="alquileres-button alquileres-button-secondary"
+              </Button>
+              <Button
+                variant="secondary"
                 type="button"
                 disabled={submitting}
                 onClick={() => mostrarConfirmacion(false)}
               >
                 Mantener reserva
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
           <div className="alquileres-actions">
-            <button
+            <Button
               ref={cancelarRef}
-              className="alquileres-button alquileres-button-danger"
+              variant="danger"
               type="button"
               onClick={() => mostrarConfirmacion(true)}
             >
               Cancelar reserva
-            </button>
+            </Button>
           </div>
         )
       ) : null}

@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { useSearchParams } from 'react-router'
 import { CampoSeleccion, CampoTexto } from './campos.tsx'
 import { estadoAlquilerLabels } from './formato.ts'
+import Button from '../../components/ui/Button.tsx'
 
 /** Valores del formulario, como los parámetros de la URL; '' es «todos». */
 interface ValoresFiltros {
@@ -85,9 +86,7 @@ export default function FiltrosAlquileres({ clientes }: { clientes: ClienteConAl
         <input id={vencidosId} type="checkbox" {...register('vencidos')} />
         <label htmlFor={vencidosId}>Solo vencidos</label>
       </div>
-      <button className="alquileres-button" type="submit">
-        Filtrar
-      </button>
+      <Button type="submit">Filtrar</Button>
     </form>
   )
 }
