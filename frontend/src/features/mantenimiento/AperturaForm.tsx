@@ -13,6 +13,7 @@ import { toFieldErrors } from '../catalogo/equipos/errores-del-servidor.ts'
 import type { ClientActionResult } from '../clientes/types.ts'
 import { CampoAreaDeTexto, CampoSeleccion } from './campos.tsx'
 import { tipoLabels } from './formato.ts'
+import Button from '../../components/ui/Button.tsx'
 
 interface AperturaFormProps {
   equipos: EquipoParaOrden[]
@@ -94,9 +95,9 @@ export default function AperturaForm({ equipos, equipoId }: AperturaFormProps) {
         </div>
       ) : null}
       <div className="mantenimiento-actions">
-        <button className="mantenimiento-button" type="submit" disabled={submitting}>
+        <Button type="submit" disabled={submitting}>
           {submitting ? 'Abriendo…' : 'Abrir orden'}
-        </button>
+        </Button>
       </div>
     </form>
   )

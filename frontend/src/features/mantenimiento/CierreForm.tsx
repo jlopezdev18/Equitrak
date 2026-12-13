@@ -6,6 +6,7 @@ import type { FetcherWithComponents } from 'react-router'
 import { toFieldErrors } from '../catalogo/equipos/errores-del-servidor.ts'
 import type { ClientActionResult } from '../clientes/types.ts'
 import { CampoTexto } from './campos.tsx'
+import Button from '../../components/ui/Button.tsx'
 
 interface CierreFormProps {
   /** Fetcher del detalle: su aviso sobrevive al formulario, que desaparece al cerrar la orden. */
@@ -59,9 +60,9 @@ export default function CierreForm({ fetcher, labelledBy }: CierreFormProps) {
         </div>
       ) : null}
       <div className="mantenimiento-actions">
-        <button className="mantenimiento-button" type="submit" disabled={submitting}>
+        <Button type="submit" disabled={submitting}>
           {submitting ? 'Cerrando…' : 'Cerrar orden'}
-        </button>
+        </Button>
       </div>
     </form>
   )
