@@ -16,8 +16,70 @@
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* Superficies. */
+  --color-surface: #fff;
+  --color-surface-sunken: #f6f3ee;
+  --color-surface-highlight: #eef5f5;
+  --color-border-soft: #edf0f1;
+
+  /* Tamaños de los controles: 44 px de objetivo táctil (WCAG 2.5.5). */
+  --target-size: 2.75rem;
+  --radius: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-pill: 999px;
+
+  /* Sombras de las tarjetas, de menos a más elevación. */
+  --shadow-sm: 0 1px 2px rgb(7 63 67 / 6%);
+  --shadow-md: 0 1px 2px rgb(7 63 67 / 6%), 0 4px 16px rgb(7 63 67 / 6%);
+  --shadow-lg: 0 4px 8px rgb(7 63 67 / 8%), 0 12px 32px rgb(7 63 67 / 12%);
+
+  /* Escala tipográfica. */
+  --font-size-xs: 0.8125rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.0625rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.625rem;
+  --font-size-3xl: 1.875rem;
+
+  --motion-duration: 150ms;
+
+  /*
+   * Tonos de estado: texto, fondo y punto. Cada sección asigna sus estados a un
+   * tono (por ejemplo, equipo disponible, factura pagada y orden cerrada usan
+   * «success»). Los textos cumplen 4.5:1 sobre su fondo.
+   */
+  --tone-success-text: #135939;
+  --tone-success-bg: #ebf7f1;
+  --tone-success-dot: #1f7a52;
+  --tone-info-text: #0b4a6f;
+  --tone-info-bg: #e8f3fa;
+  --tone-info-dot: #1468a0;
+  --tone-reserved-text: #4b2a85;
+  --tone-reserved-bg: #f3effb;
+  --tone-reserved-dot: #6b46b0;
+  --tone-warning-text: #604421;
+  --tone-warning-bg: #fff6eb;
+  --tone-warning-dot: #a8742f;
+  --tone-danger-text: #7a2e20;
+  --tone-danger-bg: #fbebe7;
+  --tone-danger-dot: #b94732;
+  --tone-neutral-text: #3b5260;
+  --tone-neutral-bg: #eef1f2;
+  --tone-neutral-dot: #8a99a2;
+  --tone-brand-text: #073f43;
+  --tone-brand-bg: rgb(15 92 92 / 12%);
+  --tone-brand-dot: #0f5c5c;
+  --tone-accent-text: #7a3a14;
+  --tone-accent-bg: rgb(214 114 58 / 16%);
+  --tone-accent-dot: #d6723a;
 
   font-family:
+    'Inter Variable',
     Inter,
     ui-sans-serif,
     -apple-system,
@@ -54,4 +116,17 @@ input {
 
 #root {
   min-block-size: 100dvh;
+}
+
+/* Texto solo para lectores de pantalla; también para los `caption` de las tablas. */
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0;
+  clip-path: inset(50%);
 }
