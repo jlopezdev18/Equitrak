@@ -3,9 +3,11 @@ import type { z } from 'zod'
 import {
   cambioContrasenaSchema,
   loginSchema,
+  nuevoEmpleadoSchema,
   registroSchema,
   type DatosCambioContrasena,
   type DatosLogin,
+  type DatosNuevoEmpleado,
   type DatosRegistro,
 } from './index.ts'
 
@@ -180,6 +182,74 @@ describe('cambioContrasenaSchema', () => {
       mensajes(cambioContrasenaSchema, { password: 'corta', passwordConfirm: 'otra' }),
     ).toEqual({
       password: 'La contraseña debe tener al menos 8 caracteres.',
+      passwordConfirm: 'Las contraseñas no coinciden. Por favor, verifíquelas.',
+    })
+  })
+})
+
+describe('nuevoEmpleadoSchema', () => {
+  const empleadoValido: DatosNuevoEmpleado = {
+    name: 'Luis Mejía',
+    phone: '9999-1234',
+    email: '',
+    password: 'clave123',
+    passwordConfirm: 'clave123',
+  }
+
+  it('acepta un empleado sin correo y conserva los valores tal como se escribieron', () => {
+    const datos = { ...empleadoValido, name: ' Luis Mejía ', phone: ' 9999-1234 ' }
+
+    expect(nuevoEmpleadoSchema.parse(datos)).toEqual(datos)
+  })
+
+  it.each(['', '   '])('admite el correo vacío: %j', (email) => {
+    expect(mensajes(nuevoEmpleadoSchema, { ...empleadoValido, email })).toEqual({})
+  })
+
+  it('acepta un correo válido', () => {
+    expect(mensajes(nuevoEmpleadoSchema, { ...empleadoValido, email: ' Luis@Gmail.com ' })).toEqual(
+      {},
+    )
+  })
+
+  it('informa de cada campo con un mensaje dirigido al admin', () => {
+    const resultado = mensajes(nuevoEmpleadoSchema, {
+      name: ' ',
+      phone: '123',
+      email: 'luis@',
+      password: '',
+      passwordConfirm: '',
+    })
+
+    expect(resultado).toEqual({
+      name: 'Por favor, ingrese el nombre y apellido.',
+      phone: 'Por favor, ingrese un número de teléfono válido.',
+      email: 'Por favor, ingrese un correo electrónico válido.',
+      password: 'Por favor, ingrese una contraseña.',
+      passwordConfirm: 'Por favor, confirme la contraseña.',
+    })
+  })
+
+  it.each([
+    ['1234567', 'La contraseña debe tener al menos 8 caracteres.'],
+    ['12345678', undefined],
+  ] as const)('exige al menos 8 caracteres: %j', (password, mensaje) => {
+    const resultado = mensajes(nuevoEmpleadoSchema, {
+      ...empleadoValido,
+      password,
+      passwordConfirm: password,
+    })
+
+    expect(resultado.password).toBe(mensaje)
+  })
+
+  it('rechaza una confirmación que no coincide exactamente', () => {
+    const resultado = mensajes(nuevoEmpleadoSchema, {
+      ...empleadoValido,
+      passwordConfirm: 'clave123 ',
+    })
+
+    expect(resultado).toEqual({
       passwordConfirm: 'Las contraseñas no coinciden. Por favor, verifíquelas.',
     })
   })

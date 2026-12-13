@@ -71,3 +71,28 @@ export const cambioContrasenaSchema = z
   .refine((datos) => datos.passwordConfirm === datos.password, confirmacionCoincide)
 
 export type DatosCambioContrasena = z.infer<typeof cambioContrasenaSchema>
+
+/**
+ * Alta de un empleado por el admin desde «Personal»: `POST /api/personal`
+ * (docs/personal.md). Usa los nombres y las reglas del registro, con mensajes
+ * dirigidos al admin. El correo es opcional: no todos los empleados lo tienen,
+ * y entran con su teléfono.
+ */
+export const nuevoEmpleadoSchema = z
+  .object({
+    name: z
+      .string()
+      .refine((valor) => valor.trim() !== '', 'Por favor, ingrese el nombre y apellido.'),
+    phone: z.string().refine((valor) => valor.trim().length >= 7, mensajes.telefono),
+    email: z
+      .string()
+      .refine((valor) => valor.trim() === '' || patronCorreo.test(valor.trim()), mensajes.correo),
+    password: z
+      .string()
+      .min(1, 'Por favor, ingrese una contraseña.')
+      .min(8, mensajes.longitudContrasena),
+    passwordConfirm: z.string().min(1, 'Por favor, confirme la contraseña.'),
+  })
+  .refine((datos) => datos.passwordConfirm === datos.password, confirmacionCoincide)
+
+export type DatosNuevoEmpleado = z.infer<typeof nuevoEmpleadoSchema>

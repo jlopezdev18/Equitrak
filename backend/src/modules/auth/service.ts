@@ -18,7 +18,7 @@ import {
 import { calcularExpiracion, generarToken, hashDelToken } from './sesiones.ts'
 
 /** El correo se compara sin distinguir mayúsculas ni espacios externos. */
-function normalizarCorreo(correo: string): string {
+export function normalizarCorreo(correo: string): string {
   return correo.trim().toLowerCase()
 }
 

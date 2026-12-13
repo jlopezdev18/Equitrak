@@ -1,3 +1,4 @@
+import type { DatosNuevoEmpleado } from '@equitrak/shared'
 import { eq } from 'drizzle-orm'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
@@ -37,6 +38,7 @@ function api(cookie?: string) {
 
   return {
     listar: (consulta = '') => firmar(app.get(`/api/personal${consulta}`)),
+    crear: (datos: object) => firmar(app.post('/api/personal').send(datos)),
     decidir: (id: number | string, datos: object) =>
       firmar(app.post(`/api/personal/${id}/aprobacion`).send(datos)),
     cambiar: (id: number | string, datos: object) =>
@@ -193,6 +195,123 @@ describe('GET /api/personal', () => {
       expect(respuesta.body.error.codigo).toBe('VALIDACION')
     },
   )
+})
+
+describe('POST /api/personal', () => {
+  function datosEmpleado(datos: Partial<DatosNuevoEmpleado> = {}): DatosNuevoEmpleado {
+    return {
+      name: 'Luis Mejía',
+      phone: '9999-1234',
+      email: '',
+      password: 'clave123',
+      passwordConfirm: 'clave123',
+      ...datos,
+    }
+  }
+
+  it('responde 201 con un empleado aprobado y activo, sin correo', async () => {
+    const { crear } = await comoAdmin()
+
+    const respuesta = await crear(datosEmpleado())
+
+    expect(respuesta.status).toBe(201)
+    expect(respuesta.body).toEqual({
+      id: expect.any(Number),
+      nombreCompleto: 'Luis Mejía',
+      correo: null,
+      telefono: '9999-1234',
+      rol: 'empleado',
+      estadoCuenta: 'aprobada',
+      activo: true,
+    })
+  })
+
+  it('guarda la contraseña cifrada, definitiva y sin devolverla', async () => {
+    const { crear } = await comoAdmin()
+
+    const respuesta = await crear(
+      datosEmpleado({ password: ' clave123 ', passwordConfirm: ' clave123 ' }),
+    )
+
+    const [guardado] = await baseDePruebas()
+      .select()
+      .from(personal)
+      .where(eq(personal.id, respuesta.body.id))
+    await expect(verificarContrasena(' clave123 ', guardado.hashContrasena)).resolves.toBe(true)
+    expect(guardado.debeCambiarContrasena).toBe(false)
+    expect(JSON.stringify(respuesta.body)).not.toContain('clave123')
+  })
+
+  it('guarda el correo en minúsculas y sin espacios externos en ningún campo', async () => {
+    const { crear } = await comoAdmin()
+
+    const respuesta = await crear(
+      datosEmpleado({ name: ' Luis Mejía ', phone: ' 9999-1234 ', email: ' Luis@Gmail.com ' }),
+    )
+
+    expect(respuesta.status).toBe(201)
+    expect(respuesta.body).toMatchObject({
+      nombreCompleto: 'Luis Mejía',
+      telefono: '9999-1234',
+      correo: 'luis@gmail.com',
+    })
+  })
+
+  it('responde 409 con el error en el teléfono si ya está registrado, aunque se escriba distinto', async () => {
+    const { crear } = await comoAdmin()
+    await crearPersonal({ telefono: '9999-1234' })
+
+    const respuesta = await crear(datosEmpleado({ phone: '+504 9999 1234' }))
+
+    expect(respuesta.status).toBe(409)
+    expect(respuesta.body).toEqual({
+      error: {
+        codigo: 'TELEFONO_REGISTRADO',
+        mensaje: 'Revise los campos marcados.',
+        campos: { phone: 'Ya existe una cuenta con este teléfono.' },
+      },
+    })
+  })
+
+  it('responde 409 con el error en el correo si ya está registrado', async () => {
+    const { crear } = await comoAdmin()
+    await crearPersonal({ correo: 'luis@gmail.com' })
+
+    const respuesta = await crear(datosEmpleado({ email: 'LUIS@gmail.com' }))
+
+    expect(respuesta.status).toBe(409)
+    expect(respuesta.body.error).toMatchObject({
+      codigo: 'CORREO_REGISTRADO',
+      campos: { email: 'Ya existe una cuenta con este correo electrónico.' },
+    })
+  })
+
+  it('responde 400 con un mensaje por campo y no crea la cuenta si los datos no son válidos', async () => {
+    const { crear } = await comoAdmin()
+
+    const respuesta = await crear(datosEmpleado({ phone: '123', passwordConfirm: 'otra1234' }))
+
+    expect(respuesta.status).toBe(400)
+    expect(respuesta.body.error).toEqual({
+      codigo: 'VALIDACION',
+      mensaje: 'Revise los campos marcados.',
+      campos: {
+        phone: 'Por favor, ingrese un número de teléfono válido.',
+        passwordConfirm: 'Las contraseñas no coinciden. Por favor, verifíquelas.',
+      },
+    })
+    expect(await baseDePruebas().select().from(personal)).toHaveLength(1)
+  })
+
+  it('un empleado recibe 403 y no se crea la cuenta', async () => {
+    const { cookie } = await conSesion({ rol: 'empleado' })
+
+    const respuesta = await api(cookie).crear(datosEmpleado())
+
+    expect(respuesta.status).toBe(403)
+    expect(respuesta.body).toEqual(accesoDenegado)
+    expect(await baseDePruebas().select().from(personal)).toHaveLength(1)
+  })
 })
 
 describe('POST /api/personal/:id/aprobacion', () => {
