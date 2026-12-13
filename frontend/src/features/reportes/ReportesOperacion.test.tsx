@@ -8,6 +8,7 @@ import {
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { requestsTo } from '../../test/api.ts'
+import { simularTransicionesDeVista } from '../../test/viewTransition.ts'
 import { filas, ok, renderReportes } from './testing.tsx'
 
 const hoy = hoyEnTegucigalpa()
@@ -129,6 +130,23 @@ describe('Pestañas de reportes', () => {
       'aria-current',
       'page',
     )
+  })
+
+  it('REP-23: cambiar de pestaña lo hace con una transición de vista', async () => {
+    const { user } = renderReportes('/reportes/utilizacion', {
+      [`GET /api/reportes/utilizacion?desde=${sumarDias(hoy, -29)}&hasta=${hoy}&agrupar=equipo`]:
+        ok({ desde: sumarDias(hoy, -29), hasta: hoy, agrupar: 'equipo', datos: [] }),
+      [`GET /api/reportes/ingresos?${ultimos6}`]: ok({ ...ingresos, meses: [] }),
+    })
+    const ingresosLink = await screen.findByRole('link', { name: 'Ingresos' })
+    const startViewTransition = simularTransicionesDeVista()
+
+    await user.click(ingresosLink)
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Reporte de ingresos' }),
+    ).toBeInTheDocument()
+    expect(startViewTransition).toHaveBeenCalled()
   })
 })
 

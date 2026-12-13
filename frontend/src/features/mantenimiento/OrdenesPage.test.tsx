@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { requestsTo } from '../../test/api.ts'
+import { simularTransicionesDeVista } from '../../test/viewTransition.ts'
 import {
   abiertaEnLista,
   cerradaEnLista,
@@ -105,5 +106,19 @@ describe('Lista de órdenes de mantenimiento', () => {
       'href',
       '/mantenimiento?estado=cerrada',
     )
+  })
+
+  it('MAN-24: cambiar de pestaña lo hace con una transición de vista', async () => {
+    const { user } = renderMantenimientoRoute('/mantenimiento', {
+      [`GET ${abiertas}`]: paginaDeOrdenes([abiertaEnLista]),
+      [`GET ${cerradas}`]: paginaDeOrdenes([cerradaEnLista]),
+    })
+    const cerradasLink = await screen.findByRole('link', { name: 'Cerradas' })
+    const startViewTransition = simularTransicionesDeVista()
+
+    await user.click(cerradasLink)
+
+    expect(await screen.findByRole('table', { name: 'Órdenes cerradas' })).toBeInTheDocument()
+    expect(startViewTransition).toHaveBeenCalled()
   })
 })

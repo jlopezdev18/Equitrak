@@ -2,7 +2,8 @@
 
 **Cards:** JOS-61 (utilización) y JOS-62 (ingresos, alquileres vencidos y
 equipos en mantenimiento). **Estado:** implementados con pruebas automatizadas;
-revisión visual completada (REP-10 y REP-22, JOS-64).
+revisión visual completada (REP-10 y REP-22, JOS-64); pendiente la de las
+transiciones entre pestañas (REP-24).
 
 Solo el admin consulta los reportes. Cada uno tiene su pestaña en `/reportes`.
 Las secciones 1 a 5 describen la utilización y la [sección 6](#6-ingresos-alquileres-vencidos-y-equipos-en-mantenimiento),
@@ -268,6 +269,11 @@ loader cada una (ADR 0007). Reutilizan la tabla ordenable (`TablaOrdenable`) y
 el gráfico de barras, que ahora es genérico (`GraficoDeBarras`: recibe el valor
 de cada barra, la cifra que se lee y el máximo de la escala).
 
+Al cambiar de pestaña, `ReportesLayout` anima el cambio con el componente
+`<ViewTransition>` de React: el subrayado se desliza a la pestaña nueva y el
+reporte se funde con el siguiente. Los filtros no animan nada, y con
+`prefers-reduced-motion: reduce` no hay animación.
+
 - `/reportes/ingresos`: «Reporte de ingresos».
   - **Formulario** con react-hook-form y `consultaPorMesesSchema`: Desde y
     Hasta como campos de mes, y «Consultar». La consulta vive en la URL
@@ -315,6 +321,7 @@ y [reportes.test.ts](../shared/src/reportes.test.ts).
 | REP-19 | Abrir «Equipos en mantenimiento».                | La tabla de equipos con su orden (enlace) y días, el resumen del coste, el gráfico y la tabla «Coste por mes».       |
 | REP-20 | Sin equipos en el taller ni órdenes cerradas.    | «No hay equipos en mantenimiento.» y «No se cerraron órdenes en este rango.», sin tablas ni gráfico.                 |
 | REP-21 | La API falla.                                    | «No se pudo cargar el reporte» bajo las pestañas, con «Volver a intentarlo» a la misma URL.                          |
+| REP-23 | Pulsar otra pestaña.                             | El cambio se hace con una transición de vista (`document.startViewTransition`).                                      |
 
 La API se prueba contra PostgreSQL real, con el rol de la API:
 
@@ -338,9 +345,12 @@ La API se prueba contra PostgreSQL real, con el rol de la API:
 
 ### Revisión visual
 
-| ID     | Comprobación                                                                      | Resultado esperado                                                                                                                             |
-| ------ | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| REP-22 | Revisar las pestañas, los totales y las tres vistas nuevas en escritorio y 320px. | Pestañas en una fila con desplazamiento horizontal; totales en 4 columnas en escritorio y 2 en móvil; tablas con desplazamiento; foco visible. |
+| ID     | Comprobación                                                                      | Resultado esperado                                                                                                                                                 |
+| ------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| REP-22 | Revisar las pestañas, los totales y las tres vistas nuevas en escritorio y 320px. | Pestañas en una fila con desplazamiento horizontal; totales en 4 columnas en escritorio y 2 en móvil; tablas con desplazamiento; foco visible.                     |
+| REP-24 | Cambiar de pestaña, con y sin `prefers-reduced-motion: reduce`.                   | El subrayado se desliza a la pestaña nueva y el reporte se funde con el siguiente; con movimiento reducido, cambia sin animación. Consultar filtros no anima nada. |
 
 **Estado de REP-22:** completado (JOS-64), como REP-10, en las cuatro pestañas y
 como empleado, que ve «Acceso denegado».
+
+**Estado de REP-24:** pendiente. jsdom no aplica el CSS ni anima las transiciones.

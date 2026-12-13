@@ -60,6 +60,8 @@ html:has(.app-layout) {
   padding-inline: var(--header-gutter);
   color: #fff;
   background: var(--color-primary-dark);
+  /* Capa propia en las transiciones de vista: la sección que entra no la tapa al desplazarse. */
+  view-transition-name: app-cabecera;
 }
 
 .app-layout .app-brand {
@@ -350,6 +352,35 @@ html:has(.app-layout) {
   overflow-wrap: anywhere;
 }
 
+/*
+ * Cambio de sección («fade through»): React pone estas clases en el
+ * <ViewTransition> de AppLayout. La sección anterior se desvanece y, al
+ * terminar, la nueva aparece con un fundido y una escala ligera desde arriba.
+ * Los pseudoelementos cuelgan de la raíz del documento y no heredan las
+ * variables de `.app-layout`, así que las duraciones van escritas aquí.
+ */
+::view-transition-old(.app-seccion-salir) {
+  animation: 90ms cubic-bezier(0.4, 0, 1, 1) both app-seccion-desvanecer;
+}
+
+::view-transition-new(.app-seccion-entrar) {
+  transform-origin: top center;
+  animation: 210ms cubic-bezier(0, 0, 0.2, 1) 90ms both app-seccion-aparecer;
+}
+
+@keyframes app-seccion-desvanecer {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes app-seccion-aparecer {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
 /* Pantallas anchas: navegación siempre visible en una fila. */
 @media (min-width: 64rem) {
   /* La navegación puede ocupar dos filas si no cabe junto al menú de la cuenta. */
@@ -391,7 +422,9 @@ html:has(.app-layout) {
     transition: none;
   }
 
-  .app-layout .profile-panel {
+  .app-layout .profile-panel,
+  ::view-transition-old(.app-seccion-salir),
+  ::view-transition-new(.app-seccion-entrar) {
     animation: none;
   }
 }
