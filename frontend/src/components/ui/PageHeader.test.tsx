@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import ButtonLink from './ButtonLink.tsx'
@@ -25,5 +25,24 @@ describe('PageHeader', () => {
     render(<PageHeader title="Reportes" />)
 
     expect(screen.getByRole('banner')).toHaveTextContent(/^Reportes$/)
+  })
+
+  it('muestra las migas de pan antes del título', () => {
+    render(
+      <MemoryRouter>
+        <PageHeader
+          title="Mezcladora de concreto 1 saco"
+          breadcrumbs={[
+            { label: 'Equipos', to: '/equipos' },
+            { label: 'Mezcladora de concreto 1 saco' },
+          ]}
+        />
+      </MemoryRouter>,
+    )
+
+    const migas = screen.getByRole('navigation', { name: 'Migas de pan' })
+    const titulo = screen.getByRole('heading', { level: 1, name: 'Mezcladora de concreto 1 saco' })
+    expect(within(migas).getByRole('link', { name: 'Equipos' })).toHaveAttribute('href', '/equipos')
+    expect(migas.compareDocumentPosition(titulo)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 })
