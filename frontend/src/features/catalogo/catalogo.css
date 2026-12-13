@@ -1,20 +1,6 @@
 /* Vista de categorías, dentro del layout del personal (layout.css da el foco visible). */
 .categorias {
-  --categoria-target-size: 2.75rem;
-  --categoria-radius: 0.5rem;
   --categoria-motion-duration: 150ms;
-}
-
-.categorias .visually-hidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  border: 0;
-  clip-path: inset(50%);
 }
 
 /* Layout. */
@@ -31,7 +17,7 @@
   position: relative;
   overflow-x: auto;
   border: 1px solid var(--color-border);
-  border-radius: var(--categoria-radius);
+  border-radius: var(--radius);
   background: #fff;
 }
 
@@ -101,10 +87,10 @@
 }
 
 .categorias .categoria-field input {
-  min-block-size: var(--categoria-target-size);
+  min-block-size: var(--target-size);
   padding: 0 var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--categoria-radius);
+  border-radius: var(--radius);
   color: var(--color-text);
   background: #fff;
   transition: border-color var(--categoria-motion-duration) ease;
@@ -112,47 +98,6 @@
 
 .categorias .categoria-field input:hover {
   border-color: var(--color-muted);
-}
-
-.categorias .categoria-button {
-  min-block-size: var(--categoria-target-size);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--categoria-radius);
-  color: var(--color-primary-dark);
-  font-weight: 600;
-  background: #fff;
-  transition:
-    background-color var(--categoria-motion-duration) ease,
-    border-color var(--categoria-motion-duration) ease;
-}
-
-.categorias .categoria-button:hover:enabled {
-  border-color: var(--color-primary);
-  background: var(--color-background);
-}
-
-.categorias .categoria-button-primary {
-  border-color: var(--color-primary);
-  color: #fff;
-  background: var(--color-primary);
-}
-
-.categorias .categoria-button-primary:hover:enabled {
-  border-color: var(--color-primary-dark);
-  background: var(--color-primary-dark);
-}
-
-.categorias .categoria-button-danger {
-  border-color: var(--color-error);
-  color: #fff;
-  background: var(--color-error);
-}
-
-.categorias .categoria-button-danger:hover:enabled {
-  border-color: var(--color-error);
-  background: var(--color-error);
-  filter: brightness(0.9);
 }
 
 /* Estados. */
@@ -181,11 +126,6 @@
   display: none;
 }
 
-.categorias .categoria-button:disabled {
-  cursor: progress;
-  opacity: 0.7;
-}
-
 /* Pantallas estrechas: las acciones bajan bajo el nombre. */
 @media (max-width: 40rem) {
   .categorias .categorias-table th,
@@ -204,8 +144,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .categorias .categoria-field input,
-  .categorias .categoria-button {
+  .categorias .categoria-field input {
     transition: none;
   }
 }

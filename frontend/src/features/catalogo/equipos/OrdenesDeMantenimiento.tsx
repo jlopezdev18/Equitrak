@@ -3,6 +3,7 @@ import { useId } from 'react'
 import { Link } from 'react-router'
 import { formatearDia } from '../../alquileres/formato.ts'
 import { estadoOrdenLabels, tipoLabels } from '../../mantenimiento/formato.ts'
+import ButtonLink from '../../../components/ui/ButtonLink.tsx'
 
 interface OrdenesDeMantenimientoProps {
   equipoId: number
@@ -40,7 +41,7 @@ export default function OrdenesDeMantenimiento({
           tabIndex={0}
         >
           <table>
-            <caption className="equipos-visually-hidden">Órdenes de mantenimiento</caption>
+            <caption className="visually-hidden">Órdenes de mantenimiento</caption>
             <thead>
               <tr>
                 <th scope="col">N.º</th>
@@ -81,9 +82,9 @@ export default function OrdenesDeMantenimiento({
       ) : null}
       {admiteOrden ? (
         <div className="equipos-actions">
-          <Link className="equipos-button" to={`/mantenimiento/nueva?equipo=${equipoId}`}>
+          <ButtonLink to={`/mantenimiento/nueva?equipo=${equipoId}`}>
             Abrir orden de mantenimiento
-          </Link>
+          </ButtonLink>
         </div>
       ) : null}
     </section>

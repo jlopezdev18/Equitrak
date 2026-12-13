@@ -2,6 +2,8 @@ import type { Categoria } from '@equitrak/shared'
 import { useState } from 'react'
 import { useFetcher } from 'react-router'
 import type { CategoriaActionResult, CategoriaSubmission } from './categorias.ts'
+import Button from '../../components/ui/Button.tsx'
+import VisuallyHidden from '../../components/ui/VisuallyHidden.tsx'
 
 interface EliminarCategoriaProps {
   categoria: Pick<Categoria, 'id' | 'nombre'>
@@ -27,28 +29,28 @@ export default function EliminarCategoria({ categoria: { id, nombre } }: Elimina
       {stage === 'confirming' ? (
         <span className="categoria-confirm">
           <span>¿Eliminar {nombre}?</span>
-          <button
-            className="categoria-button categoria-button-danger"
+          <Button
+            variant="danger"
             type="button"
             // Se abre con un clic en «Eliminar», que deja de existir.
             autoFocus
             onClick={confirmDelete}
           >
-            Confirmar <span className="visually-hidden">eliminar {nombre}</span>
-          </button>
-          <button className="categoria-button" type="button" onClick={() => setStage('closed')}>
-            Cancelar <span className="visually-hidden">eliminar {nombre}</span>
-          </button>
+            Confirmar <VisuallyHidden>eliminar {nombre}</VisuallyHidden>
+          </Button>
+          <Button variant="secondary" type="button" onClick={() => setStage('closed')}>
+            Cancelar <VisuallyHidden>eliminar {nombre}</VisuallyHidden>
+          </Button>
         </span>
       ) : (
-        <button
-          className="categoria-button"
+        <Button
+          variant="secondary"
           type="button"
           autoFocus={stage === 'closed'}
           onClick={() => setStage('confirming')}
         >
-          Eliminar <span className="visually-hidden">{nombre}</span>
-        </button>
+          Eliminar <VisuallyHidden>{nombre}</VisuallyHidden>
+        </Button>
       )}
       {error ? (
         <p className="categoria-error" role="alert">

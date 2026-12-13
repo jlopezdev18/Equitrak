@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useFetcher } from 'react-router'
 import CategoriaForm from './CategoriaForm.tsx'
 import type { CategoriaActionResult, CategoriaSubmission } from './categorias.ts'
+import Button from '../../components/ui/Button.tsx'
 
 /**
  * «Nueva categoría» abre el formulario y lo cierra al guardar o cancelar. El foco
@@ -35,14 +36,9 @@ export default function NuevaCategoria() {
           onCancel={() => setStage('closed')}
         />
       ) : (
-        <button
-          className="categoria-button categoria-button-primary"
-          type="button"
-          autoFocus={stage !== 'initial'}
-          onClick={openForm}
-        >
+        <Button type="button" autoFocus={stage !== 'initial'} onClick={openForm}>
           Nueva categoría
-        </button>
+        </Button>
       )}
       <p className="categoria-status" role="status">
         {created ? `Se creó la categoría «${created.nombre}».` : null}

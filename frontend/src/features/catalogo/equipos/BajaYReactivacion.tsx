@@ -15,6 +15,7 @@ import { useFetcher, type FetcherWithComponents } from 'react-router'
 import type { ClientActionResult } from '../../clientes/types.ts'
 import { CampoTexto } from './campos.tsx'
 import { toFieldErrors } from './errores-del-servidor.ts'
+import Button from '../../../components/ui/Button.tsx'
 
 type Fetcher = FetcherWithComponents<ClientActionResult>
 
@@ -101,29 +102,24 @@ function BajaForm({ fetcher, action, labelledBy, nombre }: BajaFormProps) {
         <div className="equipos-confirm" role="group" aria-label="Confirmar la baja">
           <p>{`${nombre} pasará a fuera de servicio y dejará de poder alquilarse.`}</p>
           <div className="equipos-actions">
-            <button
-              ref={confirmarRef}
-              className="equipos-button equipos-button-danger"
-              type="submit"
-              disabled={submitting}
-            >
+            <Button ref={confirmarRef} variant="danger" type="submit" disabled={submitting}>
               {submitting ? 'Dando de baja…' : 'Confirmar baja'}
-            </button>
-            <button
-              className="equipos-button equipos-button-secondary"
+            </Button>
+            <Button
+              variant="secondary"
               type="button"
               disabled={submitting}
               onClick={() => mostrarConfirmacion(false)}
             >
               Cancelar
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <div className="equipos-actions">
-          <button ref={darDeBajaRef} className="equipos-button equipos-button-danger" type="submit">
+          <Button ref={darDeBajaRef} variant="danger" type="submit">
             Dar de baja
-          </button>
+          </Button>
         </div>
       )}
     </form>
@@ -162,9 +158,9 @@ function ReactivacionForm({ fetcher, action, labelledBy }: FormularioProps) {
       />
       <AvisoDeError fetcher={fetcher} />
       <div className="equipos-actions">
-        <button className="equipos-button" type="submit" disabled={submitting}>
+        <Button type="submit" disabled={submitting}>
           {submitting ? 'Reactivando…' : 'Reactivar'}
-        </button>
+        </Button>
       </div>
     </form>
   )

@@ -35,7 +35,7 @@ export default function HistorialEstado({ historial }: { historial: PaginaHistor
           tabIndex={0}
         >
           <table>
-            <caption className="equipos-visually-hidden">Historial de estado</caption>
+            <caption className="visually-hidden">Historial de estado</caption>
             <thead>
               <tr>
                 <th scope="col">Fecha</th>

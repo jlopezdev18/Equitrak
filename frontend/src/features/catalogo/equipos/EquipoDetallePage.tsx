@@ -8,6 +8,7 @@ import HistorialEstado from './HistorialEstado.tsx'
 import type { equipoLoader } from './loaders.ts'
 import OrdenesDeMantenimiento from './OrdenesDeMantenimiento.tsx'
 import UbicacionDeclarada from './UbicacionDeclarada.tsx'
+import ButtonLink from '../../../components/ui/ButtonLink.tsx'
 
 export default function EquipoDetallePage() {
   const { equipo, historial, ordenes } = useLoaderData<typeof equipoLoader>()
@@ -65,9 +66,7 @@ export default function EquipoDetallePage() {
         </div>
       </dl>
       <div className="equipos-actions">
-        <Link className="equipos-button" to={`/equipos/${id}/editar`}>
-          Editar
-        </Link>
+        <ButtonLink to={`/equipos/${id}/editar`}>Editar</ButtonLink>
       </div>
       <UbicacionDeclarada />
       {isAdmin ? (
