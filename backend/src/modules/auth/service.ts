@@ -48,8 +48,9 @@ export async function guardarCuenta(db: Db, datos: NuevaCuenta): Promise<CuentaP
 }
 
 /**
- * Crea una cuenta pendiente de empleado (ADR 0006): no inicia sesión hasta que un
- * admin la apruebe. La contraseña se cifra tal como se escribió.
+ * Crea una cuenta pendiente de admin (ADR 0006): no inicia sesión hasta que otro
+ * admin la apruebe. Los empleados no se registran: los crea un admin desde
+ * «Personal» (JOS-73). La contraseña se cifra tal como se escribió.
  */
 export async function registrarCuenta(db: Db, datos: DatosRegistro): Promise<CuentaPersonal> {
   return guardarCuenta(db, {
@@ -57,6 +58,7 @@ export async function registrarCuenta(db: Db, datos: DatosRegistro): Promise<Cue
     correo: normalizarCorreo(datos.email),
     telefono: datos.phone.trim(),
     hashContrasena: await cifrarContrasena(datos.password),
+    rol: 'admin',
   })
 }
 

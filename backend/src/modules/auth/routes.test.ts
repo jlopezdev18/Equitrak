@@ -71,7 +71,7 @@ function registrar(datos: object) {
 }
 
 describe('POST /api/auth/registro', () => {
-  it('responde 201 y crea una cuenta pendiente de empleado', async () => {
+  it('responde 201 y crea una cuenta pendiente de admin', async () => {
     const respuesta = await registrar(datosRegistro())
 
     expect(respuesta.status).toBe(201)
@@ -80,13 +80,13 @@ describe('POST /api/auth/registro', () => {
       nombreCompleto: 'Ana López',
       correo: 'ana@gmail.com',
       telefono: '9999-0000',
-      rol: 'empleado',
+      rol: 'admin',
       estadoCuenta: 'pendiente',
       debeCambiarContrasena: false,
     })
     const filas = await baseDePruebas().select().from(personal)
     expect(filas).toMatchObject([
-      { id: respuesta.body.id, rol: 'empleado', estadoCuenta: 'pendiente', activo: true },
+      { id: respuesta.body.id, rol: 'admin', estadoCuenta: 'pendiente', activo: true },
     ])
   })
 
