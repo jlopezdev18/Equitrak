@@ -1,0 +1,63 @@
+/* Etiquetas de estado (Badge), con los tonos de index.css. */
+
+/* Layout. */
+.ui-badge {
+  display: inline-block;
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-pill);
+  color: var(--badge-text);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--badge-bg);
+}
+
+/* Tonos. */
+.ui-badge[data-tone='success'] {
+  --badge-text: var(--tone-success-text);
+  --badge-bg: var(--tone-success-bg);
+}
+
+.ui-badge[data-tone='info'] {
+  --badge-text: var(--tone-info-text);
+  --badge-bg: var(--tone-info-bg);
+}
+
+.ui-badge[data-tone='reserved'] {
+  --badge-text: var(--tone-reserved-text);
+  --badge-bg: var(--tone-reserved-bg);
+}
+
+.ui-badge[data-tone='warning'] {
+  --badge-text: var(--tone-warning-text);
+  --badge-bg: var(--tone-warning-bg);
+}
+
+.ui-badge[data-tone='danger'] {
+  --badge-text: var(--tone-danger-text);
+  --badge-bg: var(--tone-danger-bg);
+}
+
+.ui-badge[data-tone='neutral'] {
+  --badge-text: var(--tone-neutral-text);
+  --badge-bg: var(--tone-neutral-bg);
+}
+
+.ui-badge[data-tone='brand'] {
+  --badge-text: var(--tone-brand-text);
+  --badge-bg: var(--tone-brand-bg);
+}
+
+.ui-badge[data-tone='accent'] {
+  --badge-text: var(--tone-accent-text);
+  --badge-bg: var(--tone-accent-bg);
+}
+
+/* Impresión: solo el texto. */
+@media print {
+  .ui-badge {
+    padding: 0;
+    color: inherit;
+    background: none;
+  }
+}
