@@ -153,6 +153,7 @@ y, los de la API, en
 | DASH-05 | Pulsar «Alquiler n.º 9» en los vencidos.                         | Se abre el detalle del alquiler n.º 9.                                                                                                                     |
 | DASH-06 | La API responde 500.                                             | «No se pudo cargar el dashboard» dentro del layout, con «Reintentar» hacia `/dashboard`.                                                                   |
 | DASH-08 | Recorrer las regiones de Hoy y Mañana con un lector de pantalla. | «Entregas de hoy», «Devoluciones de hoy», «Entregas de mañana» y «Devoluciones de mañana»; los títulos visibles siguen siendo «Entregas» y «Devoluciones». |
+| DASH-09 | Abrir el dashboard con una cuenta sin correo.                    | «Sesión iniciada como …» muestra su teléfono en lugar del correo (JOS-73).                                                                                 |
 
 La API se prueba contra PostgreSQL real, con el rol de la API:
 

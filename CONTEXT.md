@@ -22,8 +22,8 @@ pagos en el día a día.
 _Evitar_: operario, vendedor
 
 **Cuenta pendiente**:
-Cuenta de personal creada desde el registro que aún no puede usarse porque un
-admin no la ha aprobado.
+Cuenta de admin creada desde el registro que aún no puede usarse porque otro
+admin no la ha aprobado. Las cuentas de empleado las crea un admin ya aprobadas.
 _Evitar_: cuenta inactiva, solicitud
 
 **Cliente**:

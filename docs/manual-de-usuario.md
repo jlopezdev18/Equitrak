@@ -20,17 +20,20 @@ estado mostrado, ubicación declarada) se definen en el [glosario](../CONTEXT.md
 
 ## 1. Primeros pasos
 
-### Registrarse
+### Obtener una cuenta
 
-1. En el inicio de sesión, pulse **Regístrese aquí** (`/registro`).
-2. Escriba su nombre completo, correo, teléfono y una contraseña de 8 caracteres
-   o más, repítala y acepte los términos.
-3. Pulse **Crear cuenta**. La cuenta queda **pendiente**: no puede iniciar
-   sesión hasta que un admin la apruebe.
+- **Empleado:** un admin crea su cuenta en **Personal** con su teléfono y, si
+  lo tiene, su correo (ver [Crear un empleado](#crear-un-empleado)). Le entrega
+  la contraseña, que ya sirve para entrar.
+- **Admin:** en el inicio de sesión, pulse **Regístrese aquí** (`/registro`).
+  Escriba su nombre completo, correo, teléfono y una contraseña de 8 caracteres
+  o más, repítala, acepte los términos y pulse **Crear cuenta**. La cuenta queda
+  **pendiente**: no puede iniciar sesión hasta que otro admin la apruebe.
 
 ### Iniciar sesión
 
-1. En `/login`, escriba su correo y su contraseña.
+1. En `/login`, escriba su correo o su teléfono, y su contraseña. El teléfono
+   se puede escribir con o sin guiones, espacios o +504.
 2. Marque **Recordarme** si usa su propio equipo: la sesión dura 30 días. Sin
    marcarlo, se cierra al cerrar el navegador.
 3. Pulse **Iniciar sesión**. Llegará al **Dashboard**.
@@ -137,13 +140,23 @@ pendiente. **Imprimir** saca el comprobante sin la navegación.
 
 ## 3. Admin
 
+### Crear un empleado
+
+1. En **Personal**, pulse **Crear empleado**.
+2. Escriba su nombre y apellido, su teléfono, su correo si lo tiene, y una
+   contraseña de 8 caracteres o más, dos veces.
+3. Pulse **Crear empleado**. La cuenta queda activa: entréguele la contraseña en
+   persona y podrá entrar con su teléfono o su correo.
+
+Cada teléfono y cada correo pertenecen a una sola cuenta. Un empleado no puede
+pasar a admin: hay que crearle una cuenta de admin aparte.
+
 ### Aprobar cuentas pendientes
 
-En **Personal**, filtre por **Cuentas pendientes** y pulse **Aprobar** o
-**Rechazar** en cada fila. En **Todo el personal**, **Desactivar** impide que un
-miembro inicie sesión y **Reactivar** lo deshace. **Hacer admin** y **Hacer
-empleado** cambian su rol. Desactivar o cambiar el rol cierra sus sesiones
-abiertas.
+Las cuentas creadas desde el registro son de admin. En **Personal**, filtre por
+**Cuentas pendientes** y pulse **Aprobar** o **Rechazar** en cada fila. En
+**Todo el personal**, **Desactivar** impide que un miembro inicie sesión y cierra
+sus sesiones abiertas, y **Reactivar** lo deshace.
 
 ### Restablecer una contraseña
 
@@ -214,7 +227,7 @@ se explican:
 
 | Caso de uso                                  | Actor           | Sección                                                                   |
 | -------------------------------------------- | --------------- | ------------------------------------------------------------------------- |
-| Registrarse (cuenta pendiente)               | Empleado        | [Registrarse](#registrarse)                                               |
+| Registrarse (cuenta pendiente de admin)      | Admin           | [Obtener una cuenta](#obtener-una-cuenta)                                 |
 | Iniciar sesión                               | Empleado        | [Iniciar sesión](#iniciar-sesión)                                         |
 | Gestionar equipos                            | Empleado        | [Gestionar equipos](#gestionar-equipos)                                   |
 | Gestionar clientes                           | Empleado        | [Gestionar clientes](#gestionar-clientes)                                 |
@@ -228,6 +241,7 @@ se explican:
 | Actualizar ubicación declarada               | Empleado        | [Gestionar equipos](#gestionar-equipos)                                   |
 | Gestionar órdenes de mantenimiento           | Empleado        | [Gestionar órdenes de mantenimiento](#gestionar-órdenes-de-mantenimiento) |
 | Consultar estado de equipos                  | Empleado        | [Consultar el estado de los equipos](#consultar-el-estado-de-los-equipos) |
+| Crear cuentas de empleado                    | Admin           | [Crear un empleado](#crear-un-empleado)                                   |
 | Aprobar cuentas pendientes                   | Admin           | [Aprobar cuentas pendientes](#aprobar-cuentas-pendientes)                 |
 | Restablecer contraseña                       | Admin           | [Restablecer una contraseña](#restablecer-una-contraseña)                 |
 | Definir categorías y tarifas                 | Admin           | [Definir categorías y tarifas](#definir-categorías-y-tarifas)             |

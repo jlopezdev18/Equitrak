@@ -49,8 +49,8 @@ erDiagram
   personal {
     integer id PK
     text nombre_completo
-    text correo UK "en minúsculas y sin espacios externos"
-    text telefono
+    text correo UK "opcional en empleados; en minúsculas y sin espacios externos"
+    text telefono UK "único según telefono_digitos"
     rol rol
     estado_cuenta estado_cuenta
     boolean activo
@@ -204,11 +204,20 @@ salta ([ADR 0015](../adr/0015-convenciones-del-esquema.md)).
 
 ### `auth`
 
-**`personal`**: miembros del personal; un registro crea una cuenta pendiente
-([ADR 0006](../adr/0006-sesiones-en-servidor.md)).
+**`personal`**: miembros del personal. El registro crea una cuenta pendiente de
+admin, y los empleados los crea un admin
+([ADR 0006](../adr/0006-sesiones-en-servidor.md) y
+[ADR 0018](../adr/0018-ingreso-con-correo-o-telefono.md)).
 
 - `correo` es `UNIQUE` y un `CHECK (correo = lower(btrim(correo)))` obliga a
-  guardarlo normalizado.
+  guardarlo normalizado. Es opcional para los empleados; el
+  `CHECK personal_admin_con_correo` lo exige a los admins.
+- `telefono` se guarda tal como se escribió y es único según sus dígitos: el
+  índice único `personal_telefono_unique` usa la función `IMMUTABLE`
+  `telefono_digitos`, que quita lo que no es dígito y el 504 inicial de un
+  número de 11 dígitos. El inicio de sesión busca con la misma función. La
+  función se crea a mano en la migración 0010, porque `drizzle-kit` no la
+  gestiona.
 - `rol` es `empleado` y `estado_cuenta` es `pendiente` por defecto; `activo` es
   `true` y `debe_cambiar_contrasena` es `false` por defecto.
 - Rechazar una cuenta pendiente la marca como inactiva; nunca se borra.
@@ -217,7 +226,7 @@ salta ([ADR 0015](../adr/0015-convenciones-del-esquema.md)).
 
 - `id` es el SHA-256 del token que va en la cookie; el token no se guarda.
 - Índice en `personal_id`, para borrar todas las sesiones de un miembro al
-  desactivarlo o cambiar su rol.
+  desactivarlo o generarle una contraseña temporal.
 - Es la única tabla, junto con `notificaciones_enviadas`, cuyas filas se borran.
 
 ### `catalogo`

@@ -241,15 +241,16 @@ credenciales que se eligen al crear su admin.
   guardan en el repositorio: se entregan aparte a quien evalúa el proyecto.
 - **Cuentas de la demo**, que crea `npm run seed:demo` con contraseñas públicas:
 
-  | Correo                       | Contraseña            | Para qué                                    |
-  | ---------------------------- | --------------------- | ------------------------------------------- |
-  | `empleado.demo@example.com`  | `demo-empleado-2026`  | Empleado aprobado: entra sin más pasos.     |
-  | `pendiente.demo@example.com` | `demo-pendiente-2026` | Pendiente: un admin la aprueba en Personal. |
+  | Correo o teléfono                            | Contraseña            | Para qué                                            |
+  | -------------------------------------------- | --------------------- | --------------------------------------------------- |
+  | `empleado.demo@example.com` o `+50400000002` | `demo-empleado-2026`  | Empleado aprobado: entra sin más pasos.             |
+  | `pendiente.demo@example.com`                 | `demo-pendiente-2026` | Admin pendiente: otro admin la aprueba en Personal. |
 
   No las uses en una base con datos reales.
 
-- **Otra cuenta de empleado:** regístrala en `/registro` e inicia sesión con un
-  admin para aprobarla en **Personal** ([personal.md](docs/personal.md)).
+- **Otra cuenta de empleado:** créala como admin con **Crear empleado** en
+  **Personal**; entra con su teléfono ([personal.md](docs/personal.md)). El
+  registro de `/registro` crea cuentas de admin pendientes.
 - `admin.demo@example.com`, que crea `npm run seed:demo`, no puede iniciar
   sesión: registra las operaciones de la demo. No lo uses como `ADMIN_CORREO`:
   como ya es un admin aprobado, `seed:admin` responde que ya existe y no le

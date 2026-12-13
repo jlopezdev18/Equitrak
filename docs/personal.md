@@ -1,18 +1,21 @@
 # Personal: aprobar cuentas y gestionar el personal
 
-**Cards:** JOS-40 y JOS-41 (contraseña temporal). **Estado:** implementado con
+**Cards:** JOS-40, JOS-41 (contraseña temporal) y JOS-73 (crear empleados). **Estado:** implementado con
 pruebas automatizadas; revisión visual completada (VIS-05, JOS-64).
 
 ## 1. Objetivo
 
-El registro crea una **cuenta pendiente** de empleado que no puede iniciar
-sesión hasta que un admin la apruebe (ADR 0006). La vista «Personal», solo para
-el admin, lista al personal y permite aprobar o rechazar las cuentas pendientes,
-cambiar el rol entre empleado y admin, desactivar o reactivar a un miembro y
-generarle una contraseña temporal cuando la olvida.
+El registro crea una **cuenta pendiente** de admin que no puede iniciar sesión
+hasta que otro admin la apruebe. Los empleados no se registran: los crea un
+admin, con correo opcional, porque no todos lo tienen y entran con su teléfono
+(ADR 0006 y [ADR 0018](adr/0018-ingreso-con-correo-o-telefono.md)). La vista
+«Personal», solo para el admin, lista al personal y permite crear empleados,
+aprobar o rechazar las cuentas pendientes, desactivar o reactivar a un miembro
+y generarle una contraseña temporal cuando la olvida. El rol no se cambia:
+admins y empleados son cuentas distintas.
 
-Las sesiones viven en el servidor para que desactivar a alguien o cambiarle el
-rol tenga efecto inmediato: basta con borrar sus sesiones. Nada con historial se
+Las sesiones viven en el servidor para que desactivar a alguien tenga efecto
+inmediato: basta con borrar sus sesiones. Nada con historial se
 borra: el personal rechazado o desactivado queda inactivo (ADR 0012).
 
 ## 2. Reglas
@@ -20,27 +23,34 @@ borra: el personal rechazado o desactivado queda inactivo (ADR 0012).
 - **Estado que ve el admin**, a partir de `estado_cuenta` y `activo` de la tabla
   `personal`, sin columnas nuevas:
 
-  | `estado_cuenta` | `activo` | Estado    | Acciones                                              |
-  | --------------- | -------- | --------- | ----------------------------------------------------- |
-  | `pendiente`     | `true`   | Pendiente | Aprobar, Rechazar                                     |
-  | `pendiente`     | `false`  | Rechazada | Aprobar                                               |
-  | `aprobada`      | `true`   | Activa    | Hacer admin/empleado, Desactivar, Contraseña temporal |
-  | `aprobada`      | `false`  | Inactiva  | Hacer admin/empleado, Reactivar                       |
+  | `estado_cuenta` | `activo` | Estado    | Acciones                        |
+  | --------------- | -------- | --------- | ------------------------------- |
+  | `pendiente`     | `true`   | Pendiente | Aprobar, Rechazar               |
+  | `pendiente`     | `false`  | Rechazada | Aprobar                         |
+  | `aprobada`      | `true`   | Activa    | Desactivar, Contraseña temporal |
+  | `aprobada`      | `false`  | Inactiva  | Reactivar                       |
 
+- **Crear empleado** (JOS-73) guarda un empleado aprobado y activo, con nombre,
+  teléfono, correo opcional y contraseña. La contraseña es definitiva: no hay
+  que cambiarla al entrar. Un teléfono ya registrado, aunque se escriba
+  distinto, responde 409 `TELEFONO_REGISTRADO`, y un correo repetido, 409
+  `CORREO_REGISTRADO`, con el error junto a su campo.
 - **Aprobar** deja la cuenta `aprobada` y activa: ya puede iniciar sesión.
   Aprobar una cuenta rechazada la recupera.
 - **Rechazar** marca la cuenta como inactiva sin borrarla. El login responde 403
   `CUENTA_INACTIVA`. Deja de aparecer en el filtro de pendientes.
 - Solo se aprueban o rechazan cuentas pendientes (409 `CUENTA_NO_PENDIENTE`), y
-  el rol y el estado solo se cambian en cuentas aprobadas (409
-  `CUENTA_PENDIENTE`).
-- **Desactivar** o **cambiar el rol** borra todas las sesiones del miembro en la
-  misma transacción: su siguiente petición responde 401 y, si se desactivó, no
-  puede volver a iniciar sesión. Reactivar no crea sesiones; el miembro vuelve a
-  iniciar sesión. Un cambio que no altera nada no borra sesiones.
-- **Un admin no puede desactivarse ni quitarse el rol de admin** a sí mismo (409
-  `CAMBIO_PROPIO`). Así siempre queda al menos un admin activo: quien hace el
-  cambio. La vista no muestra acciones en la fila de la propia cuenta.
+  solo se desactivan o reactivan cuentas aprobadas (409 `CUENTA_PENDIENTE`).
+- **Desactivar** borra todas las sesiones del miembro en la misma transacción:
+  su siguiente petición responde 401 y no puede volver a iniciar sesión.
+  Reactivar no crea sesiones; el miembro vuelve a iniciar sesión. Un cambio que
+  no altera nada no borra sesiones.
+- **El rol no se cambia** (JOS-73): `PATCH` con `rol` responde 400 `VALIDACION`
+  y no toca la cuenta. Para que un empleado sea admin hay que crearle una cuenta
+  de admin.
+- **Un admin no puede desactivarse** a sí mismo (409 `CAMBIO_PROPIO`). Así
+  siempre queda al menos un admin activo: quien hace el cambio. La vista no
+  muestra acciones en la fila de la propia cuenta.
 - **Contraseña temporal** («¿Olvidó su contraseña?», ADR 0006): el admin genera
   una contraseña de 12 caracteres con `randomInt` de `node:crypto`, sin 0, O,
   1, I ni l para dictarla sin errores. Se guarda solo su hash, la cuenta queda
@@ -54,7 +64,10 @@ borra: el personal rechazado o desactivado queda inactivo (ADR 0012).
   generársela a sí mismo (409 `CAMBIO_PROPIO`).
 - Las reglas de los cuerpos están en
   [shared/src/personal.ts](../shared/src/personal.ts) (`aprobacionSchema` y
-  `cambioPersonalSchema`), y la API las valida con `validar()` (ADR 0002).
+  `cambioPersonalSchema`) y en
+  [shared/src/autenticacion.ts](../shared/src/autenticacion.ts)
+  (`nuevoEmpleadoSchema`, con los nombres y las reglas del registro), y la API
+  las valida con `validar()` (ADR 0002).
 
 ## 3. API
 
@@ -63,15 +76,17 @@ Todas las rutas exigen sesión (401 `NO_AUTENTICADO`) y rol admin (403
 (`backend/src/modules/auth/personal/`), dueño de las tablas `personal` y
 `sesiones`, y se montan desde `crearRutasPersonal` de su `index.ts`.
 
-| Método y ruta                                | Cuerpo                                  | Respuesta                                                                                                                                                 |
-| -------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/personal`                          | —                                       | 200 con `{ datos, pagina, limite, total }`, ordenada por nombre. `?estado=pendiente&pagina=&limite=` (ADR 0011).                                          |
-| `POST /api/personal/:id/aprobacion`          | `{ decision: 'aprobar' \| 'rechazar' }` | 200 con el miembro. 400 `VALIDACION`, 404 `NO_ENCONTRADO` o 409 `CUENTA_NO_PENDIENTE`.                                                                    |
-| `PATCH /api/personal/:id`                    | `{ rol?, activo? }`, al menos uno       | 200 con el miembro. 400 `VALIDACION`, 404 `NO_ENCONTRADO`, 409 `CUENTA_PENDIENTE` o 409 `CAMBIO_PROPIO`.                                                  |
-| `POST /api/personal/:id/contrasena-temporal` | —                                       | 200 con `{ miembro, contrasenaTemporal }` y `Cache-Control: no-store`. 404 `NO_ENCONTRADO` o 409 `CUENTA_PENDIENTE`, `CUENTA_INACTIVA` o `CAMBIO_PROPIO`. |
+| Método y ruta                                | Cuerpo                                                                         | Respuesta                                                                                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/personal`                          | —                                                                              | 200 con `{ datos, pagina, limite, total }`, ordenada por nombre. `?estado=pendiente&pagina=&limite=` (ADR 0011).                                          |
+| `POST /api/personal`                         | `{ name, phone, email, password, passwordConfirm }`, `email` vacío si no tiene | 201 con el empleado. 400 `VALIDACION`, 409 `TELEFONO_REGISTRADO` o 409 `CORREO_REGISTRADO`.                                                               |
+| `POST /api/personal/:id/aprobacion`          | `{ decision: 'aprobar' \| 'rechazar' }`                                        | 200 con el miembro. 400 `VALIDACION`, 404 `NO_ENCONTRADO` o 409 `CUENTA_NO_PENDIENTE`.                                                                    |
+| `PATCH /api/personal/:id`                    | `{ activo }`, sin otros campos                                                 | 200 con el miembro. 400 `VALIDACION`, 404 `NO_ENCONTRADO`, 409 `CUENTA_PENDIENTE` o 409 `CAMBIO_PROPIO`.                                                  |
+| `POST /api/personal/:id/contrasena-temporal` | —                                                                              | 200 con `{ miembro, contrasenaTemporal }` y `Cache-Control: no-store`. 404 `NO_ENCONTRADO` o 409 `CUENTA_PENDIENTE`, `CUENTA_INACTIVA` o `CAMBIO_PROPIO`. |
 
 Cada miembro se devuelve como `{ id, nombreCompleto, correo, telefono, rol,
-estadoCuenta, activo }`, nunca con el hash de la contraseña. `limite` va de 1 a
+estadoCuenta, activo }`, nunca con el hash de la contraseña. `correo` es `null`
+en un empleado sin correo. `limite` va de 1 a
 100 (20 por defecto). Un id que no es un entero positivo responde 404.
 
 ## 4. Frontend
@@ -83,7 +98,14 @@ estadoCuenta, activo }`, nunca con el hash de la contraseña. `limite` va de 1 a
   muestra la ruta hija, así que el 403 de su loader no llega a verse.
 - El filtro «Todo el personal» / «Cuentas pendientes» son enlaces con
   `aria-current="page"` en el activo. La paginación conserva el filtro.
-- Cada fila muestra nombre, correo, teléfono, rol y estado, y sus acciones. Los
+- **Crear empleado** abre un formulario sobre la lista, con el foco en «Nombre y
+  apellido» (`NuevoEmpleado.tsx` y `EmpleadoForm.tsx`). Valida con
+  `nuevoEmpleadoSchema`, muestra junto a cada campo los errores locales y los de
+  la API, y avisa de un error de conexión en un `role="alert"` del formulario.
+  Al guardar, se cierra, anuncia la cuenta creada en un `role="status"` y la
+  lista se vuelve a cargar. Cancelar devuelve el foco al botón.
+- Cada fila muestra nombre, correo («Sin correo» si no tiene), teléfono, rol y
+  estado, y sus acciones. Los
   nombres accesibles incluyen al miembro, como «Aprobar a Carla Mejía». La fila
   de la propia cuenta muestra «Su cuenta» sin acciones.
 - El resultado de cada acción se anuncia en una región `role="status"`; un error
@@ -118,7 +140,7 @@ Automatizados en
 | PER-04 | Más de una página.                                              | «Página 1 de 3»; «Siguiente» pide la página 2 y conserva el filtro.                                                 |
 | PER-05 | Aprobar una cuenta.                                             | `POST …/aprobacion` con `aprobar`, aviso de cuenta aprobada y la lista se vuelve a cargar.                          |
 | PER-06 | Rechazar una cuenta.                                            | `POST …/aprobacion` con `rechazar`; la fila pasa a «Rechazada» y solo ofrece «Aprobar».                             |
-| PER-07 | Hacer admin a un empleado.                                      | `PATCH` con `{ rol: 'admin' }` y aviso de que se cerraron sus sesiones.                                             |
+| PER-07 | Ver las filas de un empleado y de otro admin.                   | Ninguna ofrece «Hacer admin» ni «Hacer empleado»; las dos ofrecen «Desactivar».                                     |
 | PER-08 | Desactivar y reactivar a un miembro.                            | `PATCH` con `{ activo: false }` y `{ activo: true }`; la fila pasa a «Inactiva» y vuelve.                           |
 | PER-09 | Ver la fila de la propia cuenta.                                | «Su cuenta», sin botones.                                                                                           |
 | PER-10 | La API rechaza la acción o no hay conexión.                     | El mensaje aparece en un `role="alert"` y la fila no cambia.                                                        |
@@ -130,6 +152,12 @@ Automatizados en
 | PER-16 | Pulsar «Copiar contraseña».                                     | La contraseña queda en el portapapeles y se anuncia «Contraseña copiada.».                                          |
 | PER-17 | Ver filas pendientes, rechazadas e inactivas.                   | Solo las cuentas aprobadas y activas ofrecen «Contraseña temporal».                                                 |
 | PER-18 | La API rechaza la contraseña temporal.                          | El mensaje aparece en un `role="alert"` y no se muestra ninguna contraseña.                                         |
+| PER-19 | Pulsar «Crear empleado» y después «Cancelar».                   | El formulario con sus cinco campos y el foco en el nombre; al cancelar se cierra y el foco vuelve al botón.         |
+| PER-20 | Crear un empleado sin correo.                                   | `POST /api/personal` con los valores, aviso de la cuenta creada, formulario cerrado y la lista con el empleado.     |
+| PER-21 | Enviar el formulario vacío y con un correo inválido.            | Cada error junto a su campo y el foco en el primero; no se envía nada.                                              |
+| PER-22 | La API responde que el teléfono ya está registrado.             | El error junto a «Teléfono», que queda inválido; el formulario conserva lo escrito.                                 |
+| PER-23 | Crear un empleado sin conexión.                                 | El aviso en un `role="alert"` dentro del formulario, que conserva lo escrito.                                       |
+| PER-24 | Ver la fila de un miembro sin correo.                           | «Sin correo» en la columna del correo.                                                                              |
 
 La API se prueba contra PostgreSQL real, incluidos los criterios de aceptación
 de la card:
@@ -137,10 +165,16 @@ de la card:
 - Una cuenta aprobada inicia sesión; una rechazada recibe 403 `CUENTA_INACTIVA`.
 - Un miembro desactivado recibe 401 en su siguiente petición y no puede volver a
   iniciar sesión; las sesiones del admin no se tocan.
-- Cambiar el rol borra las sesiones del miembro.
-- Un admin recibe 409 `CAMBIO_PROPIO` al desactivarse o quitarse el rol, sin
-  cambios ni sesiones borradas.
-- Un empleado recibe 403 en `GET`, `POST …/aprobacion` y `PATCH`, sin cambios.
+- Un `PATCH` con `rol`, para un empleado o un admin, responde 400 sin cambiar el
+  rol ni cerrar sus sesiones.
+- Un admin recibe 409 `CAMBIO_PROPIO` al desactivarse, sin cambios ni sesiones
+  borradas.
+- Un empleado recibe 403 en `GET`, `POST`, `POST …/aprobacion` y `PATCH`, sin
+  cambios.
+- Crear un empleado guarda la cuenta aprobada y activa, con la contraseña
+  cifrada y definitiva, y `correo` nulo si se deja vacío. Un teléfono repetido
+  escrito de otra forma responde 409 `TELEFONO_REGISTRADO`; un correo repetido,
+  409 `CORREO_REGISTRADO`.
 - Filtro de pendientes (sin las rechazadas), paginación, consultas inválidas
   (400), ids inexistentes o mal formados (404) y cuerpos inválidos (400).
 - Generar una contraseña temporal guarda solo su hash, marca la cuenta, borra
