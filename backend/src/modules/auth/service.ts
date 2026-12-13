@@ -11,6 +11,7 @@ import {
   guardarContrasenaNueva,
   insertarPersonal,
   insertarSesion,
+  restriccionUnicaViolada,
   type CuentaConCredenciales,
   type CuentaPersonal,
 } from './repository.ts'
@@ -21,25 +22,42 @@ function normalizarCorreo(correo: string): string {
   return correo.trim().toLowerCase()
 }
 
+type NuevaCuenta = Parameters<typeof insertarPersonal>[1]
+
+/**
+ * Guarda la cuenta. Un correo o un teléfono ya registrados responden 409 con el
+ * error junto a su campo del formulario.
+ */
+export async function guardarCuenta(db: Db, datos: NuevaCuenta): Promise<CuentaPersonal> {
+  try {
+    return await insertarPersonal(db, datos)
+  } catch (error) {
+    const restriccion = restriccionUnicaViolada(error)
+    if (restriccion === 'personal_correo_unique') {
+      throw new ErrorApp(409, 'CORREO_REGISTRADO', 'Revise los campos marcados.', {
+        email: 'Ya existe una cuenta con este correo electrónico.',
+      })
+    }
+    if (restriccion === 'personal_telefono_unique') {
+      throw new ErrorApp(409, 'TELEFONO_REGISTRADO', 'Revise los campos marcados.', {
+        phone: 'Ya existe una cuenta con este teléfono.',
+      })
+    }
+    throw error
+  }
+}
+
 /**
  * Crea una cuenta pendiente de empleado (ADR 0006): no inicia sesión hasta que un
  * admin la apruebe. La contraseña se cifra tal como se escribió.
  */
 export async function registrarCuenta(db: Db, datos: DatosRegistro): Promise<CuentaPersonal> {
-  const cuenta = await insertarPersonal(db, {
+  return guardarCuenta(db, {
     nombreCompleto: datos.name.trim(),
     correo: normalizarCorreo(datos.email),
     telefono: datos.phone.trim(),
     hashContrasena: await cifrarContrasena(datos.password),
   })
-
-  if (!cuenta) {
-    throw new ErrorApp(409, 'CORREO_REGISTRADO', 'Revise los campos marcados.', {
-      email: 'Ya existe una cuenta con este correo electrónico.',
-    })
-  }
-
-  return cuenta
 }
 
 export interface DatosAdmin {
@@ -59,15 +77,19 @@ export async function crearAdmin(
   datos: DatosAdmin,
 ): Promise<{ cuenta: CuentaPersonal; creada: boolean }> {
   const correo = normalizarCorreo(datos.correo)
-  const nueva = await insertarPersonal(db, {
-    nombreCompleto: datos.nombreCompleto.trim(),
-    correo,
-    telefono: datos.telefono.trim(),
-    hashContrasena: await cifrarContrasena(datos.contrasena),
-    rol: 'admin',
-    estadoCuenta: 'aprobada',
-  })
-  if (nueva) return { cuenta: nueva, creada: true }
+  try {
+    const nueva = await guardarCuenta(db, {
+      nombreCompleto: datos.nombreCompleto.trim(),
+      correo,
+      telefono: datos.telefono.trim(),
+      hashContrasena: await cifrarContrasena(datos.contrasena),
+      rol: 'admin',
+      estadoCuenta: 'aprobada',
+    })
+    return { cuenta: nueva, creada: true }
+  } catch (error) {
+    if (!(error instanceof ErrorApp && error.codigo === 'CORREO_REGISTRADO')) throw error
+  }
 
   const existente = await buscarPorCorreo(db, correo)
   if (!existente) throw new Error(`No se pudo crear ni encontrar la cuenta ${correo}.`)

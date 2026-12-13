@@ -11,7 +11,8 @@ export type EstadoCuenta = 'pendiente' | 'aprobada'
 export interface MiembroPersonal {
   id: number
   nombreCompleto: string
-  correo: string
+  /** Los empleados pueden no tener correo; entran con su teléfono. */
+  correo: string | null
   telefono: string
   rol: Rol
   estadoCuenta: EstadoCuenta

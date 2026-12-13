@@ -35,14 +35,26 @@ const columnasCuenta = {
   debeCambiarContrasena: personal.debeCambiarContrasena,
 }
 
-/** Crea la cuenta, o devuelve null si el correo ya está registrado. */
-export async function insertarPersonal(db: Db, datos: NuevaCuenta): Promise<CuentaPersonal | null> {
-  const [cuenta] = await db
-    .insert(personal)
-    .values(datos)
-    .onConflictDoNothing({ target: personal.correo })
-    .returning(columnasCuenta)
-  return cuenta ?? null
+/**
+ * Crea la cuenta. Si el correo o el teléfono ya están registrados, PostgreSQL la
+ * rechaza: `restriccionUnicaViolada` dice cuál de los dos.
+ */
+export async function insertarPersonal(db: Db, datos: NuevaCuenta): Promise<CuentaPersonal> {
+  const [cuenta] = await db.insert(personal).values(datos).returning(columnasCuenta)
+  return cuenta
+}
+
+/**
+ * Restricción única que rechazó una escritura, o undefined si el error es otro.
+ * Drizzle envuelve el error de `pg` en `cause`.
+ */
+export function restriccionUnicaViolada(error: unknown): string | undefined {
+  const causa = error instanceof Error && error.cause ? error.cause : error
+  if (typeof causa !== 'object' || causa === null) return undefined
+  if (!('code' in causa) || causa.code !== '23505') return undefined
+  return 'constraint' in causa && typeof causa.constraint === 'string'
+    ? causa.constraint
+    : undefined
 }
 
 /** Busca la cuenta por su correo ya normalizado, o devuelve null si no existe. */

@@ -9,10 +9,11 @@ import { personal, sesiones } from './schema.ts'
 
 const unDia = 24 * 60 * 60 * 1000
 
-/** Cuenta aprobada de ana@gmail.com con la contraseña «prueba123». */
+/** Cuenta aprobada de ana@gmail.com y el 9999-0000 con la contraseña «prueba123». */
 async function crearCuentaAprobada(datos: Partial<typeof personal.$inferInsert> = {}) {
   return crearPersonal({
     correo: 'ana@gmail.com',
+    telefono: '9999-0000',
     estadoCuenta: 'aprobada',
     hashContrasena: await cifrarContrasena('prueba123'),
     ...datos,
@@ -125,6 +126,24 @@ describe('POST /api/auth/registro', () => {
         codigo: 'CORREO_REGISTRADO',
         mensaje: 'Revise los campos marcados.',
         campos: { email: 'Ya existe una cuenta con este correo electrónico.' },
+      },
+    })
+    expect(await baseDePruebas().select().from(personal)).toHaveLength(1)
+  })
+
+  it('responde 409 con el error en el campo de teléfono si ya está registrado, aunque se escriba distinto', async () => {
+    await registrar(datosRegistro({ phone: '9999-0000' }))
+
+    const respuesta = await registrar(
+      datosRegistro({ email: 'otra@gmail.com', phone: '+504 9999 0000' }),
+    )
+
+    expect(respuesta.status).toBe(409)
+    expect(respuesta.body).toEqual({
+      error: {
+        codigo: 'TELEFONO_REGISTRADO',
+        mensaje: 'Revise los campos marcados.',
+        campos: { phone: 'Ya existe una cuenta con este teléfono.' },
       },
     })
     expect(await baseDePruebas().select().from(personal)).toHaveLength(1)

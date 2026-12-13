@@ -71,6 +71,13 @@
       "when": 1796707616670,
       "tag": "0009_forzar_rls_tasas_isv",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797176365478,
+      "tag": "0010_telefono_unico_y_correo_opcional",
+      "breakpoints": true
     }
   ]
 }
