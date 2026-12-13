@@ -31,7 +31,7 @@ describe('renderLogin', () => {
     const page = renderStatic(await renderLogin())
     const form = page.getByRole('form', { name: 'Iniciar sesión' })
 
-    expect(within(form).getByLabelText('Correo electrónico')).toHaveAttribute('type', 'email')
+    expect(within(form).getByLabelText('Correo o teléfono')).toHaveAttribute('type', 'text')
     expect(within(form).getByLabelText('Contraseña')).toHaveAttribute('type', 'password')
     expect(within(form).getByRole('button', { name: 'Iniciar sesión' })).toHaveAttribute(
       'type',

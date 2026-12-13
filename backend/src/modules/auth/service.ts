@@ -7,6 +7,7 @@ import {
   borrarSesion,
   buscarHashContrasena,
   buscarPorCorreo,
+  buscarPorTelefono,
   buscarSesion,
   guardarContrasenaNueva,
   insertarPersonal,
@@ -102,8 +103,8 @@ export async function crearAdmin(
 let hashFicticio: Promise<string> | undefined
 
 /**
- * Si el correo no existe se verifica igualmente contra un hash de relleno, para
- * que el tiempo de respuesta no revele qué correos están registrados.
+ * Si la cuenta no existe se verifica igualmente contra un hash de relleno, para
+ * que el tiempo de respuesta no revele qué correos o teléfonos están registrados.
  */
 function hashDeRelleno(): Promise<string> {
   hashFicticio ??= cifrarContrasena(randomUUID())
@@ -138,9 +139,19 @@ function comprobarQuePuedeEntrar({ activo, estadoCuenta }: CuentaConCredenciales
   }
 }
 
-/** Comprueba las credenciales y crea una sesión. El error no dice si el correo existe. */
+/** La cuenta del correo, si lo escrito lleva @, o la del teléfono (JOS-73). */
+function buscarPorIdentificador(db: Db, identificador: string) {
+  return identificador.includes('@')
+    ? buscarPorCorreo(db, normalizarCorreo(identificador))
+    : buscarPorTelefono(db, identificador)
+}
+
+/**
+ * Comprueba las credenciales y crea una sesión. Se entra con el correo o con el
+ * teléfono, y el error no dice si alguno de los dos existe.
+ */
 export async function iniciarSesion(db: Db, datos: DatosLogin): Promise<SesionIniciada> {
-  const encontrada = await buscarPorCorreo(db, normalizarCorreo(datos.email))
+  const encontrada = await buscarPorIdentificador(db, datos.identifier)
   const hash = encontrada?.hashContrasena ?? (await hashDeRelleno())
   const contrasenaValida = await verificarContrasena(datos.password, hash)
 
@@ -148,7 +159,7 @@ export async function iniciarSesion(db: Db, datos: DatosLogin): Promise<SesionIn
     throw new ErrorApp(
       401,
       'CREDENCIALES_INVALIDAS',
-      'Correo electrónico o contraseña incorrectos.',
+      'Correo electrónico, teléfono o contraseña incorrectos.',
     )
   }
   comprobarQuePuedeEntrar(encontrada)

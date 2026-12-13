@@ -123,12 +123,12 @@ async function nuevaPagina(browser: Browser): Promise<Page> {
 
 async function iniciarSesion(
   page: Page,
-  correo: string,
+  correoOTelefono: string,
   contrasena: string,
   recordarme = false,
 ): Promise<void> {
   await page.goto('/login')
-  await page.getByLabel('Correo electrónico').fill(correo)
+  await page.getByLabel('Correo o teléfono').fill(correoOTelefono)
   await page.getByLabel('Contraseña', { exact: true }).fill(contrasena)
   if (recordarme) await page.getByRole('checkbox', { name: 'Recordarme' }).check()
   await page.getByRole('button', { name: 'Iniciar sesión' }).click()

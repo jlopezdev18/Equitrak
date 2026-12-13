@@ -1,6 +1,6 @@
-import { and, eq, ne } from 'drizzle-orm'
+import { and, eq, ne, type SQL } from 'drizzle-orm'
 import type { Db } from '../../shared/db.ts'
-import { personal, sesiones } from './schema.ts'
+import { digitosDelTelefono, personal, sesiones } from './schema.ts'
 
 /**
  * Datos de una cuenta que se pueden devolver: nunca incluyen el hash de la
@@ -57,11 +57,7 @@ export function restriccionUnicaViolada(error: unknown): string | undefined {
     : undefined
 }
 
-/** Busca la cuenta por su correo ya normalizado, o devuelve null si no existe. */
-export async function buscarPorCorreo(
-  db: Db,
-  correo: string,
-): Promise<CuentaConCredenciales | null> {
+async function buscarCredenciales(db: Db, donde: SQL): Promise<CuentaConCredenciales | null> {
   const [cuenta] = await db
     .select({
       ...columnasCuenta,
@@ -69,8 +65,24 @@ export async function buscarPorCorreo(
       hashContrasena: personal.hashContrasena,
     })
     .from(personal)
-    .where(eq(personal.correo, correo))
+    .where(donde)
   return cuenta ?? null
+}
+
+/** Busca la cuenta por su correo ya normalizado, o devuelve null si no existe. */
+export function buscarPorCorreo(db: Db, correo: string): Promise<CuentaConCredenciales | null> {
+  return buscarCredenciales(db, eq(personal.correo, correo))
+}
+
+/**
+ * Busca la cuenta por su teléfono tal como se escribió. Se comparan los dígitos
+ * con la misma función que el índice único, así que el formato no importa.
+ */
+export function buscarPorTelefono(db: Db, telefono: string): Promise<CuentaConCredenciales | null> {
+  return buscarCredenciales(
+    db,
+    eq(digitosDelTelefono(personal.telefono), digitosDelTelefono(telefono)),
+  )
 }
 
 export async function insertarSesion(db: Db, sesion: NuevaSesion): Promise<void> {

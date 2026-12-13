@@ -23,10 +23,10 @@ function cargar(opciones?: OpcionesDemo) {
   return cargarDemo(baseDePruebas(), opciones)
 }
 
-function iniciarSesion(email: string, password: string) {
+function iniciarSesion(identifier: string, password: string) {
   return request(crearAppDePrueba())
     .post('/api/auth/login')
-    .send({ email, password, remember: false })
+    .send({ identifier, password, remember: false })
 }
 
 /** Cookie de una sesión vigente del admin de la demo, cuya contraseña nadie conoce. */
@@ -105,6 +105,8 @@ describe('cargarDemo: personal, catálogo y clientes', () => {
     const entrada = await iniciarSesion(empleado.correo, empleado.contrasena)
     expect(entrada.status).toBe(200)
     expect(entrada.body).toMatchObject({ rol: 'empleado', estadoCuenta: 'aprobada' })
+    const conTelefono = await iniciarSesion(empleado.telefono, empleado.contrasena)
+    expect(conTelefono.status).toBe(200)
 
     const rechazo = await iniciarSesion(pendiente.correo, pendiente.contrasena)
     expect(rechazo.status).toBe(403)

@@ -67,7 +67,7 @@ async function crearConContrasena(datos: DatosPersonal) {
 function iniciarSesion(correo: string, password = 'prueba123') {
   return request(crearAppDePrueba())
     .post('/api/auth/login')
-    .send({ email: correo, password, remember: false })
+    .send({ identifier: correo, password, remember: false })
 }
 
 async function sesionesDe(personalId: number) {

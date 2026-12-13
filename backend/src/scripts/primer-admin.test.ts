@@ -34,10 +34,10 @@ function sembrar(variables: Record<string, string | undefined> = {}) {
   return ejecutarTarea(sembrarAdmin, { env, fallo })
 }
 
-function iniciarSesion(email: string, password: string) {
+function iniciarSesion(identifier: string, password: string) {
   return request(crearAppDePrueba())
     .post('/api/auth/login')
-    .send({ email, password, remember: false })
+    .send({ identifier, password, remember: false })
 }
 
 async function cuentasDePersonal(): Promise<number> {

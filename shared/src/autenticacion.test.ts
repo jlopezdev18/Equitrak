@@ -22,7 +22,7 @@ function mensajes(schema: z.ZodType, datos: unknown): Record<string, string> {
 }
 
 const loginValido: DatosLogin = {
-  email: 'ana@gmail.com',
+  identifier: 'ana@gmail.com',
   password: 'clave123',
   remember: false,
 }
@@ -40,14 +40,35 @@ const correoInvalido = 'Por favor, ingrese un correo electrónico válido.'
 
 describe('loginSchema', () => {
   it('acepta el login y conserva los valores tal como se escribieron', () => {
-    const datos = { email: '  ana@gmail.com ', password: ' clave123 ', remember: true }
+    const datos = { identifier: '  ana@gmail.com ', password: ' clave123 ', remember: true }
 
     expect(loginSchema.parse(datos)).toEqual(datos)
   })
 
-  it.each(['', 'correo-invalido', 'ana@gmail'])('rechaza el correo %j', (email) => {
-    expect(mensajes(loginSchema, { ...loginValido, email })).toEqual({ email: correoInvalido })
+  it.each(['9999-0000', ' +504 9999 0000 ', '99990000'])('acepta el teléfono %j', (identifier) => {
+    expect(mensajes(loginSchema, { ...loginValido, identifier })).toEqual({})
   })
+
+  it.each(['', '   '])('exige el correo o el teléfono: %j', (identifier) => {
+    expect(mensajes(loginSchema, { ...loginValido, identifier })).toEqual({
+      identifier: 'Por favor, ingrese su correo electrónico o teléfono.',
+    })
+  })
+
+  it.each(['ana@gmail', '@gmail.com', 'ana@'])('rechaza el correo %j', (identifier) => {
+    expect(mensajes(loginSchema, { ...loginValido, identifier })).toEqual({
+      identifier: correoInvalido,
+    })
+  })
+
+  it.each(['correo-invalido', '123456', '9999-00'])(
+    'rechaza lo que no es correo ni teléfono: %j',
+    (identifier) => {
+      expect(mensajes(loginSchema, { ...loginValido, identifier })).toEqual({
+        identifier: 'Por favor, ingrese un correo electrónico o un teléfono válido.',
+      })
+    },
+  )
 
   it('exige la contraseña sin aplicar la longitud mínima del registro', () => {
     expect(mensajes(loginSchema, { ...loginValido, password: '' })).toEqual({

@@ -23,7 +23,7 @@ async function crearCuentaAprobada(datos: Partial<typeof personal.$inferInsert> 
 function iniciarSesion(datos: Partial<DatosLogin> = {}, app = crearAppDePrueba()) {
   return request(app)
     .post('/api/auth/login')
-    .send({ email: 'ana@gmail.com', password: 'prueba123', remember: false, ...datos })
+    .send({ identifier: 'ana@gmail.com', password: 'prueba123', remember: false, ...datos })
 }
 
 /** La cabecera Set-Cookie de la sesión, o undefined si la respuesta no la envía. */
@@ -183,7 +183,7 @@ describe('POST /api/auth/login', () => {
   it('responde 200 con la cuenta y guarda la sesión con el hash del token de la cookie', async () => {
     const { id } = await crearCuentaAprobada()
 
-    const respuesta = await iniciarSesion({ email: ' Ana@Gmail.com ' })
+    const respuesta = await iniciarSesion({ identifier: ' Ana@Gmail.com ' })
 
     expect(respuesta.status).toBe(200)
     expect(respuesta.body).toEqual({
@@ -235,8 +235,41 @@ describe('POST /api/auth/login', () => {
     expect(cookieDeSesion(respuesta)).toMatch(/; HttpOnly; Secure; SameSite=Lax$/)
   })
 
+  it.each(['9999-0000', '99990000', ' +504 9999 0000 ', '50499990000'])(
+    'inicia sesión con el teléfono escrito como %j',
+    async (identifier) => {
+      const { id } = await crearCuentaAprobada()
+
+      const respuesta = await iniciarSesion({ identifier })
+
+      expect(respuesta.status).toBe(200)
+      expect(respuesta.body).toMatchObject({ id })
+      expect(cookieDeSesion(respuesta)).toBeDefined()
+    },
+  )
+
+  it('un empleado sin correo inicia sesión con su teléfono', async () => {
+    const { id } = await crearCuentaAprobada({ correo: null, telefono: '3333-4444' })
+
+    const respuesta = await iniciarSesion({ identifier: '3333-4444' })
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body).toMatchObject({ id, correo: null, rol: 'empleado' })
+  })
+
+  it('un admin también inicia sesión con su teléfono', async () => {
+    const { id } = await crearCuentaAprobada({ rol: 'admin' })
+
+    const respuesta = await iniciarSesion({ identifier: '9999-0000' })
+
+    expect(respuesta.status).toBe(200)
+    expect(respuesta.body).toMatchObject({ id, rol: 'admin' })
+  })
+
   it.each([
-    ['el correo no está registrado', { email: 'otra@gmail.com' }],
+    ['el correo no está registrado', { identifier: 'otra@gmail.com' }],
+    ['el teléfono no está registrado', { identifier: '9999-1111' }],
+    ['la contraseña del teléfono es incorrecta', { identifier: '9999-0000', password: 'otra1234' }],
     ['la contraseña es incorrecta', { password: 'otra1234' }],
     ['la contraseña difiere en espacios', { password: ' prueba123 ' }],
   ])(
@@ -250,7 +283,7 @@ describe('POST /api/auth/login', () => {
       expect(respuesta.body).toEqual({
         error: {
           codigo: 'CREDENCIALES_INVALIDAS',
-          mensaje: 'Correo electrónico o contraseña incorrectos.',
+          mensaje: 'Correo electrónico, teléfono o contraseña incorrectos.',
         },
       })
       expect(cookieDeSesion(respuesta)).toBeUndefined()
@@ -311,11 +344,11 @@ describe('POST /api/auth/login', () => {
   })
 
   it('responde 400 con un mensaje por campo y no crea la sesión si los datos no son válidos', async () => {
-    const respuesta = await iniciarSesion({ email: 'ana@', password: '' })
+    const respuesta = await iniciarSesion({ identifier: 'ana@', password: '' })
 
     expect(respuesta.status).toBe(400)
     expect(respuesta.body.error.campos).toEqual({
-      email: 'Por favor, ingrese un correo electrónico válido.',
+      identifier: 'Por favor, ingrese un correo electrónico válido.',
       password: 'Por favor, ingrese su contraseña.',
     })
     expect(cookieDeSesion(respuesta)).toBeUndefined()
