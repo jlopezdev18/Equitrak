@@ -108,7 +108,7 @@ describe('Lista de órdenes de mantenimiento', () => {
     )
   })
 
-  it('MAN-23: cambiar de pestaña lo hace con una transición de vista', async () => {
+  it('MAN-24: cambiar de pestaña lo hace con una transición de vista', async () => {
     const { user } = renderMantenimientoRoute('/mantenimiento', {
       [`GET ${abiertas}`]: paginaDeOrdenes([abiertaEnLista]),
       [`GET ${cerradas}`]: paginaDeOrdenes([cerradaEnLista]),
