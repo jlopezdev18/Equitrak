@@ -17,8 +17,8 @@ function summaryOf(total: number, pendingOnly: boolean): string {
 
 /**
  * Vista «Personal», solo para el admin (ADR 0006): crea a los empleados (JOS-73),
- * aprueba o rechaza las cuentas pendientes, cambia el rol, desactiva o reactiva a
- * los miembros y les genera una contraseña temporal. La API aplica las mismas reglas.
+ * aprueba o rechaza las cuentas pendientes, desactiva o reactiva a los miembros y
+ * les genera una contraseña temporal. La API aplica las mismas reglas.
  */
 export default function PersonalPage() {
   const { datos, pagina, limite, total } = useLoaderData<typeof personalLoader>()
@@ -62,7 +62,7 @@ export default function PersonalPage() {
       <h1>Personal</h1>
       <p>
         Cree las cuentas de los empleados, apruebe las cuentas creadas desde el registro y gestione
-        el rol y el acceso del personal.
+        el acceso del personal.
       </p>
       <NuevoEmpleado />
       <nav className="personal-filter" aria-label="Filtrar personal">

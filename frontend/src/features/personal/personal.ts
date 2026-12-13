@@ -4,7 +4,6 @@ import {
   type DatosNuevoEmpleado,
   type MiembroPersonal,
   type PaginaPersonal,
-  type Rol,
 } from '@equitrak/shared'
 import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router'
 
@@ -17,7 +16,6 @@ export type PersonalSubmission =
       intent: 'aprobar' | 'rechazar' | 'desactivar' | 'reactivar' | 'contrasenaTemporal'
       id: number
     }
-  | { intent: 'cambiarRol'; id: number; rol: Rol }
   | { intent: 'crearEmpleado'; empleado: DatosNuevoEmpleado }
 
 /** Contraseña temporal recién generada, que la vista muestra una sola vez. */
@@ -81,8 +79,6 @@ function requestFor(submission: PersonalSubmission): { url: string; init: Reques
     case 'aprobar':
     case 'rechazar':
       return { url: `${miembro}/aprobacion`, init: json('POST', { decision: submission.intent }) }
-    case 'cambiarRol':
-      return { url: miembro, init: json('PATCH', { rol: submission.rol }) }
     case 'desactivar':
       return { url: miembro, init: json('PATCH', { activo: false }) }
     case 'reactivar':
@@ -95,15 +91,13 @@ function requestFor(submission: PersonalSubmission): { url: string; init: Reques
 /** Aviso tras una acción correcta, con el miembro que devolvió la API. */
 function successMessage(
   { intent }: PersonalSubmission,
-  { nombreCompleto, rol }: MiembroPersonal,
+  { nombreCompleto }: MiembroPersonal,
 ): string {
   switch (intent) {
     case 'aprobar':
       return `Se aprobó la cuenta de ${nombreCompleto}. Ya puede iniciar sesión.`
     case 'rechazar':
       return `Se rechazó la cuenta de ${nombreCompleto}.`
-    case 'cambiarRol':
-      return `${nombreCompleto} ahora es ${rol}. Se cerraron sus sesiones y deberá iniciar sesión de nuevo.`
     case 'desactivar':
       return `Se desactivó a ${nombreCompleto} y se cerraron sus sesiones.`
     case 'reactivar':
@@ -124,8 +118,8 @@ async function errorResult(response: Response): Promise<PersonalActionResult> {
 }
 
 /**
- * Crea un empleado, o aprueba, rechaza, cambia el rol, desactiva o reactiva a un
- * miembro del personal, o le genera una contraseña temporal. Esta solo vive en el resultado de la
+ * Crea un empleado, o aprueba, rechaza, desactiva o reactiva a un miembro del
+ * personal, o le genera una contraseña temporal. Esta solo vive en el resultado de la
  * action: no se guarda en ningún otro sitio.
  */
 export async function personalAction({

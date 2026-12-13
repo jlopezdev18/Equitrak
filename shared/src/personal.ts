@@ -35,16 +35,19 @@ export const aprobacionSchema = z.object({
 
 export type DatosAprobacion = z.infer<typeof aprobacionSchema>
 
-/** Cambiar el rol o desactivar y reactivar a un miembro: `PATCH /api/personal/:id`. */
-export const cambioPersonalSchema = z
-  .strictObject({
-    rol: z.enum(['admin', 'empleado'], 'El rol debe ser admin o empleado.').optional(),
-    activo: z.boolean('Indique si la cuenta queda activa.').optional(),
-  })
-  .refine(
-    ({ rol, activo }) => rol !== undefined || activo !== undefined,
-    'Indique el rol o el estado que desea cambiar.',
-  )
+/**
+ * Desactivar o reactivar a un miembro: `PATCH /api/personal/:id`. El rol no se
+ * cambia: admins y empleados son cuentas distintas (JOS-73).
+ */
+export const cambioPersonalSchema = z.strictObject(
+  { activo: z.boolean('Indique si la cuenta queda activa.') },
+  {
+    error: (issue) =>
+      issue.code === 'unrecognized_keys'
+        ? 'Solo se puede activar o desactivar la cuenta.'
+        : undefined,
+  },
+)
 
 export type CambioPersonal = z.infer<typeof cambioPersonalSchema>
 

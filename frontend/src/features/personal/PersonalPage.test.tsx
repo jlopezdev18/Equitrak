@@ -173,21 +173,17 @@ describe('Vista «Personal»', () => {
     ])
   })
 
-  it('PER-07: cambiar el rol envía el nuevo rol y avisa que debe volver a iniciar sesión', async () => {
-    const { user, fetchSpy } = await renderPersonal('/personal', {
-      'PATCH /api/personal/3': { status: 200, body: { ...beto, rol: 'admin' } },
-    })
-
-    await user.click(
-      rowOf('Beto Rivera').getByRole('button', { name: 'Hacer admin a Beto Rivera' }),
-    )
+  it('PER-07: no ofrece cambiar el rol: admins y empleados son cuentas distintas', async () => {
+    const otroAdmin = { ...beto, id: 5, nombreCompleto: 'Diana Paz', rol: 'admin' }
+    await renderPersonal('/personal', { 'GET /api/personal': page([yo, beto, otroAdmin]) })
 
     expect(
-      await screen.findByText(
-        'Beto Rivera ahora es admin. Se cerraron sus sesiones y deberá iniciar sesión de nuevo.',
-      ),
-    ).toBeInTheDocument()
-    expect(bodiesSent(fetchSpy, 'PATCH', '/api/personal/3')).toEqual([{ rol: 'admin' }])
+      screen.queryByRole('button', { name: /^Hacer (admin|empleado)/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      rowOf('Beto Rivera').getByRole('button', { name: 'Desactivar a Beto Rivera' }),
+    ).toBeVisible()
+    expect(rowOf('Diana Paz').getByRole('button', { name: 'Desactivar a Diana Paz' })).toBeVisible()
   })
 
   it('PER-08: desactivar y reactivar a un miembro', async () => {
@@ -214,7 +210,7 @@ describe('Vista «Personal»', () => {
     ])
   })
 
-  it('PER-09: la fila de la propia cuenta no permite desactivarse ni cambiarse el rol', async () => {
+  it('PER-09: la fila de la propia cuenta no permite desactivarse', async () => {
     await renderPersonal()
 
     const row = rowOf('Ana López')

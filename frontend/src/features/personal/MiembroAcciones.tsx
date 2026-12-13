@@ -110,12 +110,13 @@ interface MiembroAccionesProps {
 
 /**
  * Acciones del admin sobre otro miembro. Una cuenta pendiente se aprueba o se
- * rechaza; una rechazada solo se puede aprobar. Una aprobada cambia de rol y se
- * desactiva o reactiva, y si está activa recibe una contraseña temporal. Las
- * acciones nuevas se añaden aquí.
+ * rechaza; una rechazada solo se puede aprobar. Una aprobada se desactiva o
+ * reactiva, y si está activa recibe una contraseña temporal. El rol no se cambia:
+ * admins y empleados son cuentas distintas (JOS-73). Las acciones nuevas se
+ * añaden aquí.
  */
 export default function MiembroAcciones({ miembro, busy, onAction }: MiembroAccionesProps) {
-  const { id, nombreCompleto: name, estadoCuenta, activo, rol } = miembro
+  const { id, nombreCompleto: name, estadoCuenta, activo } = miembro
 
   if (estadoCuenta === 'pendiente') {
     return (
@@ -141,16 +142,8 @@ export default function MiembroAcciones({ miembro, busy, onAction }: MiembroAcci
     )
   }
 
-  const otherRol = rol === 'admin' ? 'empleado' : 'admin'
   return (
     <div className="personal-actions">
-      <ActionButton
-        name={name}
-        busy={busy}
-        onClick={() => onAction({ intent: 'cambiarRol', id, rol: otherRol })}
-      >
-        {`Hacer ${otherRol}`}
-      </ActionButton>
       <ActionButton
         name={name}
         busy={busy}

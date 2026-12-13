@@ -70,10 +70,10 @@ export async function decidirAprobacion(
 }
 
 /**
- * Cambia el rol o desactiva y reactiva a un miembro aprobado. Desactivarlo o
- * cambiarle el rol borra sus sesiones, así que su siguiente petición ya no tiene
- * sesión (ADR 0006). Un admin no puede desactivarse ni quitarse el rol a sí mismo,
- * lo que además garantiza que siempre quede un admin activo.
+ * Desactiva o reactiva a un miembro aprobado. Desactivarlo borra sus sesiones,
+ * así que su siguiente petición ya no tiene sesión (ADR 0006). Un admin no puede
+ * desactivarse a sí mismo, lo que además garantiza que siempre quede un admin
+ * activo. El rol no se cambia: admins y empleados son cuentas distintas (JOS-73).
  */
 export async function cambiarMiembro(
   db: Db,
@@ -84,19 +84,12 @@ export async function cambiarMiembro(
   const miembro = await miembroExistente(db, id)
   if (miembro.estadoCuenta === 'pendiente') throw cuentaPendiente()
 
-  const desactiva = cambio.activo === false && miembro.activo
-  const cambiaRol = cambio.rol !== undefined && cambio.rol !== miembro.rol
-  if (id === actorId && (desactiva || cambiaRol)) {
-    throw new ErrorApp(
-      409,
-      'CAMBIO_PROPIO',
-      'No puede desactivarse ni quitarse el rol de admin a sí mismo.',
-    )
+  const desactiva = !cambio.activo && miembro.activo
+  if (id === actorId && desactiva) {
+    throw new ErrorApp(409, 'CAMBIO_PROPIO', 'No puede desactivarse a sí mismo.')
   }
 
-  const guardado = await actualizarMiembro(db, id, cambio, {
-    borrarSesiones: desactiva || cambiaRol,
-  })
+  const guardado = await actualizarMiembro(db, id, cambio, { borrarSesiones: desactiva })
   if (!guardado) throw miembroNoEncontrado()
   return guardado
 }

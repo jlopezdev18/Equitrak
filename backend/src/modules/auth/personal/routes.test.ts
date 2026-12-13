@@ -397,26 +397,30 @@ describe('POST /api/personal/:id/aprobacion', () => {
 })
 
 describe('PATCH /api/personal/:id', () => {
-  it('cambia el rol de un empleado a admin y borra sus sesiones', async () => {
-    const { cambiar } = await comoAdmin()
-    const { miembro, cookie } = await conSesion({ rol: 'empleado' })
+  // JOS-73: admins y empleados son cuentas distintas.
+  it.each<[string, DatosPersonal, object]>([
+    ['un empleado', { rol: 'empleado' }, { rol: 'admin', activo: true }],
+    ['un admin', { rol: 'admin' }, { rol: 'empleado', activo: true }],
+  ])(
+    'responde 400 y no cambia el rol de %s ni cierra sus sesiones',
+    async (_caso, datos, cambio) => {
+      const { cambiar } = await comoAdmin()
+      const { miembro, cookie } = await conSesion(datos)
 
-    const respuesta = await cambiar(miembro.id, { rol: 'admin' })
+      const respuesta = await cambiar(miembro.id, cambio)
 
-    expect(respuesta.status).toBe(200)
-    expect(respuesta.body).toMatchObject({ id: miembro.id, rol: 'admin', activo: true })
-    expect(await sesionesDe(miembro.id)).toEqual([])
-    expect(await estadoDeLaSesion(cookie)).toBe(401)
-  })
-
-  it('quita el rol de admin a otro admin', async () => {
-    const { cambiar } = await comoAdmin()
-    const { miembro } = await conSesion({ rol: 'admin' })
-
-    const respuesta = await cambiar(miembro.id, { rol: 'empleado' })
-
-    expect(respuesta.body).toMatchObject({ rol: 'empleado' })
-  })
+      expect(respuesta.status).toBe(400)
+      expect(respuesta.body.error.campos).toEqual({
+        datos: 'Solo se puede activar o desactivar la cuenta.',
+      })
+      const [guardado] = await baseDePruebas()
+        .select()
+        .from(personal)
+        .where(eq(personal.id, miembro.id))
+      expect(guardado.rol).toBe(datos.rol)
+      expect(await estadoDeLaSesion(cookie)).toBe(200)
+    },
+  )
 
   it('desactiva a un miembro, que pierde la sesión en su siguiente petición y no puede volver a entrar', async () => {
     const { admin, cambiar } = await comoAdmin()
@@ -446,19 +450,16 @@ describe('PATCH /api/personal/:id', () => {
     expect((await iniciarSesion('beto@gmail.com')).status).toBe(200)
   })
 
-  it.each<[string, object]>([
-    ['desactivarse', { activo: false }],
-    ['quitarse el rol de admin', { rol: 'empleado' }],
-  ])('un admin no puede %s a sí mismo', async (_caso, cambio) => {
+  it('un admin no puede desactivarse a sí mismo', async () => {
     const { admin, cambiar } = await comoAdmin()
 
-    const respuesta = await cambiar(admin.id, cambio)
+    const respuesta = await cambiar(admin.id, { activo: false })
 
     expect(respuesta.status).toBe(409)
     expect(respuesta.body).toEqual({
       error: {
         codigo: 'CAMBIO_PROPIO',
-        mensaje: 'No puede desactivarse ni quitarse el rol de admin a sí mismo.',
+        mensaje: 'No puede desactivarse a sí mismo.',
       },
     })
     const [guardado] = await baseDePruebas()
@@ -472,7 +473,7 @@ describe('PATCH /api/personal/:id', () => {
   it('un cambio que no altera nada en la propia cuenta responde 200 y conserva la sesión', async () => {
     const { admin, cambiar } = await comoAdmin()
 
-    const respuesta = await cambiar(admin.id, { rol: 'admin', activo: true })
+    const respuesta = await cambiar(admin.id, { activo: true })
 
     expect(respuesta.status).toBe(200)
     expect(await sesionesDe(admin.id)).toHaveLength(1)
@@ -482,7 +483,7 @@ describe('PATCH /api/personal/:id', () => {
     const { cambiar } = await comoAdmin()
     const pendiente = await crearPersonal()
 
-    const respuesta = await cambiar(pendiente.id, { rol: 'admin' })
+    const respuesta = await cambiar(pendiente.id, { activo: false })
 
     expect(respuesta.status).toBe(409)
     expect(respuesta.body).toEqual({
@@ -501,7 +502,7 @@ describe('PATCH /api/personal/:id', () => {
 
     expect(respuesta.status).toBe(400)
     expect(respuesta.body.error.campos).toEqual({
-      datos: 'Indique el rol o el estado que desea cambiar.',
+      activo: 'Indique si la cuenta queda activa.',
     })
   })
 
