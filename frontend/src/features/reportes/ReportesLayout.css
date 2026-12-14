@@ -1,0 +1,43 @@
+/*
+ * Marco de los reportes (ReportesLayout): la fila de las pestañas con su icono y
+ * el botón «Imprimir», y la versión impresa. El estilo base de las pestañas y su
+ * subrayado está en `reportes.css`.
+ */
+
+/* Layout: las pestañas ocupan lo que queda junto al botón; en móvil, el botón baja. */
+.reportes .reportes-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-4);
+  margin-block-end: var(--space-4);
+}
+
+.reportes .reportes-cabecera .reportes-tabs {
+  flex: 1 1 20rem;
+  min-inline-size: 0;
+  margin-block-end: 0;
+}
+
+.reportes .reportes-cabecera .reportes-imprimir {
+  flex: none;
+  margin-block-end: var(--space-1);
+}
+
+/* Campos: el icono de cada pestaña, del color de su texto. */
+.reportes .reportes-tabs a {
+  gap: var(--space-2);
+}
+
+.reportes .reportes-tabs a svg {
+  flex-shrink: 0;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+/* Impresión: sin pestañas ni botón; el resto de la versión impresa está en reportes.css. */
+@media print {
+  .reportes .reportes-cabecera {
+    display: none;
+  }
+}
