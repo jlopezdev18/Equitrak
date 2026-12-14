@@ -1,8 +1,8 @@
 # Mantenimiento: órdenes de mantenimiento
 
-**Card:** JOS-54. **Estado:** implementado con pruebas automatizadas; revisión
-visual completada (MAN-22, JOS-64); pendiente la de las transiciones
-entre pestañas (MAN-25).
+**Card:** JOS-54; la lista como tarjetas, JOS-80. **Estado:** implementado con
+pruebas automatizadas; revisión visual completada (MAN-22, JOS-64, y MAN-35,
+JOS-80); pendiente la de las transiciones entre pestañas (MAN-25).
 
 ## 1. Objetivo
 
@@ -135,17 +135,47 @@ provisional de Mantenimiento. Los datos llegan con loaders y las órdenes se
 abren y cierran con actions (ADR 0007).
 
 - `/mantenimiento`: la lista, con «Abrir orden».
-  - Pestañas «Abiertas» y «Cerradas» (`aria-current="page"` en la elegida). El
-    estado vive en la URL (`?estado=cerrada`), y la paginación lo conserva.
-    Al cambiar de pestaña, el subrayado se desliza y la lista se funde con la
-    otra (`<ViewTransition>` de React); paginar no anima nada, y con
+  - Pestañas «Abiertas», «Cerradas» y «Todas» (`PestanasDeFiltro`, una
+    navegación «Estado de las órdenes» con `aria-current="page"` en la
+    elegida). La pestaña vive en la URL (`?estado=cerrada`, `?estado=todas`),
+    y la paginación la conserva. «Todas» pide la lista sin `estado`, que la API
+    responde con las abiertas y las cerradas. Al cambiar de pestaña, el fondo
+    de la elegida se desliza y la lista se funde con la otra
+    (`<ViewTransition>` de React); paginar no anima nada, y con
     `prefers-reduced-motion: reduce` no hay animación.
   - Una región `status` cuenta las órdenes, o avisa si no hay. Sin órdenes, un
-    estado vacío ofrece «Abrir una orden» (abiertas) o «Ver órdenes abiertas»
-    (cerradas). La paginación es la compartida (`Paginacion`).
-  - La tabla muestra el número (enlace al detalle), el equipo, el tipo, la
-    descripción y la apertura; en las abiertas, quién la abrió, y en las
-    cerradas, el cierre y el coste.
+    estado vacío ofrece «Abrir una orden» (abiertas y todas) o «Ver órdenes
+    abiertas» (cerradas). La paginación es la compartida (`Paginacion`).
+  - Las órdenes son tarjetas (`TarjetaDeOrden`) en una lista con el nombre de
+    la pestaña («Órdenes abiertas», «Órdenes cerradas» o «Todas las
+    órdenes»), en una rejilla de una columna en el teléfono y de dos o más en
+    pantallas anchas. Cada tarjeta es un `article` con su encabezado «Orden
+    n.º N», que enlaza al detalle, y muestra:
+    - el tipo como badge (Correctiva en naranja, Preventiva en verde) y, en
+      «Todas», también el estado (Abierta o Cerrada);
+    - el equipo, con su código debajo, y la descripción;
+    - los días abierta, contados desde `fechaApertura` hasta hoy en
+      Tegucigalpa («Abierta hoy», «Abierta ayer», «Abierta hace 6 días»). Si
+      ya se cerró, hasta su cierre («Estuvo abierta 2 días»);
+    - la apertura y, en las abiertas, quién la abrió y el coste anotado
+      («Sin anotar» si no hay); en las cerradas, el cierre y el coste final;
+    - en las abiertas, «Cerrar orden», que lleva al detalle de la orden, donde
+      se cierra con su coste final. Su nombre accesible incluye el número
+      («Cerrar orden n.º 3»).
+  - **Aviso de días abierta:** una orden abierta **más de 7 días**
+    (`UMBRAL_DE_DIAS_ABIERTA` en `frontend/src/features/mantenimiento/formato.ts`)
+    muestra sus días en rojo, con un icono de aviso en lugar del reloj, y los
+    lectores de pantalla oyen «(más de 7 días)». Una semana es lo que dura un
+    alquiler típico: pasado ese plazo el equipo ya se ha perdido al menos un
+    alquiler y conviene revisar por qué sigue en el taller. En la maqueta, 4
+    días no se marcan y 12 sí. Las cerradas no se marcan, porque ya no
+    retienen el equipo.
+  - Al final de la lista de abiertas y de todas, una tarjeta punteada «Abrir
+    orden de mantenimiento» lleva al formulario. En las cerradas no aparece.
+  - Quedan fuera las reservas afectadas en cada tarjeta y el resumen superior
+    de la maqueta (órdenes abiertas por tipo, coste anotado total y reservas
+    afectadas): la lista no trae esos datos, y calcularlos pediría cambiar la
+    API.
 - `/mantenimiento/nueva`: formulario con react-hook-form y
   `aperturaOrdenSchema`, con migas de pan («Mantenimiento › Abrir orden»).
   - Dos secciones numeradas (JOS-78): «Equipo y tipo de orden», con Equipo
@@ -188,9 +218,9 @@ y, los de la API, en
 
 | ID     | Acción o condición                                                       | Resultado observable                                                                                                       |
 | ------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| MAN-01 | Pulsar «Mantenimiento» en la navegación.                                 | Lista de órdenes abiertas con su equipo, tipo, apertura y quién la abrió; «Abiertas» es la pestaña actual.                 |
-| MAN-02 | Pulsar «Cerradas».                                                       | Órdenes cerradas con su fecha de cierre y el coste `L 2,500.00`.                                                           |
-| MAN-03 | Abrir `/mantenimiento` sin órdenes abiertas.                             | «No hay órdenes abiertas.», sin tabla, con «Abrir orden» y el estado vacío «Abrir una orden».                              |
+| MAN-01 | Pulsar «Mantenimiento» en la navegación.                                 | Una tarjeta por orden abierta con su equipo, tipo, días abierta, apertura y quién la abrió; «Abiertas» es la actual.       |
+| MAN-02 | Pulsar «Cerradas».                                                       | Tarjetas de las cerradas con su apertura, su cierre y el coste `L 2,500.00`, sin «Cerrar orden».                           |
+| MAN-03 | Abrir `/mantenimiento` sin órdenes abiertas.                             | «No hay órdenes abiertas.», sin tarjetas, con «Abrir orden» y el estado vacío «Abrir una orden».                           |
 | MAN-04 | Pasar a la página siguiente de las cerradas.                             | «Mostrando 1–20 de 45»; «Página 2 de 3», y «Anterior» conserva `?estado=cerrada`.                                          |
 | MAN-05 | Abrir el formulario.                                                     | Equipo ofrece los que pueden recibir una orden, con «(en mantenimiento)» si ya lo están; Tipo, los dos.                    |
 | MAN-06 | Abrir una orden correctiva para EXC-001.                                 | Se envía el id numérico y la descripción sin espacios externos, y se abre el detalle de la orden.                          |
@@ -212,6 +242,15 @@ y, los de la API, en
 | MAN-23 | Leer las órdenes del equipo con un lector de pantalla.                   | Una sola región «Órdenes de mantenimiento», con una lista del mismo nombre.                                                |
 | FRM-04 | Abrir «Abrir orden de mantenimiento», desde la lista o desde un equipo.  | Secciones «Equipo y tipo de orden» y «Trabajo a realizar»; «Cancelar» lleva a la lista o al detalle del equipo.            |
 | MAN-24 | Pulsar «Cerradas» desde las abiertas.                                    | El cambio se hace con una transición de vista (`document.startViewTransition`).                                            |
+| MAN-26 | Con la fecha simulada, contar los días de una orden.                     | Desde `fechaApertura` hasta hoy en Tegucigalpa (6 días del 7 al 13); en una cerrada, hasta su cierre.                      |
+| MAN-27 | Comparar los días con el umbral.                                         | `UMBRAL_DE_DIAS_ABIERTA` es 7: con 7 días no pasa, con 8 sí.                                                               |
+| MAN-28 | Ver la tarjeta de una orden abierta.                                     | `article` «Orden n.º 3» con su encabezado enlazado, tipo, equipo, código, descripción, días, apertura y coste.             |
+| MAN-29 | Buscar «Cerrar orden» en una tarjeta abierta.                            | «Cerrar orden n.º 3» lleva a `/mantenimiento/3`, donde se cierra con el coste final.                                       |
+| MAN-30 | Ver órdenes abiertas hace 7 y 8 días.                                    | Con 7 no hay aviso; con 8, «Abierta hace 8 días (más de 7 días)».                                                          |
+| MAN-31 | Ver la tarjeta de una orden cerrada.                                     | «Estuvo abierta 2 días», apertura, cierre y coste final, sin «Cerrar orden» ni aviso.                                      |
+| MAN-32 | Ver una tarjeta en «Todas».                                              | Muestra también el estado (Abierta o Cerrada).                                                                             |
+| MAN-33 | Pulsar «Todas», paginarla y abrirla sin órdenes.                         | Pide la lista sin `estado`; «Todas las órdenes» con su estado; la paginación conserva `?estado=todas`; «Sin órdenes».      |
+| MAN-34 | Ver el final de la lista de abiertas.                                    | La tarjeta punteada «Abrir orden de mantenimiento» lleva a `/mantenimiento/nueva`.                                         |
 
 La API se prueba contra PostgreSQL real, con el rol de la API:
 
@@ -250,13 +289,18 @@ La API se prueba contra PostgreSQL real, con el rol de la API:
 | ID     | Comprobación                                                                                  | Resultado esperado                                                                                                                                                      |
 | ------ | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | MAN-22 | Revisar la lista, el formulario, el detalle con el aviso y el cierre en escritorio y a 320px. | Pestañas con objetivos de 44px y la elegida subrayada, tabla con desplazamiento horizontal, aviso de reservas legible, botones a todo el ancho en móvil y foco visible. |
-| MAN-25 | Cambiar de pestaña, con y sin `prefers-reduced-motion: reduce`.                               | El subrayado se desliza a la pestaña nueva y la lista se funde con la otra; con movimiento reducido, cambia sin animación. Paginar no anima nada.                       |
+| MAN-25 | Cambiar de pestaña, con y sin `prefers-reduced-motion: reduce`.                               | El fondo de la pestaña elegida se desliza a la nueva y la lista se funde con la otra; con movimiento reducido, cambia sin animación. Paginar no anima nada.             |
+| MAN-35 | Revisar las tarjetas de abiertas y de todas a 1440 y 375 px.                                  | Dos columnas en escritorio y una en el teléfono, sin desbordar; días en rojo pasado el umbral; borde de tipo y botón a todo el ancho en el teléfono; foco visible.      |
 
 **Estado de MAN-22:** completado (JOS-64), en Chrome a 1440, 375 y 320 px, con
 las órdenes abiertas y cerradas, el formulario con errores, una orden abierta y
 una cerrada. En el detalle del equipo, la región de la tabla repetía el nombre
 de la sección; ahora se llama «Tabla de órdenes de mantenimiento» (MAN-23).
 Desde JOS-78 esas órdenes son una lista compacta, sin tabla.
+
+**Estado de MAN-35:** completado (JOS-80) con Playwright y la API simulada, en
+Chromium a 1440 y 375 px, con cinco órdenes abiertas (una de 12 días) y una
+cerrada. Ninguna vista desborda la página y el foco de «Cerrar orden» se ve.
 
 **Estado de MAN-25:** pendiente. jsdom no aplica el CSS ni anima las
 transiciones, así que las pruebas automatizadas no lo cubren.
