@@ -1,17 +1,22 @@
 # Dashboard del personal
 
-**Card:** JOS-59. **Estado:** implementado con pruebas automatizadas; revisión
-visual completada (DASH-07, JOS-64).
+**Cards:** JOS-59 y JOS-76 (renovación visual). **Estado:** implementado con
+pruebas automatizadas; la revisión visual de JOS-76 (DASH-07) está pendiente.
 
 ## 1. Objetivo
 
 El dashboard es la primera pantalla tras iniciar sesión. El personal ve ahí,
 sin SMS (ADR 0009), los **alquileres vencidos** y el trabajo del día:
 
-- El número de equipos en cada **estado mostrado**: disponible, reservado,
-  alquilado, en mantenimiento y fuera de servicio.
-- Las líneas vencidas, con su cliente, su equipo, su obra y sus días de atraso.
-- Las **entregas** y **devoluciones** previstas para hoy y mañana.
+- Un saludo según la hora, con la fecha de hoy.
+- El **inventario**: el número de equipos en cada **estado mostrado**
+  (disponible, reservado, alquilado, en mantenimiento y fuera de servicio), con
+  su porcentaje y una barra de proporción.
+- Un aviso con las líneas vencidas, con su cliente, su equipo, su obra y sus
+  días de atraso.
+- La **agenda**: las **entregas** y **devoluciones** previstas para hoy y
+  mañana, en pestañas.
+- Los **accesos rápidos** a las tareas frecuentes que permite su rol.
 
 Cada elemento enlaza a su detalle: un total, a la lista de equipos filtrada por
 ese estado, y cada línea, al detalle de su alquiler.
@@ -116,24 +121,53 @@ llevan ahí, y `/` lleva al login, que con una sesión vigente pasa al dashboard
 renderizado (`login.html`, ADR 0014). Los datos llegan con `dashboardLoader`
 (ADR 0007).
 
-- **Equipos por estado:** un enlace por estado, con su nombre y su total, a
-  `/equipos?estado=…`. El color del borde acompaña al texto, nunca lo sustituye.
-  Sin equipos: «Aún no hay equipos registrados.» y «Registrar un equipo».
-- **Alquileres vencidos:** una tarjeta por línea con «Alquiler n.º N» (enlace al
-  detalle), el cliente, el equipo (`EXC-001 · Excavadora CAT 320`), la obra y
-  «10 días de atraso» (o «1 día de atraso»), en el orden de la API. Sin
-  vencidos: «No hay alquileres vencidos.».
-- **Hoy** y **Mañana:** cada una con su fecha (`<time>`, «8 dic 2026») y las
-  subsecciones «Entregas» y «Devoluciones», con las mismas tarjetas. Si una está
-  vacía: «No hay entregas previstas para hoy.», «No hay devoluciones previstas
-  para mañana.», etc.
+La vista sigue la maqueta «Después · Dashboard» (JOS-76), sin su buscador
+global ni las horas de la agenda, porque la API no las da. Cada bloque es una
+tarjeta (`Card`) y una región nombrada por su encabezado (`aria-labelledby`), en
+este orden:
+
+- **Saludo** (`PageHeader`): el `h1` es «Buenos días, José», con el primer
+  nombre de la cuenta. Se calcula durante el render con la hora de entrada a la
+  vista en Tegucigalpa, no la del navegador: «Buenos días» de 5:00 a 11:59,
+  «Buenas tardes» de 12:00 a 18:59 y «Buenas noches» el resto
+  (`saludoSegunLaHora` en `saludo.ts`). Debajo, la fecha de hoy que da la API
+  (`<time>`, «Martes, 8 de diciembre de 2026»), y a la derecha, «Nueva reserva».
+  La cuenta ya no se repite aquí: está en el menú de la cuenta de la barra
+  lateral ([layout.md](layout.md)).
+- **Alquileres vencidos:** un aviso con fondo de peligro y un icono, que solo
+  aparece si hay alguno. Resume «2 equipos sin devolver. El más atrasado lleva
+  10 días.» (en singular con uno) y lista cada línea en una fila compacta:
+  «Alquiler n.º N» (enlace al detalle), el cliente, el equipo
+  (`EXC-001 · Excavadora CAT 320`) y la obra, con la etiqueta «10 días de
+  atraso» (o «1 día de atraso»), en el orden de la API.
+- **Inventario:** el total de equipos, «Ver todos los equipos» (`/equipos`), una
+  barra con la proporción de cada estado y una tarjeta por estado con su icono,
+  su nombre, su total y «48 % del inventario», enlazada a `/equipos?estado=…`.
+  La barra es decorativa (`aria-hidden`): los mismos datos están en las
+  tarjetas, y el color acompaña siempre al texto. Sus anchos van en atributos
+  del SVG, sin estilos en línea. Sin equipos: «Aún no hay equipos registrados.»
+  y «Registrar un equipo», sin barra ni tarjetas.
+- **Agenda:** pestañas «Hoy» y «Mañana», cada una con el número de líneas del
+  día (patrón de pestañas de WAI-ARIA: `tablist` «Día de la agenda», `tab` y
+  `tabpanel`). Las flechas izquierda y derecha cambian de día de forma circular,
+  Inicio y Fin van a la primera y la última, y el foco sigue a la pestaña
+  elegida; solo la pestaña activa está en el orden de tabulación. El panel
+  muestra la fecha (`<time>`, «8 dic 2026») y las líneas del día en filas
+  compactas, primero las entregas y luego las devoluciones, cada una con la
+  etiqueta «Entrega» o «Devolución». Sin trabajo: «No hay entregas ni
+  devoluciones previstas para hoy.» (o «para mañana.»).
+- **Accesos rápidos:** «Nueva reserva» (`/alquileres/nuevo`), «Registrar
+  equipo» (`/equipos/nuevo`), «Nuevo cliente» (`/clientes/nuevo`) y «Registrar
+  pago» (`/facturas?pago=pendiente`, porque el pago se registra en el detalle de
+  cada factura). Son del trabajo diario de todo el personal (la API no las
+  restringe). El admin ve además «Crear empleado» (`/personal`), que la API
+  rechaza a un empleado.
 - Si la API falla, «No se pudo cargar el dashboard» aparece dentro del layout,
   con «Reintentar».
-- Cada sección es una región nombrada por su encabezado (`aria-labelledby`).
-- **Móvil:** todo va en una columna, con los totales en dos columnas y las
-  tarjetas apiladas; desde 40rem, los totales en tres columnas, y desde 64rem,
-  en cinco, con Hoy y Mañana lado a lado. Los enlaces tienen al menos 44px de
-  alto.
+- **Móvil:** todo va en una columna, con los estados en dos columnas y los
+  accesos en dos; desde 40rem, los estados en tres columnas, y desde 64rem, en
+  cinco, con la agenda y los accesos rápidos lado a lado (2:1). Los enlaces y
+  las pestañas tienen al menos 44px de alto.
 
 ## 5. Casos de prueba
 
@@ -144,16 +178,25 @@ y, los de la API, en
 [agenda.test.ts](../backend/src/modules/alquileres/agenda.test.ts) e
 [index.test.ts](../backend/src/modules/alquileres/index.test.ts).
 
-| ID      | Acción o condición                                               | Resultado observable                                                                                                                                       |
-| ------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| DASH-01 | Abrir `/dashboard`.                                              | Un enlace por estado con su total («Reservado 3» → `/equipos?estado=reservado`); se pide `GET /api/dashboard` una vez.                                     |
-| DASH-02 | Abrir el dashboard con dos líneas vencidas.                      | Aparecen en el orden de la API con cliente, equipo, obra y «10 días de atraso» / «1 día de atraso», y enlace al alquiler.                                  |
-| DASH-03 | Abrir el dashboard con trabajo para hoy y mañana.                | «Hoy» y «Mañana» con su fecha, sus entregas y devoluciones enlazadas al alquiler, y el aviso en la subsección vacía.                                       |
-| DASH-04 | Abrir el dashboard sin equipos ni alquileres.                    | «Aún no hay equipos registrados.» con «Registrar un equipo», «No hay alquileres vencidos.» y un aviso por cada subsección.                                 |
-| DASH-05 | Pulsar «Alquiler n.º 9» en los vencidos.                         | Se abre el detalle del alquiler n.º 9.                                                                                                                     |
-| DASH-06 | La API responde 500.                                             | «No se pudo cargar el dashboard» dentro del layout, con «Reintentar» hacia `/dashboard`.                                                                   |
-| DASH-08 | Recorrer las regiones de Hoy y Mañana con un lector de pantalla. | «Entregas de hoy», «Devoluciones de hoy», «Entregas de mañana» y «Devoluciones de mañana»; los títulos visibles siguen siendo «Entregas» y «Devoluciones». |
-| DASH-09 | Abrir el dashboard con una cuenta sin correo.                    | «Sesión iniciada como …» muestra su teléfono en lugar del correo (JOS-73).                                                                                 |
+| ID      | Acción o condición                                                     | Resultado observable                                                                                                                                                    |
+| ------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DASH-01 | Abrir `/dashboard`.                                                    | «Inventario» con «25 equipos» y un enlace por estado con su total y su porcentaje («Reservado 3 12 % del inventario» → `/equipos?estado=reservado`); una sola petición. |
+| DASH-01 | Abrir el dashboard con 1, 1 y 1 equipos en tres estados.               | «3 equipos» y 34, 33, 33, 0 y 0 %: los porcentajes salen de los totales de la API y suman 100.                                                                          |
+| DASH-02 | Abrir el dashboard con dos líneas vencidas, o con una.                 | «2 equipos sin devolver. El más atrasado lleva 10 días.» (o «1 equipo… 1 día.») y las líneas en el orden de la API con cliente, equipo, obra, atraso y enlace.          |
+| DASH-03 | Abrir el dashboard con trabajo para hoy y mañana, y elegir «Mañana».   | «Hoy 2» seleccionada con su fecha, la entrega y luego la devolución con su etiqueta; al elegir «Mañana 1», un solo panel con su fecha y su entrega.                     |
+| DASH-04 | Abrir el dashboard sin equipos ni alquileres.                          | «Aún no hay equipos registrados.» con «Registrar un equipo», sin porcentajes ni aviso de vencidos, y «No hay entregas ni devoluciones previstas…» en cada pestaña.      |
+| DASH-05 | Pulsar «Alquiler n.º 9» en los vencidos.                               | Se abre el detalle del alquiler n.º 9.                                                                                                                                  |
+| DASH-06 | La API responde 500.                                                   | «No se pudo cargar el dashboard» dentro del layout, con «Reintentar» hacia `/dashboard`.                                                                                |
+| DASH-08 | Recorrer las pestañas de la agenda con las flechas, Inicio, Fin y Tab. | La flecha cambia de día y lleva el foco (de forma circular); Inicio y Fin van a Hoy y a Mañana; solo la pestaña activa tiene `tabindex="0"`; Tab entra en el panel.     |
+| DASH-10 | Abrir el dashboard con el reloj simulado a distintas horas (UTC).      | 7:30 y 11:59 en Tegucigalpa: «Buenos días, Ana»; 12:00 y 18:59: «Buenas tardes»; 19:00 y 4:59: «Buenas noches»; 5:00: «Buenos días». Fecha «Martes, 8 de diciembre…».   |
+| DASH-11 | Abrir el dashboard como empleado y como admin.                         | El empleado ve Nueva reserva, Registrar equipo, Nuevo cliente y Registrar pago con sus destinos; el admin, además, «Crear empleado» hacia `/personal`.                  |
+
+DASH-08 comprobaba antes los nombres de las subsecciones «Entregas de hoy»,
+etc., y DASH-09 el teléfono en «Sesión iniciada como …»; JOS-76 quitó las
+subsecciones (la agenda es una sola lista por día) y esa línea (la cuenta está
+en el menú de la barra lateral). Los porcentajes del inventario se prueban
+además en
+[inventario.test.ts](../frontend/src/features/dashboard/inventario.test.ts).
 
 La API se prueba contra PostgreSQL real, con el rol de la API:
 
@@ -173,13 +216,12 @@ La API se prueba contra PostgreSQL real, con el rol de la API:
 
 ### Revisión visual
 
-| ID      | Comprobación                                                     | Resultado esperado                                                                                                                          |
-| ------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| DASH-07 | Revisar el dashboard con datos y vacío, en escritorio y a 320px. | Totales en dos columnas en móvil y en cinco en escritorio, tarjetas legibles sin desplazamiento horizontal, enlaces de 44px y foco visible. |
+| ID      | Comprobación                                                     | Resultado esperado                                                                                                                                                              |
+| ------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DASH-07 | Revisar el dashboard con datos y vacío, en escritorio y a 320px. | Como la maqueta «Después · Dashboard»: estados en dos columnas en móvil y en cinco en escritorio, filas legibles sin desplazamiento horizontal, enlaces de 44px y foco visible. |
 
-**Estado de DASH-07:** completado (JOS-64), en Chrome a 1440, 375 y 320 px, con
-los datos de demo y como empleado. Sin desplazamiento horizontal. La marca de
-atraso quedaba en 1.56:1 porque `.app-layout .app-content p` le ganaba en
-especificidad; `.dashboard .dashboard-item .dashboard-atraso` le devuelve su
-color. Las subsecciones de Hoy y Mañana repetían las regiones «Entregas» y
-«Devoluciones»; ahora cada una lleva el día en su nombre accesible (DASH-08).
+**Estado de DASH-07:** completado en JOS-64 para la vista anterior, en Chrome a
+1440, 375 y 320 px. Pendiente de repetir con la vista de JOS-76. Los párrafos
+de la vista llevan tres clases (`.dashboard .dashboard-vencidos
+.dashboard-vencidos-resumen`) para ganar a `.app-layout .app-content p`, que en
+JOS-64 dejaba la marca de atraso en 1.56:1.

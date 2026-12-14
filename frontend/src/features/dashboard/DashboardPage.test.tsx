@@ -1,17 +1,21 @@
 import { screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { account, requestsTo } from '../../test/api.ts'
 import { alquiler } from '../alquileres/testing.tsx'
-import { emptyDashboard, renderDashboardRoute } from './testing.tsx'
+import { dashboard, emptyDashboard, renderDashboardRoute } from './testing.tsx'
 
-/** La sección del dashboard con ese encabezado, dentro de otra si se indica. */
-function section(name: string, container: HTMLElement = document.body) {
-  return within(container).getByRole('region', { name })
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+/** La sección del dashboard con ese encabezado. */
+function section(name: string) {
+  return screen.getByRole('region', { name })
 }
 
-/** Texto de cada dato (cliente, equipo y obra) de cada elemento de la lista de la sección. */
-function itemsOf(region: HTMLElement) {
-  return within(region)
+/** Texto de cada dato (cliente, equipo y obra) de cada elemento de la lista. */
+function itemsOf(container: HTMLElement) {
+  return within(container)
     .getAllByRole('listitem')
     .map((item) =>
       within(item)
@@ -20,48 +24,94 @@ function itemsOf(region: HTMLElement) {
     )
 }
 
-describe('Dashboard del personal', () => {
-  it('DASH-09: una cuenta sin correo se identifica con su teléfono', async () => {
-    renderDashboardRoute('/dashboard', undefined, {
-      'GET /api/auth/yo': { status: 200, body: { ...account, correo: null } },
-    })
+/** Espera a que cargue el dashboard: su `h1` es el saludo. */
+async function waitForDashboard() {
+  return screen.findByRole('heading', { level: 1, name: /, Ana$/ })
+}
 
-    expect(
-      await screen.findByText('Sesión iniciada como Ana López (9999-0000).'),
-    ).toBeInTheDocument()
+describe('Dashboard del personal', () => {
+  it.each([
+    ['2026-12-08T13:30:00Z', 'Buenos días, Ana'],
+    ['2026-12-08T17:59:00Z', 'Buenos días, Ana'],
+    ['2026-12-08T18:00:00Z', 'Buenas tardes, Ana'],
+    ['2026-12-09T00:59:00Z', 'Buenas tardes, Ana'],
+    ['2026-12-09T01:00:00Z', 'Buenas noches, Ana'],
+    ['2026-12-09T10:59:00Z', 'Buenas noches, Ana'],
+    ['2026-12-09T11:00:00Z', 'Buenos días, Ana'],
+  ])('DASH-10: a las %s saluda con «%s», según la hora de Tegucigalpa', async (ahora, saludo) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(ahora))
+    renderDashboardRoute('/dashboard')
+
+    expect(await screen.findByRole('heading', { level: 1, name: saludo })).toBeInTheDocument()
   })
 
-  it('DASH-01: muestra el número de equipos por estado, cada uno enlazado a la lista filtrada', async () => {
+  it('DASH-10: muestra la fecha de hoy que da la API, con el día de la semana', async () => {
+    renderDashboardRoute('/dashboard')
+
+    await waitForDashboard()
+    expect(screen.getByText('Martes, 8 de diciembre de 2026')).toHaveAttribute(
+      'dateTime',
+      '2026-12-08',
+    )
+    expect(screen.queryByText(/Sesión iniciada como/)).not.toBeInTheDocument()
+  })
+
+  it('DASH-01: muestra el inventario por estado con su total y su porcentaje, enlazado a la lista filtrada', async () => {
     const { fetchSpy } = renderDashboardRoute('/dashboard')
 
-    await screen.findByRole('region', { name: 'Equipos por estado' })
-    const estados = section('Equipos por estado')
-    expect(
-      within(estados)
-        .getAllByRole('link')
-        .map(({ textContent }) => textContent),
-    ).toEqual([
-      'Disponible 12',
-      'Reservado 3',
-      'Alquilado 7',
-      'En mantenimiento 1',
-      'Fuera de servicio 2',
+    await waitForDashboard()
+    const inventario = section('Inventario')
+    expect(within(inventario).getByText('25 equipos')).toBeInTheDocument()
+    const estados = within(inventario).getAllByRole('link', { name: /% del inventario$/ })
+    expect(estados.map(({ textContent }) => textContent)).toEqual([
+      'Disponible 12 48 % del inventario',
+      'Reservado 3 12 % del inventario',
+      'Alquilado 7 28 % del inventario',
+      'En mantenimiento 1 4 % del inventario',
+      'Fuera de servicio 2 8 % del inventario',
     ])
-    expect(within(estados).getByRole('link', { name: 'Reservado 3' })).toHaveAttribute(
+    expect(estados[1]).toHaveAttribute('href', '/equipos?estado=reservado')
+    expect(estados[4]).toHaveAttribute('href', '/equipos?estado=fuera_de_servicio')
+    expect(within(inventario).getByRole('link', { name: 'Ver todos los equipos' })).toHaveAttribute(
       'href',
-      '/equipos?estado=reservado',
-    )
-    expect(within(estados).getByRole('link', { name: 'Fuera de servicio 2' })).toHaveAttribute(
-      'href',
-      '/equipos?estado=fuera_de_servicio',
+      '/equipos',
     )
     expect(requestsTo(fetchSpy, '/api/dashboard')).toHaveLength(1)
   })
 
-  it('DASH-02: lista los vencidos en el orden de la API con cliente, equipo, obra y días de atraso', async () => {
+  it('DASH-01: los porcentajes salen de los totales de la API y suman 100', async () => {
+    renderDashboardRoute('/dashboard', {
+      status: 200,
+      body: {
+        ...dashboard,
+        equiposPorEstado: {
+          disponible: 1,
+          reservado: 1,
+          alquilado: 1,
+          en_mantenimiento: 0,
+          fuera_de_servicio: 0,
+        },
+      },
+    })
+
+    await waitForDashboard()
+    const inventario = section('Inventario')
+    expect(within(inventario).getByText('3 equipos')).toBeInTheDocument()
+    const porcentajes = within(inventario)
+      .getAllByText(/% del inventario$/)
+      .map(({ textContent }) => Number.parseInt(textContent, 10))
+    expect(porcentajes).toEqual([34, 33, 33, 0, 0])
+  })
+
+  it('DASH-02: avisa de los vencidos en el orden de la API con cliente, equipo, obra y días de atraso', async () => {
     renderDashboardRoute('/dashboard')
 
-    const vencidos = await screen.findByRole('region', { name: 'Alquileres vencidos' })
+    await waitForDashboard()
+    const vencidos = section('Alquileres vencidos')
+    expect(
+      within(vencidos).getByText('2 equipos sin devolver. El más atrasado lleva 10 días.'),
+    ).toBeInTheDocument()
     expect(itemsOf(vencidos)).toEqual([
       ['Ana Reyes', 'EXC-001 · Excavadora CAT 320', 'Casa Reyes'],
       ['Constructora Lempira', 'COM-001 · Rodo compactador', 'Residencial Los Pinos'],
@@ -75,87 +125,158 @@ describe('Dashboard del personal', () => {
     )
   })
 
-  it('DASH-03: muestra las entregas y devoluciones previstas para hoy y mañana con su fecha', async () => {
+  it('DASH-02: con un solo vencido, el aviso habla en singular', async () => {
+    renderDashboardRoute('/dashboard', {
+      status: 200,
+      body: { ...dashboard, vencidos: dashboard.vencidos.slice(1) },
+    })
+
+    await waitForDashboard()
+    expect(
+      within(section('Alquileres vencidos')).getByText(
+        '1 equipo sin devolver. El más atrasado lleva 1 día.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('DASH-03: la agenda muestra hoy las entregas y luego las devoluciones, cada una con su etiqueta', async () => {
     renderDashboardRoute('/dashboard')
 
-    const hoy = await screen.findByRole('region', { name: 'Hoy' })
-    expect(within(hoy).getByText('8 dic 2026')).toHaveAttribute('dateTime', '2026-12-08')
-    expect(itemsOf(section('Entregas de hoy', hoy))).toEqual([
+    await waitForDashboard()
+    const agenda = section('Agenda')
+    expect(within(agenda).getByRole('tab', { name: 'Hoy 2' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(within(agenda).getByRole('tab', { name: 'Mañana 1' })).toHaveAttribute(
+      'aria-selected',
+      'false',
+    )
+    const panel = within(agenda).getByRole('tabpanel', { name: 'Hoy 2' })
+    expect(within(panel).getByText('8 dic 2026')).toHaveAttribute('dateTime', '2026-12-08')
+    expect(itemsOf(panel)).toEqual([
       ['Constructora Lempira', 'GEN-001 · Planta eléctrica', 'Torre Morazán'],
-    ])
-    expect(itemsOf(section('Devoluciones de hoy', hoy))).toEqual([
       ['Luis Mejía', 'MEZ-002 · Mezcladora', 'Bodega Mejía'],
     ])
-    expect(within(hoy).getByRole('link', { name: 'Alquiler n.º 18' })).toHaveAttribute(
+    const [entrega, devolucion] = within(panel).getAllByRole('listitem')
+    expect(within(entrega).getByText('Entrega')).toBeInTheDocument()
+    expect(within(devolucion).getByText('Devolución')).toBeInTheDocument()
+    expect(within(devolucion).getByRole('link', { name: 'Alquiler n.º 18' })).toHaveAttribute(
       'href',
       '/alquileres/18',
     )
+  })
 
-    const manana = section('Mañana')
-    expect(within(manana).getByText('9 dic 2026')).toHaveAttribute('dateTime', '2026-12-09')
-    expect(itemsOf(section('Entregas de mañana', manana))).toEqual([
-      ['Ana Reyes', 'EXC-002 · Excavadora CAT 320', 'Casa Reyes'],
-    ])
-    expect(within(manana).getByRole('link', { name: 'Alquiler n.º 21' })).toHaveAttribute(
+  it('DASH-03: al elegir Mañana, la agenda muestra su fecha y su trabajo', async () => {
+    const { user } = renderDashboardRoute('/dashboard')
+
+    await waitForDashboard()
+    const agenda = section('Agenda')
+    await user.click(within(agenda).getByRole('tab', { name: 'Mañana 1' }))
+
+    expect(within(agenda).getByRole('tab', { name: 'Mañana 1' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(within(agenda).getAllByRole('tabpanel')).toHaveLength(1)
+    const panel = within(agenda).getByRole('tabpanel', { name: 'Mañana 1' })
+    expect(within(panel).getByText('9 dic 2026')).toHaveAttribute('dateTime', '2026-12-09')
+    expect(itemsOf(panel)).toEqual([['Ana Reyes', 'EXC-002 · Excavadora CAT 320', 'Casa Reyes']])
+    expect(within(panel).getByText('Entrega')).toBeInTheDocument()
+    expect(within(panel).getByRole('link', { name: 'Alquiler n.º 21' })).toHaveAttribute(
       'href',
       '/alquileres/21',
     )
-    expect(
-      within(section('Devoluciones de mañana', manana)).getByText(
-        'No hay devoluciones previstas para mañana.',
-      ),
-    ).toBeInTheDocument()
   })
 
-  it('DASH-08: las entregas y devoluciones de cada día son regiones con un nombre distinto', async () => {
+  it('DASH-08: las pestañas de la agenda se recorren con las flechas, Inicio y Fin', async () => {
+    const { user } = renderDashboardRoute('/dashboard')
+
+    await waitForDashboard()
+    const agenda = section('Agenda')
+    const hoy = within(agenda).getByRole('tab', { name: 'Hoy 2' })
+    const manana = within(agenda).getByRole('tab', { name: 'Mañana 1' })
+    expect(within(agenda).getByRole('tablist', { name: 'Día de la agenda' })).toBeInTheDocument()
+    expect(hoy).toHaveAttribute('tabindex', '0')
+    expect(manana).toHaveAttribute('tabindex', '-1')
+
+    hoy.focus()
+    await user.keyboard('{ArrowRight}')
+    expect(manana).toHaveFocus()
+    expect(manana).toHaveAttribute('aria-selected', 'true')
+    expect(manana).toHaveAttribute('tabindex', '0')
+    expect(hoy).toHaveAttribute('tabindex', '-1')
+    expect(within(agenda).getByRole('tabpanel', { name: 'Mañana 1' })).toBeInTheDocument()
+
+    await user.keyboard('{ArrowRight}')
+    expect(hoy).toHaveFocus()
+    expect(hoy).toHaveAttribute('aria-selected', 'true')
+
+    await user.keyboard('{ArrowLeft}')
+    expect(manana).toHaveFocus()
+    await user.keyboard('{Home}')
+    expect(hoy).toHaveFocus()
+    await user.keyboard('{End}')
+    expect(manana).toHaveFocus()
+    expect(manana).toHaveAttribute('aria-selected', 'true')
+
+    await user.tab()
+    expect(within(agenda).getByRole('link', { name: 'Alquiler n.º 21' })).toHaveFocus()
+  })
+
+  it('DASH-11: un empleado ve los cuatro accesos rápidos de su trabajo diario', async () => {
     renderDashboardRoute('/dashboard')
 
-    await screen.findByRole('region', { name: 'Hoy' })
-    for (const nombre of [
-      'Entregas de hoy',
-      'Devoluciones de hoy',
-      'Entregas de mañana',
-      'Devoluciones de mañana',
-    ]) {
-      expect(screen.getAllByRole('region', { name: nombre })).toHaveLength(1)
-    }
-    expect(screen.queryByRole('region', { name: 'Entregas' })).not.toBeInTheDocument()
-    expect(screen.getAllByRole('heading', { level: 3, name: /^Entregas/ })).toHaveLength(2)
+    await waitForDashboard()
+    const accesos = within(section('Accesos rápidos')).getAllByRole('link')
+    expect(accesos.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Nueva reserva', '/alquileres/nuevo'],
+      ['Registrar equipo', '/equipos/nuevo'],
+      ['Nuevo cliente', '/clientes/nuevo'],
+      ['Registrar pago', '/facturas?pago=pendiente'],
+    ])
   })
 
-  it('DASH-04: sin datos, cada sección explica que está vacía', async () => {
-    renderDashboardRoute('/dashboard', { status: 200, body: emptyDashboard })
+  it('DASH-11: el admin ve además «Crear empleado», que lleva a Personal', async () => {
+    renderDashboardRoute('/dashboard', undefined, {
+      'GET /api/auth/yo': { status: 200, body: { ...account, rol: 'admin' } },
+    })
 
-    const estados = await screen.findByRole('region', { name: 'Equipos por estado' })
-    expect(within(estados).getByText('Aún no hay equipos registrados.')).toBeInTheDocument()
-    expect(within(estados).getByRole('link', { name: 'Registrar un equipo' })).toHaveAttribute(
+    await waitForDashboard()
+    const accesos = within(section('Accesos rápidos')).getAllByRole('link')
+    expect(accesos.map(({ textContent }) => textContent)).toEqual([
+      'Nueva reserva',
+      'Registrar equipo',
+      'Nuevo cliente',
+      'Registrar pago',
+      'Crear empleado',
+    ])
+    expect(accesos.at(-1)).toHaveAttribute('href', '/personal')
+  })
+
+  it('DASH-04: sin datos, no hay aviso de vencidos y cada sección explica que está vacía', async () => {
+    const { user } = renderDashboardRoute('/dashboard', { status: 200, body: emptyDashboard })
+
+    await waitForDashboard()
+    const inventario = section('Inventario')
+    expect(within(inventario).getByText('Aún no hay equipos registrados.')).toBeInTheDocument()
+    expect(within(inventario).getByRole('link', { name: 'Registrar un equipo' })).toHaveAttribute(
       'href',
       '/equipos/nuevo',
     )
+    expect(within(inventario).queryByText(/% del inventario$/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Alquileres vencidos' })).not.toBeInTheDocument()
+
+    const agenda = section('Agenda')
+    expect(within(agenda).getByRole('tab', { name: 'Hoy 0' })).toBeInTheDocument()
     expect(
-      within(section('Alquileres vencidos')).getByText('No hay alquileres vencidos.'),
+      within(agenda).getByText('No hay entregas ni devoluciones previstas para hoy.'),
     ).toBeInTheDocument()
-    const hoy = section('Hoy')
+    await user.click(within(agenda).getByRole('tab', { name: 'Mañana 0' }))
     expect(
-      within(section('Entregas de hoy', hoy)).getByText('No hay entregas previstas para hoy.'),
+      within(agenda).getByText('No hay entregas ni devoluciones previstas para mañana.'),
     ).toBeInTheDocument()
-    expect(
-      within(section('Devoluciones de hoy', hoy)).getByText(
-        'No hay devoluciones previstas para hoy.',
-      ),
-    ).toBeInTheDocument()
-    const manana = section('Mañana')
-    expect(
-      within(section('Entregas de mañana', manana)).getByText(
-        'No hay entregas previstas para mañana.',
-      ),
-    ).toBeInTheDocument()
-    expect(
-      within(section('Devoluciones de mañana', manana)).getByText(
-        'No hay devoluciones previstas para mañana.',
-      ),
-    ).toBeInTheDocument()
-    expect(within(screen.getByRole('main')).queryByRole('listitem')).not.toBeInTheDocument()
+    expect(within(agenda).queryByRole('listitem')).not.toBeInTheDocument()
   })
 
   it('DASH-05: al pulsar un vencido se abre el detalle de su alquiler', async () => {
