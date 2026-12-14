@@ -4,7 +4,7 @@ import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { routes } from './routes.tsx'
-import { account, mockApi, noSession, requestsTo } from './test/api.ts'
+import { account, dashboardHeading, mockApi, noSession, requestsTo } from './test/api.ts'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -34,7 +34,7 @@ async function renderDashboard() {
   const user = userEvent.setup()
   const router = createMemoryRouter(routes, { initialEntries: ['/dashboard'] })
   render(<RouterProvider router={router} />)
-  await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
+  await screen.findByRole('heading', { level: 1, name: dashboardHeading })
   return { user, router }
 }
 
@@ -359,9 +359,9 @@ describe('UI de autenticación', () => {
       const { user, router } = await renderApp()
       await submitLogin(user, { remember })
       expect(
-        await screen.findByRole('heading', { level: 1, name: 'Dashboard' }),
+        await screen.findByRole('heading', { level: 1, name: dashboardHeading }),
       ).toBeInTheDocument()
-      expect(screen.getByText(/Sesión iniciada como Ana López/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Cuenta de Ana López' })).toBeInTheDocument()
       expect(router.state.location.pathname).toBe('/dashboard')
       const [init] = requestsTo(fetchSpy, '/api/auth/login')
       expect(JSON.parse(String(init?.body))).toEqual({
@@ -379,7 +379,7 @@ describe('UI de autenticación', () => {
     })
     const { user, router } = await renderApp()
     await submitLogin(user, { identifier: '+504 9999-0000' })
-    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
+    await screen.findByRole('heading', { level: 1, name: dashboardHeading })
     expect(router.state.location.pathname).toBe('/dashboard')
     const [init] = requestsTo(fetchSpy, '/api/auth/login')
     expect(JSON.parse(String(init?.body))).toMatchObject({ identifier: '+504 9999-0000' })
@@ -430,7 +430,9 @@ describe('UI de autenticación', () => {
     mockApi({ 'GET /api/auth/yo': { status: 200, body: account } })
     const router = createMemoryRouter(routes, { initialEntries: [path] })
     render(<RouterProvider router={router} />)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: dashboardHeading }),
+    ).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/dashboard')
   })
 

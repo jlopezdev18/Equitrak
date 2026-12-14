@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { useForm } from 'react-hook-form'
 import { useSearchParams } from 'react-router'
+import BarraDeFiltros, { type FiltroActivo } from '../../components/ui/BarraDeFiltros.tsx'
 import Button from '../../components/ui/Button.tsx'
 
 interface SearchValues {
@@ -9,9 +10,21 @@ interface SearchValues {
   activo: string
 }
 
+const estadoLabels: Record<string, string> = { true: 'Activos', false: 'Inactivos' }
+
+/** La búsqueda y el estado de la URL como chips. */
+function filtrosActivos({ busqueda, activo }: SearchValues): FiltroActivo[] {
+  const activos: FiltroActivo[] = []
+  if (busqueda) activos.push({ param: 'busqueda', etiqueta: `Búsqueda: ${busqueda}` })
+  if (activo)
+    activos.push({ param: 'activo', etiqueta: `Estado: ${estadoLabels[activo] ?? activo}` })
+  return activos
+}
+
 /**
- * Búsqueda y filtro de la lista. Los valores viven en la URL: buscar vuelve a la
- * primera página y omite los parámetros vacíos.
+ * Búsqueda y filtro de la lista, con los filtros aplicados como chips. Los
+ * valores viven en la URL: buscar vuelve a la primera página y omite los
+ * parámetros vacíos.
  */
 export default function ClientSearch() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -32,7 +45,11 @@ export default function ClientSearch() {
   }
 
   return (
-    <form className="clientes-search" role="search" onSubmit={handleSubmit(search)}>
+    <BarraDeFiltros
+      aria-label="Buscar clientes"
+      activos={filtrosActivos(values)}
+      onSubmit={handleSubmit(search)}
+    >
       <div className="clientes-field">
         <label htmlFor={searchId}>Buscar por nombre, documento o teléfono</label>
         <input
@@ -53,6 +70,6 @@ export default function ClientSearch() {
         </select>
       </div>
       <Button type="submit">Buscar</Button>
-    </form>
+    </BarraDeFiltros>
   )
 }

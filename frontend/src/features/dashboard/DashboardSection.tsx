@@ -1,22 +1,33 @@
 import { useId, type ReactNode } from 'react'
+import Card from '../../components/ui/Card.tsx'
+import { classNames } from '../../components/ui/classNames.ts'
 
 interface DashboardSectionProps {
-  /** Encabezado, que también nombra la región; puede llevar texto solo para lectores de pantalla. */
+  /** Encabezado `h2`, que también nombra la región. */
   title: ReactNode
-  /** Nivel del encabezado: 2 para las secciones, 3 para las que van dentro de otra. */
-  level: 2 | 3
+  /** Junto al encabezado: un dato breve o un enlace, como «Ver todos los equipos». */
+  aside?: ReactNode
+  /** Clase de la tarjeta, para la variante de cada bloque. */
+  className?: string
   children: ReactNode
 }
 
-/** Sección del dashboard, nombrada por su encabezado para encontrarla como región. */
-export default function DashboardSection({ title, level, children }: DashboardSectionProps) {
+/** Bloque del dashboard: una tarjeta nombrada por su encabezado, para encontrarla como región. */
+export default function DashboardSection({
+  title,
+  aside,
+  className,
+  children,
+}: DashboardSectionProps) {
   const headingId = useId()
-  const Heading = level === 2 ? 'h2' : 'h3'
 
   return (
-    <section className={`dashboard-section dashboard-section-${level}`} aria-labelledby={headingId}>
-      <Heading id={headingId}>{title}</Heading>
+    <Card className={classNames('dashboard-section', className)} aria-labelledby={headingId}>
+      <div className="dashboard-section-header">
+        <h2 id={headingId}>{title}</h2>
+        {aside}
+      </div>
       {children}
-    </section>
+    </Card>
   )
 }

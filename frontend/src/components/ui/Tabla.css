@@ -1,0 +1,142 @@
+/*
+ * Tablas de las listas (Tabla y CeldaPrincipal). La región tiene su propio
+ * desplazamiento horizontal, así la página no se desborda en móvil. Desde 48rem
+ * también limita su alto para que la cabecera quede fija al desplazarse.
+ */
+
+/* Layout. */
+.ui-table {
+  margin-block: 0 var(--space-4);
+  overflow: auto;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  overscroll-behavior-inline: contain;
+}
+
+.ui-table table {
+  inline-size: 100%;
+  /* separate: con collapse, los bordes no acompañan a la cabecera fija. */
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-table th,
+.ui-table td {
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-border-soft);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.ui-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  border-block-end-color: var(--color-border);
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: var(--color-surface-sunken);
+}
+
+.ui-table tbody tr:last-child > * {
+  border-block-end: 0;
+}
+
+.ui-table a {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: 0.2em;
+}
+
+/* Celdas: la principal, los importes y las que no se parten. */
+.ui-table .ui-table-main {
+  font-weight: 400;
+}
+
+/* Con un código debajo, el nombre tiene sitio para no partirse en cada palabra. */
+.ui-table .ui-table-main:has(.ui-table-code) {
+  min-inline-size: 14rem;
+}
+
+.ui-table-main-content {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ui-table-mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: var(--radius-md);
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  background: var(--color-surface-highlight);
+}
+
+.ui-table-mark svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.ui-table-main-text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-table-code {
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+}
+
+.ui-table .ui-table-number {
+  font-weight: 600;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.ui-table .ui-table-nowrap {
+  white-space: nowrap;
+}
+
+/* Estados. */
+.ui-table tbody tr:hover > * {
+  background: color-mix(in srgb, var(--color-surface-highlight) 60%, var(--color-surface));
+}
+
+.ui-table a:hover {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+}
+
+/* Breakpoints. */
+@media (min-width: 48rem) {
+  .ui-table {
+    max-block-size: min(75dvh, 48rem);
+  }
+}
+
+@media print {
+  .ui-table {
+    max-block-size: none;
+    overflow: visible;
+    box-shadow: none;
+  }
+
+  .ui-table thead th {
+    position: static;
+  }
+}

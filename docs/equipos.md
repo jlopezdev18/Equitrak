@@ -117,21 +117,33 @@ Viven en `frontend/src/features/catalogo/equipos/` y sustituyen la página
 provisional de Equipos. Los datos llegan con loaders y se guardan con actions
 (ADR 0007).
 
-- `/equipos`: tabla con código, nombre, categoría, número de serie, tarifa
-  diaria en lempiras y estado mostrado. La búsqueda, los filtros de categoría y
-  estado y la página están en la URL. Enlaza a «Categorías» y a «Nuevo equipo».
+- `/equipos`: tabla con el equipo (sus iniciales, el nombre y el código debajo),
+  la categoría, el número de serie, la tarifa diaria en lempiras y el estado
+  mostrado. En el teléfono (menos de 40rem), tarjetas con el nombre, el código y
+  la categoría, el estado y la tarifa por día, con el mismo enlace al detalle.
+  La búsqueda, los filtros de categoría y estado y la página están en la URL;
+  los filtros aplicados se ven como chips que se quitan uno a uno o con
+  «Limpiar filtros». Sin equipos, un estado vacío ofrece registrar el primero o
+  ver todos. Enlaza a «Categorías» y a «Nuevo equipo». Usa los componentes de
+  listas de `components/ui` ([layout.md](layout.md), sección 3).
 - `/equipos/nuevo` y `/equipos/:id/editar`: formulario con react-hook-form y
-  `equipoSchema`. Envía los valores ya normalizados. Los errores, locales o de
+  `equipoSchema`, en dos secciones numeradas («Datos del equipo» y «Tarifa»),
+  con la tarifa en un campo con el prefijo «L» y la barra de acciones fija al
+  pie (JOS-78). Envía los valores ya normalizados. Los errores, locales o de
   la API, aparecen junto a su campo con `aria-describedby` y el foco pasa al
   primero. Para un empleado, la tarifa es de solo lectura con la nota «Solo un
   admin puede cambiar la tarifa diaria.».
-- `/equipos/:id`: código interno, número de serie, categoría, tarifa diaria,
-  estado, ubicación declarada y fecha de alta, con «Editar». Debajo,
-  «Actualizar ubicación», las órdenes de mantenimiento del equipo
-  ([mantenimiento.md](mantenimiento.md)) y el historial de estado (sección 6).
+- `/equipos/:id`: cabecera de resumen (JOS-78) con el nombre, el estado, el
+  código interno y la fecha de alta, y como datos clave la categoría, el número
+  de serie, la tarifa diaria y la ubicación declarada. Sus acciones son
+  «Editar» y, si el equipo la admite, «Abrir orden de mantenimiento». Debajo,
+  el historial de estado (sección 6) y, al lado en escritorio, las órdenes de
+  mantenimiento ([mantenimiento.md](mantenimiento.md)), «Actualizar ubicación»
+  y la baja o reactivación (sección 7). En móvil todo va en una columna.
 - Un equipo que no existe muestra «Equipo no encontrado» dentro del layout. Si
   la sesión caducó, la vista pasa a `/login`.
-- Los estilos están en `equipos/equipos.css`, acotados a `.equipos`.
+- Los estilos están en `equipos/equipos.css` y, los del detalle, en
+  `equipos/detalle.css`, acotados a `.equipos`.
 
 ## 5. Casos de prueba
 
@@ -142,22 +154,26 @@ la API, en
 [seguimiento/index.test.ts](../backend/src/modules/seguimiento/index.test.ts) y
 [equipos.test.ts](../shared/src/equipos.test.ts).
 
-| ID     | Acción o condición                                         | Resultado observable                                                                                      |
-| ------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| EQU-01 | Abrir `/equipos`.                                          | Tabla con código, nombre, categoría, serie, tarifa `L 4,500.00` y estado; el nombre abre el detalle.      |
-| EQU-02 | Abrir la lista sin equipos.                                | «Aún no hay equipos registrados.» sin tabla.                                                              |
-| EQU-03 | Buscar `EXC`.                                              | La URL pasa a `?busqueda=EXC` y la lista muestra las coincidencias o un aviso.                            |
-| EQU-04 | Elegir una categoría y un estado, y buscar.                | La URL y la petición llevan `?categoria=1&estado=en_mantenimiento`; solo aparecen esos equipos.           |
-| EQU-05 | Pulsar «Siguiente» con más de 20 resultados.               | Se muestra la página 2 de N y se conservan los filtros.                                                   |
-| EQU-06 | Pulsar «Nuevo equipo», o seguir «Categorías».              | Se abre el formulario vacío, o la vista de categorías.                                                    |
-| EQU-07 | Un empleado da de alta un equipo con la tarifa `4,500`.    | Se envía `4500.00` y se abre el detalle; sin categorías, el formulario avisa que un admin debe crearlas.  |
-| EQU-08 | Enviar el formulario vacío.                                | Cada campo muestra su error, asociado con `aria-describedby`; el foco pasa a Categoría.                   |
-| EQU-09 | Registrar un código interno que ya existe, o sin conexión. | «Ya existe un equipo con este código interno.» junto al campo, con el foco en él; o el aviso de conexión. |
-| EQU-10 | Un empleado edita un equipo, o pulsa «Cancelar».           | La tarifa es de solo lectura con su nota; al guardar vuelve al detalle con el cambio.                     |
-| EQU-11 | El admin cambia la tarifa diaria.                          | La tarifa es editable y se envía con 2 decimales.                                                         |
-| EQU-12 | La API rechaza el cambio de tarifa (403).                  | «Solo un admin puede cambiar la tarifa diaria.» junto a la tarifa, con el foco en ella.                   |
-| EQU-13 | Abrir el detalle de un equipo.                             | Código, serie, categoría, tarifa en lempiras, estado, ubicación declarada y fecha de alta, con «Editar».  |
-| EQU-14 | Abrir un equipo que no existe, o con la sesión caducada.   | «Equipo no encontrado» dentro del layout; o la vista pasa a `/login`.                                     |
+| ID     | Acción o condición                                                                 | Resultado observable                                                                                                                        |
+| ------ | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| EQU-01 | Abrir `/equipos`.                                                                  | Tabla con el equipo (nombre y código), categoría, serie, tarifa `L 4,500.00` y estado; el nombre abre el detalle.                           |
+| EQU-02 | Abrir la lista sin equipos.                                                        | «Aún no hay equipos registrados.» en la región `status`, sin tabla, y «Registrar el primer equipo».                                         |
+| EQU-03 | Buscar `EXC`.                                                                      | La URL pasa a `?busqueda=EXC` y la lista muestra las coincidencias, o «Sin resultados» con «Ver todos los equipos».                         |
+| EQU-04 | Elegir una categoría y un estado, y buscar.                                        | La URL y la petición llevan `?categoria=1&estado=en_mantenimiento`; solo aparecen esos equipos.                                             |
+| EQU-05 | Pulsar «Siguiente» con más de 20 resultados.                                       | «Mostrando 1–20 de 45», la página actual con `aria-current="page"`; se muestra la página 2 de N y se conservan los filtros.                 |
+| EQU-06 | Pulsar «Nuevo equipo», o seguir «Categorías».                                      | Se abre el formulario vacío, o la vista de categorías.                                                                                      |
+| EQU-07 | Un empleado da de alta un equipo con la tarifa `4,500`.                            | Se envía `4500.00` y se abre el detalle; sin categorías, el formulario avisa que un admin debe crearlas.                                    |
+| EQU-08 | Enviar el formulario vacío.                                                        | Cada campo muestra su error, asociado con `aria-describedby`; el foco pasa a Categoría.                                                     |
+| EQU-09 | Registrar un código interno que ya existe, o sin conexión.                         | «Ya existe un equipo con este código interno.» junto al campo, con el foco en él; o el aviso de conexión.                                   |
+| EQU-10 | Un empleado edita un equipo, o pulsa «Cancelar».                                   | La tarifa es de solo lectura con su nota; al guardar vuelve al detalle con el cambio.                                                       |
+| EQU-11 | El admin cambia la tarifa diaria.                                                  | La tarifa es editable y se envía con 2 decimales.                                                                                           |
+| EQU-12 | La API rechaza el cambio de tarifa (403).                                          | «Solo un admin puede cambiar la tarifa diaria.» junto a la tarifa, con el foco en ella.                                                     |
+| EQU-13 | Abrir el detalle de un equipo.                                                     | Cabecera con estado, código y fecha de alta; datos clave: categoría, serie, tarifa y ubicación; «Editar».                                   |
+| EQU-14 | Abrir un equipo que no existe, o con la sesión caducada.                           | «Equipo no encontrado» dentro del layout; o la vista pasa a `/login`.                                                                       |
+| EQU-15 | Abrir la lista con búsqueda, categoría y estado, y quitar el chip de la categoría. | Chips «Búsqueda: EXC», «Categoría: Excavadoras» y «Estado: Disponible»; quitar uno lo quita de la URL (y de `pagina`) y actualiza la lista. |
+| EQU-16 | Pulsar «Limpiar filtros».                                                          | La URL queda sin filtros, los campos vacíos y la lista completa.                                                                            |
+| EQU-17 | Abrir la lista en un teléfono (375 px).                                            | Tarjetas con el nombre, «EXC-001 · Excavadoras», el estado y `L 4,500.00 / día`; el nombre abre el detalle.                                 |
+| FRM-01 | Abrir «Nuevo equipo».                                                              | Secciones «Datos del equipo» y «Tarifa» (`fieldset`), la tarifa con el prefijo «L» y «Registrar equipo» y «Cancelar» en la barra fija.      |
 
 La API se prueba contra PostgreSQL real: alta por un empleado con el estado
 inicial y el historial a su nombre, 400 por campo, 400 si la categoría no
@@ -258,7 +274,7 @@ ahora acepta también una transacción, y lee el nombre de cada responsable con
 
 ### Vistas
 
-En `/equipos/:id`, debajo de la ficha:
+En `/equipos/:id`, debajo de la cabecera de resumen:
 
 - **Actualizar ubicación:** formulario con react-hook-form y `ubicacionSchema`,
   con «Nueva ubicación» y «Nota (opcional)». Se envía con un fetcher a la action
@@ -266,9 +282,11 @@ En `/equipos/:id`, debajo de la ficha:
   aparecen junto a su campo con `aria-describedby` y el foco pasa al primero.
   Al guardar, el detalle y el historial se vuelven a cargar, el formulario se
   vacía y una región `role="status"` anuncia «Ubicación actualizada.».
-- **Historial de estado:** tabla con fecha y hora (zona America/Tegucigalpa),
-  estado anterior, estado nuevo, ubicación, nota y responsable, del cambio más
-  reciente al más antiguo. La página está en la URL (`?pagina=`), con
+- **Historial de estado:** línea de tiempo (`ol`, JOS-78), del cambio más
+  reciente al más antiguo. Cada cambio lleva un punto del color del estado
+  nuevo, el estado nuevo, el anterior si cambió («Antes: Disponible»), la
+  ubicación, la nota, la fecha y hora (zona America/Tegucigalpa) y el
+  responsable («· por Ana López»). La página está en la URL (`?pagina=`), con
   «Anterior» y «Siguiente».
 
 ### Casos de prueba
@@ -282,15 +300,15 @@ y, los del backend, en
 [auth/index.test.ts](../backend/src/modules/auth/index.test.ts) y
 [seguimiento.test.ts](../shared/src/seguimiento.test.ts).
 
-| ID     | Acción o condición                                       | Resultado observable                                                                                            |
-| ------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| SEG-01 | Abrir el detalle de un equipo con cambios registrados.   | Tabla «Historial de estado» del más reciente al más antiguo, con fecha, estados, ubicación, nota y responsable. |
-| SEG-02 | Pulsar «Siguiente» en un historial de más de 20 cambios. | La URL pasa a `?pagina=2`, se pide esa página y aparece «Anterior».                                             |
-| SEG-03 | Abrir un equipo sin cambios registrados.                 | «Aún no hay cambios registrados.» sin tabla.                                                                    |
-| SEG-04 | Pulsar «Actualizar ubicación» con el campo vacío.        | Error junto a «Nueva ubicación», con el foco en él; no se llama a la API.                                       |
-| SEG-05 | Guardar una ubicación con nota.                          | Se envían sin espacios externos; «Ubicación actualizada.», formulario vacío y la fila nueva arriba.             |
-| SEG-06 | La API rechaza la ubicación, o no hay conexión.          | El error junto al campo con el foco en él, o el aviso de conexión conservando lo escrito.                       |
-| SEG-07 | Recorrer el historial con Tab.                           | Una sola región «Historial de estado»; la tabla está en «Tabla del historial de estado», que recibe el foco.    |
+| ID     | Acción o condición                                       | Resultado observable                                                                                |
+| ------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| SEG-01 | Abrir el detalle de un equipo con cambios registrados.   | Línea de tiempo del más reciente al más antiguo, con estados, ubicación, nota, fecha y responsable. |
+| SEG-02 | Pulsar «Siguiente» en un historial de más de 20 cambios. | La URL pasa a `?pagina=2`, se pide esa página y aparece «Anterior».                                 |
+| SEG-03 | Abrir un equipo sin cambios registrados.                 | «Aún no hay cambios registrados.» sin línea de tiempo.                                              |
+| SEG-04 | Pulsar «Actualizar ubicación» con el campo vacío.        | Error junto a «Nueva ubicación», con el foco en él; no se llama a la API.                           |
+| SEG-05 | Guardar una ubicación con nota.                          | Se envían sin espacios externos; «Ubicación actualizada.», formulario vacío y la fila nueva arriba. |
+| SEG-06 | La API rechaza la ubicación, o no hay conexión.          | El error junto al campo con el foco en él, o el aviso de conexión conservando lo escrito.           |
+| SEG-07 | Leer el historial con un lector de pantalla.             | Una sola región «Historial de estado», con una lista ordenada (`ol`) del mismo nombre y sin tabla.  |
 
 Del backend, contra PostgreSQL real: las 16 combinaciones de estados en la
 tabla de transiciones; `cambiarEstado` con y sin transacción externa, el 409
@@ -304,13 +322,14 @@ de catálogo siguen respondiendo.
 
 ### Revisión visual
 
-| ID     | Comprobación                                                                               | Resultado esperado                                                                                            |
-| ------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| VIS-08 | Revisar el detalle con el formulario de ubicación y el historial, en escritorio y a 320px. | Secciones separadas, foco visible, tabla del historial con desplazamiento horizontal y notas largas partidas. |
+| ID     | Comprobación                                                                               | Resultado esperado                                                                        |
+| ------ | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| VIS-08 | Revisar el detalle con el formulario de ubicación y el historial, en escritorio y a 320px. | Secciones separadas, foco visible, línea de tiempo del historial y notas largas partidas. |
 
 **Estado de VIS-08:** completado (JOS-64), como VIS-07. La región de la tabla
 repetía el nombre de la sección «Historial de estado»; ahora se llama «Tabla
-del historial de estado» (SEG-07).
+del historial de estado» (SEG-07). Desde JOS-78 el historial es una línea de
+tiempo y ya no tiene tabla; SEG-07 comprueba la lista ordenada.
 
 ## 7. Baja y reactivación (JOS-46)
 
@@ -360,8 +379,8 @@ Exigen sesión (401) y el rol admin (403). Los errores siguen el formato común
 
 ### Vistas
 
-En `/equipos/:id`, solo para el admin, una sección entre «Actualizar ubicación»
-y el historial de estado. Se envía con un fetcher a las actions de
+En `/equipos/:id`, solo para el admin, una tarjeta en la columna lateral,
+debajo de «Actualizar ubicación». Se envía con un fetcher a las actions de
 `/equipos/:id/baja` y `/equipos/:id/reactivacion`, que no tienen vista propia,
 sin salir del detalle. Al terminar, el detalle y el historial se vuelven a
 cargar y una región `role="status"` anuncia el resultado.

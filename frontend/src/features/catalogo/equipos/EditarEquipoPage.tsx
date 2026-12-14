@@ -2,6 +2,7 @@ import { useLoaderData } from 'react-router'
 import { useCurrentAccount } from '../../auth/session.ts'
 import EquipoForm from './EquipoForm.tsx'
 import type { editarEquipoLoader } from './loaders.ts'
+import PageHeader from '../../../components/ui/PageHeader.tsx'
 
 /** Edición de un equipo. Solo el admin cambia la tarifa diaria; la API aplica la misma regla. */
 export default function EditarEquipoPage() {
@@ -12,8 +13,15 @@ export default function EditarEquipoPage() {
   return (
     <div className="equipos">
       <title>{`Editar ${nombre} — Equitrak`}</title>
-      <h1>Editar equipo</h1>
-      <p>{nombre}</p>
+      <PageHeader
+        title="Editar equipo"
+        description={nombre}
+        breadcrumbs={[
+          { label: 'Equipos', to: '/equipos' },
+          { label: nombre, to: `/equipos/${id}` },
+          { label: 'Editar' },
+        ]}
+      />
       <EquipoForm
         defaultValues={{
           categoriaId: String(categoriaId),

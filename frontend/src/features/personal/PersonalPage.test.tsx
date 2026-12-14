@@ -116,6 +116,10 @@ describe('Vista «Personal»', () => {
 
     expect(screen.getByText('No hay cuentas pendientes.')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver todo el personal' })).toHaveAttribute(
+      'href',
+      '/personal',
+    )
   })
 
   it('PER-04: pagina la lista y conserva el filtro', async () => {
@@ -124,6 +128,7 @@ describe('Vista «Personal»', () => {
       'GET /api/personal?estado=pendiente&pagina=2': page([carla], { total: 45, pagina: 2 }),
     })
     const pagination = screen.getByRole('navigation', { name: 'Paginación' })
+    expect(within(pagination).getByText(/^Mostrando/)).toHaveTextContent('Mostrando 1–20 de 45')
     expect(within(pagination).getByText('Página 1 de 3')).toBeInTheDocument()
     expect(within(pagination).queryByRole('link', { name: 'Anterior' })).not.toBeInTheDocument()
 

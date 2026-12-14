@@ -7,6 +7,7 @@ import type { UbicacionActionResult } from './actions.ts'
 import { CampoTexto } from './campos.tsx'
 import { toFieldErrors } from './errores-del-servidor.ts'
 import Button from '../../../components/ui/Button.tsx'
+import Card from '../../../components/ui/Card.tsx'
 
 const valoresIniciales: ValoresUbicacion = { ubicacion: '', nota: '' }
 
@@ -84,12 +85,12 @@ export default function UbicacionDeclarada() {
   const saved = result?.type === 'success' ? result : undefined
 
   return (
-    <section className="equipos-section" aria-labelledby={headingId}>
+    <Card className="equipos-card" aria-labelledby={headingId}>
       <h2 id={headingId}>Actualizar ubicación</h2>
       <UbicacionForm key={saved?.entradaId} fetcher={fetcher} labelledBy={headingId} />
       <p className="equipos-status" role="status">
         {saved?.message}
       </p>
-    </section>
+    </Card>
   )
 }

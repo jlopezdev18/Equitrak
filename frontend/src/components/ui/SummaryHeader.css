@@ -1,0 +1,159 @@
+/*
+ * Cabecera de resumen de las vistas de detalle (SummaryHeader): una tarjeta con
+ * el nombre, el estado, las acciones y los datos clave. En móvil, las acciones
+ * ocupan el ancho y los datos van en una columna.
+ */
+
+/* Layout. */
+.ui-summary-header {
+  display: grid;
+  gap: var(--space-4);
+  margin-block-end: var(--space-5);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.ui-summary-header-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.ui-summary-header-icon {
+  display: none;
+  place-items: center;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  flex-shrink: 0;
+  border-radius: var(--radius-lg);
+  color: var(--color-primary);
+  background: var(--color-surface-highlight);
+}
+
+.ui-summary-header-icon svg {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+
+.ui-summary-header-text {
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+}
+
+.ui-summary-header-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.ui-summary-header h1 {
+  margin: 0;
+  color: var(--color-primary-dark);
+  font-size: var(--font-size-2xl);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.ui-summary-header-status,
+.ui-summary-header-status dd {
+  margin: 0;
+}
+
+.ui-summary-header-subtitle {
+  margin-block-start: var(--space-1);
+  color: var(--color-text-soft);
+  overflow-wrap: anywhere;
+}
+
+.ui-summary-header-actions {
+  display: grid;
+  grid-auto-flow: row;
+  gap: var(--space-3);
+  inline-size: 100%;
+}
+
+/* Las acciones que van en un formulario (como «Marcar como inactivo») ocupan su celda. */
+.ui-summary-header-actions > form,
+.ui-summary-header-actions > form > .ui-button {
+  display: grid;
+  inline-size: 100%;
+}
+
+/* Datos clave. */
+.ui-summary-header-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border-soft);
+}
+
+.ui-summary-fact {
+  min-inline-size: 0;
+}
+
+.ui-summary-fact dt {
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ui-summary-fact dd {
+  margin: var(--space-1) 0 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.ui-summary-fact a {
+  color: var(--color-primary);
+  text-underline-offset: 0.2em;
+}
+
+/* Breakpoints. */
+@media (min-width: 40rem) {
+  .ui-summary-header {
+    padding: var(--space-5);
+  }
+
+  .ui-summary-header h1 {
+    font-size: var(--font-size-3xl);
+  }
+
+  .ui-summary-header-icon {
+    display: grid;
+  }
+
+  .ui-summary-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    inline-size: auto;
+  }
+
+  .ui-summary-header-actions > form,
+  .ui-summary-header-actions > form > .ui-button {
+    display: inline-flex;
+    inline-size: auto;
+  }
+}
+
+/* Impresión: sin sombra ni acciones. */
+@media print {
+  .ui-summary-header {
+    border: 1px solid var(--color-border);
+    box-shadow: none;
+  }
+
+  .ui-summary-header-actions {
+    display: none;
+  }
+}

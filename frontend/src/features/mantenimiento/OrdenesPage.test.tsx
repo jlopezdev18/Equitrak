@@ -86,6 +86,11 @@ describe('Lista de órdenes de mantenimiento', () => {
     expect(await screen.findByText('No hay órdenes abiertas.')).toHaveAttribute('role', 'status')
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Abrir orden' })).toBeInTheDocument()
+    expect(screen.getByText('Sin órdenes abiertas')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Abrir una orden' })).toHaveAttribute(
+      'href',
+      '/mantenimiento/nueva',
+    )
   })
 
   it('MAN-04: pagina conservando el estado elegido', async () => {
@@ -98,6 +103,7 @@ describe('Lista de órdenes de mantenimiento', () => {
     })
 
     expect(await screen.findByText('Página 1 de 3')).toBeInTheDocument()
+    expect(screen.getByText(/^Mostrando/)).toHaveTextContent('Mostrando 1–20 de 45')
     expect(screen.getByText('45 órdenes cerradas')).toHaveAttribute('role', 'status')
     await user.click(screen.getByRole('link', { name: 'Siguiente' }))
 

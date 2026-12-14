@@ -184,13 +184,21 @@ action (ADR 0007).
     Desde, Hasta y «Solo vencidos». Viven en la URL: filtrar vuelve a la
     primera página, y la paginación los conserva. Una fecha «Hasta» anterior a
     «Desde» muestra el error junto a ella, con el foco, sin llamar a la API.
+    Los filtros aplicados se ven como chips («Cliente: Ana Reyes», «Desde: 1
+    dic 2026», «Solo vencidos») que se quitan uno a uno o con «Limpiar
+    filtros».
   - Una región `status` cuenta los alquileres, o avisa si aún no hay o si
-    ninguno coincide con los filtros.
+    ninguno coincide con los filtros. Sin alquileres, un estado vacío ofrece
+    «Crear la primera reserva» o «Ver todos los alquileres».
   - La tabla muestra el número (enlace al detalle), el cliente, la obra, las
     fechas, el estado y el total estimado. Un alquiler vencido lleva la marca
     «Vencido» junto a su estado, con texto además del color.
-- `/alquileres/nuevo`: formulario con react-hook-form y `reservaSchema`.
-  - Cliente y obra, y las líneas con `useFieldArray`: cada una es un grupo
+  - La barra de filtros, la tabla y la paginación son los componentes de listas
+    de `components/ui` ([layout.md](layout.md), sección 3).
+- `/alquileres/nuevo`: formulario con react-hook-form y `reservaSchema`, con
+  migas de pan («Alquileres › Nueva reserva»).
+  - Dos secciones numeradas (JOS-78): «Cliente y obra» y «Equipos y fechas».
+    Las líneas van con `useFieldArray`: cada una es un grupo
     «Línea N» con su equipo y sus fechas (`<input type="date">`), y muestra sus
     días y su importe estimado. «Añadir equipo» agrega una línea y pasa el foco
     a su equipo; «Quitar» aparece cuando hay más de una.
@@ -198,12 +206,18 @@ action (ADR 0007).
     servicio, con su tarifa diaria. Si no hay, lo avisa. Con las dos fechas de
     una línea, esa línea solo ofrece los equipos libres en ellas
     ([disponibilidad.md](disponibilidad.md)).
-  - El total estimado es una región `status` que se actualiza al escribir.
+  - Al lado, en escritorio, el resumen («Resumen», un `aside`) lista el equipo,
+    los días y el importe de cada línea completa, y el total estimado, una
+    región `status` que se actualiza al escribir. En móvil va después de las
+    líneas.
+  - «Reservar» y «Cancelar» van en la barra de acciones fija al pie.
   - Los errores, locales o de la API, aparecen junto a su campo y el foco pasa
     al primero. Un `EQUIPO_NO_DISPONIBLE` aparece junto al equipo de esa línea.
   - Al reservar, se abre el detalle.
-- `/alquileres/:id`: cliente (enlace a su ficha), obra, estado, quién lo
-  registró y cuándo, y la tabla de líneas con el equipo (enlace a su detalle),
+- `/alquileres/:id`: cabecera de resumen (JOS-78) con el número, el estado, quién
+  lo registró y cuándo, y como datos clave el cliente (enlace a su ficha), la
+  obra, el período (del primer día de sus líneas al último) y, si se emitió, la
+  factura. Debajo, la tarjeta «Líneas del alquiler» con la tabla con el equipo (enlace a su detalle),
   las fechas, los días, la tarifa, el importe y el estado, con el total
   estimado al pie. Si el alquiler está vencido, su estado lleva la marca
   «Vencido», y cada línea vencida, «Vencida · N días de atraso».
@@ -220,31 +234,34 @@ en [routes.test.ts](../backend/src/modules/alquileres/routes.test.ts),
 [schema.test.ts](../backend/src/modules/alquileres/schema.test.ts) y
 [alquileres.test.ts](../shared/src/alquileres.test.ts).
 
-| ID     | Acción o condición                                                | Resultado observable                                                                                               |
-| ------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| ALQ-01 | Abrir `/alquileres` y pulsar «Nueva reserva».                     | Se abre `/alquileres/nuevo` con el formulario de reserva.                                                          |
-| ALQ-02 | Abrir el formulario.                                              | Cliente ofrece solo los activos con su documento; Equipo, los reservables con su tarifa por día.                   |
-| ALQ-03 | Reservar dos equipos, uno de 3 días y otro de 1.                  | Cada línea muestra sus días e importe, el total suma `L 15,300.50`, se envían los ids numéricos y abre el detalle. |
-| ALQ-04 | Enviar el formulario vacío.                                       | Cada campo muestra su error, asociado con `aria-describedby`; el foco pasa a Cliente y no se llama a la API.       |
-| ALQ-05 | Elegir una fecha de fin anterior a la de inicio.                  | «La fecha de fin no puede ser anterior a la de inicio.» junto a esa fecha, con el foco en ella.                    |
-| ALQ-06 | La API responde 409 `EQUIPO_NO_DISPONIBLE` para la segunda línea. | El error aparece junto al equipo de la línea 2, con el foco en él, y el aviso general en un `alert`.               |
-| ALQ-07 | Añadir una línea y quitar la primera.                             | Queda una línea con el segundo equipo y el total se recalcula; la única línea no tiene «Quitar».                   |
-| ALQ-08 | Reservar sin conexión.                                            | Aviso de conexión en un `alert`.                                                                                   |
-| ALQ-09 | Abrir el formulario sin clientes activos ni equipos reservables.  | Un aviso para cada caso.                                                                                           |
-| ALQ-10 | Abrir el detalle de un alquiler.                                  | Cliente enlazado, obra, estado «Reservado», quién lo registró, tabla de líneas y total estimado.                   |
-| ALQ-11 | Abrir un alquiler que no existe.                                  | «Alquiler no encontrado» dentro del layout, con «Volver a alquileres».                                             |
+| ID     | Acción o condición                                                | Resultado observable                                                                                                               |
+| ------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| ALQ-01 | Abrir `/alquileres` y pulsar «Nueva reserva».                     | Se abre `/alquileres/nuevo` con el formulario de reserva.                                                                          |
+| ALQ-02 | Abrir el formulario.                                              | Cliente ofrece solo los activos con su documento; Equipo, los reservables con su tarifa por día.                                   |
+| ALQ-03 | Reservar dos equipos, uno de 3 días y otro de 1.                  | Cada línea muestra sus días e importe, el total suma `L 15,300.50`, se envían los ids numéricos y abre el detalle.                 |
+| ALQ-04 | Enviar el formulario vacío.                                       | Cada campo muestra su error, asociado con `aria-describedby`; el foco pasa a Cliente y no se llama a la API.                       |
+| ALQ-05 | Elegir una fecha de fin anterior a la de inicio.                  | «La fecha de fin no puede ser anterior a la de inicio.» junto a esa fecha, con el foco en ella.                                    |
+| ALQ-06 | La API responde 409 `EQUIPO_NO_DISPONIBLE` para la segunda línea. | El error aparece junto al equipo de la línea 2, con el foco en él, y el aviso general en un `alert`.                               |
+| ALQ-07 | Añadir una línea y quitar la primera.                             | Queda una línea con el segundo equipo y el total se recalcula; la única línea no tiene «Quitar».                                   |
+| ALQ-08 | Reservar sin conexión.                                            | Aviso de conexión en un `alert`.                                                                                                   |
+| ALQ-09 | Abrir el formulario sin clientes activos ni equipos reservables.  | Un aviso para cada caso.                                                                                                           |
+| ALQ-10 | Abrir el detalle de un alquiler.                                  | Cabecera con estado «Reservado», quién lo registró, cliente enlazado, obra y período; tabla de líneas y total estimado.            |
+| ALQ-11 | Abrir un alquiler que no existe.                                  | «Alquiler no encontrado» dentro del layout, con «Volver a alquileres».                                                             |
+| FRM-03 | Abrir «Nueva reserva» y completar una línea.                      | Secciones «Cliente y obra» y «Equipos y fechas»; el «Resumen» lista la línea y su total; «Reservar» y «Cancelar» en la barra fija. |
 
 Lista de alquileres (JOS-49):
 
-| ID     | Acción o condición                                            | Resultado observable                                                                                              |
-| ------ | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| LIS-01 | Abrir `/alquileres` con un alquiler reservado y otro vencido. | Número, cliente, obra, fechas, estado y total de cada uno; el vencido lleva «Vencido». El número abre el detalle. |
-| LIS-02 | Abrir `/alquileres` sin alquileres.                           | «Aún no hay alquileres registrados.», sin tabla, y «Nueva reserva».                                               |
-| LIS-03 | Filtrar por estado, cliente y rango de fechas.                | La URL y la petición llevan los filtros, y los campos los conservan.                                              |
-| LIS-04 | Marcar «Solo vencidos» y filtrar.                             | Se pide `?vencidos=true` y solo aparecen los vencidos; sin resultados, «Ningún alquiler coincide…».               |
-| LIS-05 | Poner «Hasta» antes de «Desde».                               | El error aparece junto a «Hasta», con el foco en él, y no se llama a la API.                                      |
-| LIS-06 | Pasar a la página siguiente con un filtro.                    | «Página 2 de 3», y la URL conserva el filtro.                                                                     |
-| LIS-07 | Abrir el detalle de un alquiler vencido.                      | «Vencido» junto al estado, y «Vencida · 3 días de atraso» en la línea vencida.                                    |
+| ID     | Acción o condición                                                 | Resultado observable                                                                                                                  |
+| ------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| LIS-01 | Abrir `/alquileres` con un alquiler reservado y otro vencido.      | Número, cliente, obra, fechas, estado y total de cada uno; el vencido lleva «Vencido». El número abre el detalle.                     |
+| LIS-02 | Abrir `/alquileres` sin alquileres.                                | «Aún no hay alquileres registrados.», sin tabla, con «Nueva reserva» y «Crear la primera reserva».                                    |
+| LIS-03 | Filtrar por estado, cliente y rango de fechas.                     | La URL y la petición llevan los filtros, y los campos los conservan.                                                                  |
+| LIS-04 | Marcar «Solo vencidos» y filtrar.                                  | Se pide `?vencidos=true` y solo aparecen los vencidos; sin resultados, «Ningún alquiler coincide…» y «Ver todos los alquileres».      |
+| LIS-05 | Poner «Hasta» antes de «Desde».                                    | El error aparece junto a «Hasta», con el foco en él, y no se llama a la API.                                                          |
+| LIS-06 | Pasar a la página siguiente con un filtro.                         | «Mostrando 1–20 de 45»; «Página 2 de 3», y la URL conserva el filtro.                                                                 |
+| LIS-07 | Abrir el detalle de un alquiler vencido.                           | «Vencido» junto al estado, y «Vencida · 3 días de atraso» en la línea vencida.                                                        |
+| LIS-08 | Abrir la lista con los cinco filtros y quitar el chip del cliente. | Un chip por filtro, con el nombre del estado y del cliente y las fechas legibles; quitar uno lo quita de la URL y actualiza la lista. |
+| LIS-09 | Pulsar «Limpiar filtros».                                          | La URL queda sin filtros y «Solo vencidos» sin marcar.                                                                                |
 
 La API se prueba contra PostgreSQL real:
 

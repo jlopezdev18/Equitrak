@@ -1,0 +1,160 @@
+/*
+ * Paginación de las listas (Paginacion). En móvil: el resumen arriba y debajo
+ * las flechas de «Anterior» y «Siguiente» con «Página 2 de 3» en medio. Desde
+ * 40rem: el resumen a la izquierda y los números de página a la derecha.
+ */
+
+/* Layout. */
+.ui-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+  color: var(--color-text-soft);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-pagination-summary {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+.ui-pagination-summary strong {
+  color: var(--color-text);
+}
+
+.ui-pagination-controls {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ui-pagination-pages {
+  display: none;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-pagination-position {
+  color: var(--color-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* En móvil, el texto de las flechas queda solo para los lectores de pantalla (.visually-hidden). */
+.ui-pagination-step-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+/* Campos: los enlaces de página y de paso, con 44 px de objetivo táctil. */
+.ui-pagination .ui-pagination-step,
+.ui-pagination .ui-pagination-page {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-inline-size: var(--target-size);
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-primary-dark);
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--color-surface);
+  transition:
+    background-color var(--motion-duration) ease,
+    border-color var(--motion-duration) ease,
+    color var(--motion-duration) ease;
+}
+
+.ui-pagination .ui-pagination-page {
+  padding: 0 var(--space-2);
+}
+
+.ui-pagination-step svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  flex-shrink: 0;
+}
+
+.ui-pagination-gap {
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.5rem;
+  color: var(--color-muted);
+}
+
+/* Estados. */
+.ui-pagination a:hover {
+  border-color: var(--color-primary);
+  background: var(--color-surface-highlight);
+}
+
+.ui-pagination .ui-pagination-page[aria-current='page'] {
+  border-color: var(--color-primary);
+  color: #fff;
+  background: var(--color-primary);
+}
+
+.ui-pagination .ui-pagination-step[data-disabled] {
+  color: var(--color-muted);
+  background: var(--color-surface-sunken);
+  cursor: default;
+}
+
+/* Breakpoints y preferencias. */
+@media (min-width: 40rem) {
+  .ui-pagination-summary {
+    flex-basis: auto;
+    text-align: start;
+  }
+
+  .ui-pagination-controls {
+    flex: 0 1 auto;
+  }
+
+  .ui-pagination-pages {
+    display: flex;
+  }
+
+  .ui-pagination-step-label {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .ui-pagination-position {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-pagination .ui-pagination-step,
+  .ui-pagination .ui-pagination-page {
+    transition: none;
+  }
+}
+
+@media print {
+  .ui-pagination {
+    display: none;
+  }
+}

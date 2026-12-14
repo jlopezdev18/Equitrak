@@ -11,7 +11,6 @@
 .mantenimiento .mantenimiento-form,
 .mantenimiento .mantenimiento-details,
 .mantenimiento .mantenimiento-table,
-.mantenimiento .mantenimiento-pagination,
 .mantenimiento .mantenimiento-aviso,
 .mantenimiento .mantenimiento-message:not(:empty) {
   margin-block: 0 var(--space-4);
@@ -65,6 +64,16 @@
   display: grid;
   gap: var(--space-4);
   max-inline-size: 40rem;
+}
+
+/* Formulario para abrir una orden: secciones numeradas en tarjetas y la barra de acciones al pie. */
+.mantenimiento .mantenimiento-form-secciones {
+  gap: var(--space-5);
+  max-inline-size: 56rem;
+}
+
+.mantenimiento .mantenimiento-form-secciones .mantenimiento-hint {
+  margin: 0;
 }
 
 .mantenimiento .mantenimiento-details {
@@ -235,35 +244,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mantenimiento .mantenimiento-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
-  font-variant-numeric: tabular-nums;
-}
-
-.mantenimiento .mantenimiento-pagination a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--target-size);
-  padding: 0 var(--space-3);
-  color: var(--color-primary);
-  font-weight: 600;
-  text-underline-offset: 0.2em;
-}
-
 /* Estados. */
 .mantenimiento .mantenimiento-tabs a:hover {
   color: var(--color-primary);
 }
 
 .mantenimiento .mantenimiento-tabs a[aria-current='page'] {
-  color: var(--color-primary-dark);
-}
-
-.mantenimiento .mantenimiento-pagination a:hover {
   color: var(--color-primary-dark);
 }
 
