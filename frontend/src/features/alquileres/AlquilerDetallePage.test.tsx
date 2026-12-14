@@ -2,8 +2,13 @@ import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { alquiler, renderAlquileresRoute } from './testing.tsx'
 
+/** El valor de un dato de la cabecera de resumen: el `dd` que sigue a su `dt`. */
+function detailTerm(term: string) {
+  return screen.getByText(term, { selector: 'dt' }).nextElementSibling?.textContent
+}
+
 describe('Detalle del alquiler', () => {
-  it('ALQ-10: muestra el cliente, la obra, el estado, las líneas y el total estimado', async () => {
+  it('ALQ-10: resume el alquiler en su cabecera y muestra sus líneas y el total estimado', async () => {
     renderAlquileresRoute('/alquileres/12', {
       'GET /api/alquileres/12': { status: 200, body: alquiler },
     })
@@ -15,9 +20,15 @@ describe('Detalle del alquiler', () => {
       'href',
       '/clientes/7',
     )
-    expect(screen.getByText('Residencial Los Pinos')).toBeInTheDocument()
-    expect(screen.getByText('Reservado')).toBeInTheDocument()
-    expect(within(screen.getByRole('main')).getByText('Ana López')).toBeInTheDocument()
+    expect(detailTerm('Obra')).toBe('Residencial Los Pinos')
+    expect(detailTerm('Estado')).toBe('Reservado')
+    expect(detailTerm('Período')).toBe('Del 10 dic 2026 al 12 dic 2026')
+    expect(
+      within(screen.getByRole('main')).getByText(
+        'Registrado el 07 de diciembre de 2026 por Ana López',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Factura', { selector: 'dt' })).not.toBeInTheDocument()
 
     const tabla = screen.getByRole('table', { name: 'Líneas del alquiler' })
     const filas = within(tabla).getAllByRole('row')

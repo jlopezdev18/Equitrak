@@ -3,37 +3,40 @@ import { describe, expect, it } from 'vitest'
 import { account, noSession } from '../../../test/api.ts'
 import { compactadora, equipo, ordenesDelEquipoUrl, renderEquiposRoute } from './testing.tsx'
 
-/** Pares término-definición de la ficha del equipo. */
+/** Pares término-definición de la cabecera de resumen: el estado y los datos clave. */
 function details() {
-  const list = screen.getAllByRole('definition')[0].closest('dl')
-  if (!list) throw new Error('No hay ficha del equipo.')
-  return within(list)
+  const cabecera = screen.getByRole('heading', { level: 1 }).closest('header')
+  if (!cabecera) throw new Error('No hay cabecera de resumen.')
+  return within(cabecera)
     .getAllByRole('term')
     .map((term) => [term.textContent, term.nextElementSibling?.textContent])
 }
 
 describe('Detalle del equipo', () => {
-  it('EQU-13: muestra los datos del equipo, su tarifa en lempiras, su estado y su ubicación', async () => {
+  it('EQU-13: resume el equipo en su cabecera: estado, código, fecha de alta y datos clave', async () => {
     renderEquiposRoute('/equipos/6', { 'GET /api/equipos/6': { status: 200, body: compactadora } })
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Rodo compactador BW 120' }),
     ).toBeInTheDocument()
     expect(details()).toEqual([
-      ['Código interno', 'COM-001'],
-      ['Número de serie', 'BW120-77'],
-      ['Categoría', 'Compactadoras'],
-      ['Tarifa diaria', 'L 1,800.50'],
       ['Estado', 'En mantenimiento'],
+      ['Categoría', 'Compactadoras'],
+      ['Número de serie', 'BW120-77'],
+      ['Tarifa diaria', 'L 1,800.50'],
       ['Ubicación declarada', 'Taller'],
-      ['Registrado el', '01 de diciembre de 2026'],
     ])
+    expect(screen.getByText('COM-001 · Registrado el 01 de diciembre de 2026')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Editar' })).toHaveAttribute(
       'href',
       '/equipos/6/editar',
     )
     const migas = screen.getByRole('navigation', { name: 'Migas de pan' })
     expect(within(migas).getByRole('link', { name: 'Equipos' })).toHaveAttribute('href', '/equipos')
+    expect(within(migas).getByText('Rodo compactador BW 120')).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
   })
 
   it('DIS-03: un equipo disponible con una reserva futura se muestra «Reservado»', async () => {

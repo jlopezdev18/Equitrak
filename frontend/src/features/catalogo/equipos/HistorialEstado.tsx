@@ -1,12 +1,24 @@
-import type { PaginaHistorial } from '@equitrak/shared'
+import type { EntradaHistorial, PaginaHistorial } from '@equitrak/shared'
 import { useId } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import EstadoBadge from './EstadoBadge.tsx'
-import { formatearFechaHora } from './formato.ts'
+import { estadoLabels, estadoTonos, formatearFechaHora } from './formato.ts'
+import Card from '../../../components/ui/Card.tsx'
+import Timeline, { TimelineItem } from '../../../components/ui/Timeline.tsx'
 
 /**
- * Historial de estado del equipo, del cambio más reciente al más antiguo, con la
- * página en la URL (`?pagina=`). Solo se consulta: no se edita ni se borra.
+ * «Antes: Disponible · Ubicación: Taller». El estado anterior se omite en el alta
+ * y cuando solo cambió la ubicación.
+ */
+function resumenDelCambio({ estadoAnterior, estadoNuevo, ubicacion }: EntradaHistorial): string {
+  const antes =
+    estadoAnterior && estadoAnterior !== estadoNuevo ? `Antes: ${estadoLabels[estadoAnterior]}` : ''
+  return [antes, `Ubicación: ${ubicacion}`].filter(Boolean).join(' · ')
+}
+
+/**
+ * Historial de estado del equipo como línea de tiempo, del cambio más reciente
+ * al más antiguo, con la página en la URL (`?pagina=`). Solo se consulta: no se
+ * edita ni se borra.
  */
 export default function HistorialEstado({ historial }: { historial: PaginaHistorial }) {
   const { datos, pagina, limite, total } = historial
@@ -23,49 +35,26 @@ export default function HistorialEstado({ historial }: { historial: PaginaHistor
   }
 
   return (
-    <section className="equipos-section" aria-labelledby={headingId}>
+    <Card className="equipos-card" aria-labelledby={headingId}>
       <h2 id={headingId}>Historial de estado</h2>
       {datos.length === 0 ? (
         <p>Aún no hay cambios registrados.</p>
       ) : (
-        <div
-          className="equipos-table"
-          role="region"
-          aria-label="Tabla del historial de estado"
-          tabIndex={0}
-        >
-          <table>
-            <caption className="visually-hidden">Historial de estado</caption>
-            <thead>
-              <tr>
-                <th scope="col">Fecha</th>
-                <th scope="col">Estado anterior</th>
-                <th scope="col">Estado nuevo</th>
-                <th scope="col">Ubicación</th>
-                <th scope="col">Nota</th>
-                <th scope="col">Responsable</th>
-              </tr>
-            </thead>
-            <tbody>
-              {datos.map(
-                ({ id, creadoEn, estadoAnterior, estadoNuevo, ubicacion, nota, personal }) => (
-                  <tr key={id}>
-                    <td className="equipos-nowrap">
-                      <time dateTime={creadoEn}>{formatearFechaHora(creadoEn)}</time>
-                    </td>
-                    <td>{estadoAnterior ? <EstadoBadge estado={estadoAnterior} /> : '—'}</td>
-                    <td>
-                      <EstadoBadge estado={estadoNuevo} />
-                    </td>
-                    <td className="equipos-wrap">{ubicacion}</td>
-                    <td className="equipos-wrap">{nota ?? '—'}</td>
-                    <td>{personal}</td>
-                  </tr>
-                ),
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Timeline aria-labelledby={headingId}>
+          {datos.map((entrada) => (
+            <TimelineItem
+              key={entrada.id}
+              tone={estadoTonos[entrada.estadoNuevo]}
+              title={estadoLabels[entrada.estadoNuevo]}
+              dateTime={entrada.creadoEn}
+              time={formatearFechaHora(entrada.creadoEn)}
+              author={entrada.personal}
+            >
+              <span>{resumenDelCambio(entrada)}</span>
+              {entrada.nota ? <span>{entrada.nota}</span> : null}
+            </TimelineItem>
+          ))}
+        </Timeline>
       )}
       {totalPages > 1 ? (
         <nav className="equipos-pagination" aria-label="Páginas del historial">
@@ -82,6 +71,6 @@ export default function HistorialEstado({ historial }: { historial: PaginaHistor
           ) : null}
         </nav>
       ) : null}
-    </section>
+    </Card>
   )
 }
