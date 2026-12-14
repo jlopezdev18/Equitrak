@@ -99,14 +99,6 @@
   text-underline-offset: 0.2em;
 }
 
-/*
- * Las pestañas (PestanasDeFiltro) solo ocupan su contenido: su `align-self`
- * no actúa aquí porque la vista no es flex.
- */
-.mantenimiento .ui-tabs {
-  inline-size: fit-content;
-}
-
 /* Lista de órdenes: una rejilla de tarjetas, de una columna en el teléfono. */
 .mantenimiento .mantenimiento-ordenes {
   display: grid;

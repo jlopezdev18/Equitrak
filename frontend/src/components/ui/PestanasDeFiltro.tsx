@@ -15,7 +15,8 @@ interface PestanasDeFiltroProps {
   pestanas: Pestana[]
   /**
    * Nombre de la transición de vista del indicador. Con él, el fondo de la
-   * pestaña actual se desliza a la nueva al cambiar; sin él, cambia sin animar.
+   * pestaña actual, con su texto, se desliza a la nueva al cambiar; sin él,
+   * cambia sin animar.
    * Debe ser único en la página.
    */
   transicion?: string
@@ -40,21 +41,28 @@ export default function PestanasDeFiltro({
           to={pestana.to}
           aria-current={pestana.actual ? 'page' : undefined}
         >
-          {pestana.actual ? <Indicador transicion={transicion} /> : null}
-          <span className="ui-tabs-label">{pestana.etiqueta}</span>
+          {pestana.actual ? (
+            <Actual transicion={transicion}>{pestana.etiqueta}</Actual>
+          ) : (
+            <span className="ui-tabs-label">{pestana.etiqueta}</span>
+          )}
         </Link>
       ))}
     </nav>
   )
 }
 
-/** Fondo de la pestaña actual: un elemento propio para que pueda deslizarse. */
-function Indicador({ transicion }: { transicion: string | undefined }) {
-  const indicador = <span className="ui-tabs-indicator" aria-hidden="true" />
-  if (!transicion) return indicador
+/**
+ * Texto de la pestaña actual sobre su fondo. Van en el mismo elemento para que
+ * la transición de vista los capture juntos: si el fondo tuviera su propio
+ * nombre de transición, su instantánea taparía el texto mientras se desliza.
+ */
+function Actual({ transicion, children }: { transicion: string | undefined; children: string }) {
+  const actual = <span className="ui-tabs-label ui-tabs-current">{children}</span>
+  if (!transicion) return actual
   return (
     <ViewTransition name={transicion} share="ui-tabs-deslizar">
-      {indicador}
+      {actual}
     </ViewTransition>
   )
 }

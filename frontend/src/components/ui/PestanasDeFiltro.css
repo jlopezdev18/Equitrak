@@ -1,14 +1,15 @@
 /*
  * Pestañas segmentadas para filtrar una lista (PestanasDeFiltro): un grupo de
  * enlaces sobre una superficie blanca, con la pestaña actual rellena de color
- * primario. Con muchas pestañas, el grupo se desplaza en horizontal.
+ * primario. El grupo mide lo que sus pestañas y, si no cabe, se desplaza en
+ * horizontal.
  */
 
 /* Layout. */
 .ui-tabs {
   display: flex;
-  align-self: flex-start;
   gap: var(--space-1);
+  inline-size: fit-content;
   max-inline-size: 100%;
   margin-block: 0 var(--space-4);
   padding: var(--space-1);
@@ -18,47 +19,41 @@
   box-shadow: inset 0 0 0 1px var(--color-border-soft);
 }
 
-/* Campos: cada pestaña, con 44 px de objetivo táctil. */
+/* Campos: cada pestaña es un enlace de 44 px de alto con su texto dentro. */
 .ui-tabs .ui-tabs-tab {
-  position: relative;
-  isolation: isolate;
-  display: inline-flex;
+  display: flex;
   flex: none;
-  align-items: center;
-  justify-content: center;
-  min-block-size: var(--target-size);
-  padding: 0 var(--space-4);
   border-radius: var(--radius);
   color: var(--color-text-soft);
   font-size: var(--font-size-sm);
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
-  transition: color var(--motion-duration) ease;
 }
 
-/* Fondo de la pestaña actual, debajo del texto. */
-.ui-tabs .ui-tabs-indicator {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
+.ui-tabs .ui-tabs-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target-size);
+  padding: 0 var(--space-4);
   border-radius: inherit;
-  background: var(--color-primary);
+  transition:
+    color var(--motion-duration) ease,
+    background-color var(--motion-duration) ease;
 }
 
 /* Estados. */
-.ui-tabs .ui-tabs-tab:hover {
+.ui-tabs .ui-tabs-tab:hover .ui-tabs-label {
   color: var(--color-primary);
-  background: var(--color-surface-highlight);
+  background-color: var(--color-surface-highlight);
 }
 
-.ui-tabs .ui-tabs-tab[aria-current='page'] {
+.ui-tabs .ui-tabs-tab .ui-tabs-current,
+.ui-tabs .ui-tabs-tab:hover .ui-tabs-current {
   color: var(--color-surface);
   font-weight: 600;
-}
-
-.ui-tabs .ui-tabs-tab[aria-current='page']:hover {
-  background: transparent;
+  background-color: var(--color-primary);
 }
 
 .ui-tabs .ui-tabs-tab:focus-visible {
@@ -66,14 +61,21 @@
   outline-offset: 2px;
 }
 
+/* Al deslizarse, el texto conserva su tamaño mientras el fondo cambia de ancho. */
 ::view-transition-group(.ui-tabs-deslizar) {
   animation-duration: 200ms;
   animation-timing-function: ease-out;
 }
 
+::view-transition-old(.ui-tabs-deslizar),
+::view-transition-new(.ui-tabs-deslizar) {
+  block-size: 100%;
+  object-fit: none;
+}
+
 /* Movimiento reducido. */
 @media (prefers-reduced-motion: reduce) {
-  .ui-tabs .ui-tabs-tab {
+  .ui-tabs .ui-tabs-label {
     transition: none;
   }
 
