@@ -1,0 +1,71 @@
+/*
+ * Cobro de una factura (BarraDeCobro y su frase), en la lista y en el detalle:
+ * la barra es un `meter` nativo, con lo cobrado en ámbar y, pagada del todo,
+ * en verde. Cada motor tiene sus propios pseudoelementos, así que van en reglas
+ * separadas: un selector desconocido anula toda su regla.
+ */
+
+/* Layout. */
+.facturas-barra-de-cobro {
+  display: block;
+  inline-size: 100%;
+  block-size: 0.375rem;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--color-border-soft);
+  appearance: none;
+}
+
+.facturas-barra-de-cobro::-webkit-meter-inner-element {
+  display: block;
+}
+
+.facturas-barra-de-cobro::-webkit-meter-bar {
+  block-size: 100%;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-soft);
+}
+
+/* Estados: lo cobrado, en ámbar mientras quede saldo y en verde al quedar pagada. */
+.facturas-barra-de-cobro::-webkit-meter-optimum-value,
+.facturas-barra-de-cobro::-webkit-meter-suboptimum-value,
+.facturas-barra-de-cobro::-webkit-meter-even-less-good-value {
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+
+.facturas-barra-de-cobro::-moz-meter-bar {
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+
+.facturas-barra-de-cobro[data-completa]::-webkit-meter-optimum-value,
+.facturas-barra-de-cobro[data-completa]::-webkit-meter-suboptimum-value,
+.facturas-barra-de-cobro[data-completa]::-webkit-meter-even-less-good-value {
+  background: var(--tone-success-dot);
+}
+
+.facturas-barra-de-cobro[data-completa]::-moz-meter-bar {
+  background: var(--tone-success-dot);
+}
+
+/* La frase del cobro: «Saldo L 4,000.00 · 65 % cobrado», en verde si está pagada. */
+.facturas-cobro-texto {
+  color: var(--color-text-soft);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.facturas-cobro-texto[data-pagada] {
+  color: var(--tone-success-text);
+}
+
+/* Impresión: la barra conserva sus colores. */
+@media print {
+  .facturas-barra-de-cobro {
+    print-color-adjust: exact;
+  }
+}

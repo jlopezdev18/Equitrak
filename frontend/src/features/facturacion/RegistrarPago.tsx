@@ -11,6 +11,7 @@ import { useForm, type DefaultValues } from 'react-hook-form'
 import { useFetcher } from 'react-router'
 import { toFieldErrors } from '../catalogo/equipos/errores-del-servidor.ts'
 import type { ClientActionResult } from '../clientes/types.ts'
+import { formatearMonto } from './formato.ts'
 import { etiquetasDelMetodo } from './pago.ts'
 import Button from '../../components/ui/Button.tsx'
 
@@ -24,7 +25,8 @@ interface RegistrarPagoProps {
 const sinValores: DefaultValues<ValoresPago> = { monto: '' }
 
 /**
- * Formulario «Registrar un pago»: el monto en lempiras y el método, validados
+ * Formulario «Registrar un pago»: el monto en lempiras, con el prefijo «L» y el
+ * atajo «Usar el saldo completo», y el método como opciones grandes, validados
  * con `pagoSchema` y enviados a la action sin navegar. Envía el monto ya
  * normalizado (`1,000` → `1000.00`). Que no supere el saldo lo comprueba la API,
  * cuyo error aparece junto al monto.
@@ -38,6 +40,7 @@ export default function RegistrarPago({ facturaId, saldo }: RegistrarPagoProps) 
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<ValoresPago, unknown, DatosPago>({
     resolver: zodResolver(pagoSchema),
@@ -45,6 +48,7 @@ export default function RegistrarPago({ facturaId, saldo }: RegistrarPagoProps) 
     errors: serverErrors,
   })
   const id = useId()
+  const tituloId = `${id}-titulo`
   const montoId = `${id}-monto`
   const montoAyudaId = `${id}-monto-ayuda`
   const montoErrorId = `${id}-monto-error`
@@ -56,8 +60,8 @@ export default function RegistrarPago({ facturaId, saldo }: RegistrarPagoProps) 
 
   return (
     <form
-      className="facturas-form facturas-pago-form"
-      aria-label="Registrar un pago"
+      className="facturas-tarjeta facturas-pago-form"
+      aria-labelledby={tituloId}
       noValidate
       onSubmit={handleSubmit((datos) =>
         fetcher.submit(datos, {
@@ -67,18 +71,26 @@ export default function RegistrarPago({ facturaId, saldo }: RegistrarPagoProps) 
         }),
       )}
     >
+      <h3 id={tituloId}>Registrar un pago</h3>
       <div className="facturas-field">
-        <label htmlFor={montoId}>Monto (L)</label>
-        <input
-          {...register('monto')}
-          id={montoId}
-          inputMode="decimal"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="Ej. 1500.00…"
-          aria-invalid={Boolean(errorDeMonto) || undefined}
-          aria-describedby={errorDeMonto ? montoErrorId : montoAyudaId}
-        />
+        <label htmlFor={montoId}>
+          Monto<span className="visually-hidden"> (L)</span>
+        </label>
+        <div className="facturas-monto">
+          <span className="facturas-monto-prefijo" aria-hidden="true">
+            L
+          </span>
+          <input
+            {...register('monto')}
+            id={montoId}
+            inputMode="decimal"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Ej. 1500.00…"
+            aria-invalid={Boolean(errorDeMonto) || undefined}
+            aria-describedby={errorDeMonto ? montoErrorId : montoAyudaId}
+          />
+        </div>
         {errorDeMonto ? (
           <span id={montoErrorId} className="facturas-field-error">
             {errorDeMonto}
@@ -88,6 +100,15 @@ export default function RegistrarPago({ facturaId, saldo }: RegistrarPagoProps) 
             {`Hasta ${formatearLempiras(saldo)}, el saldo pendiente.`}
           </span>
         )}
+        <button
+          type="button"
+          className="facturas-saldo-completo"
+          onClick={() =>
+            setValue('monto', formatearMonto(saldo), { shouldDirty: true, shouldValidate: true })
+          }
+        >
+          Usar el saldo completo
+        </button>
       </div>
       <fieldset
         className="facturas-metodo"
@@ -98,7 +119,7 @@ export default function RegistrarPago({ facturaId, saldo }: RegistrarPagoProps) 
       >
         <legend id={metodoId}>Método de pago</legend>
         {metodosPago.map((metodo) => (
-          <label key={metodo}>
+          <label key={metodo} className="facturas-metodo-opcion">
             <input type="radio" value={metodo} {...register('metodo')} />
             {etiquetasDelMetodo[metodo]}
           </label>
@@ -114,11 +135,9 @@ export default function RegistrarPago({ facturaId, saldo }: RegistrarPagoProps) 
           {result.message}
         </div>
       ) : null}
-      <div className="facturas-actions">
-        <Button type="submit" disabled={enviando}>
-          {enviando ? 'Registrando…' : 'Registrar pago'}
-        </Button>
-      </div>
+      <Button type="submit" disabled={enviando}>
+        {enviando ? 'Registrando…' : 'Registrar pago'}
+      </Button>
     </form>
   )
 }

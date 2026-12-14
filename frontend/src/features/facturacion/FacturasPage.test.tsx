@@ -22,17 +22,17 @@ describe('Lista de facturas', () => {
     expect(screen.getByText('2 facturas')).toHaveAttribute('role', 'status')
     const tabla = screen.getByRole('table', { name: 'Facturas emitidas' })
     const [, vigente, anulada] = within(tabla).getAllByRole('row')
+    expect(within(vigente).getByRole('rowheader')).toHaveTextContent('EQ-000123')
     expect(
       within(vigente)
         .getAllByRole('cell')
         .map((celda) => celda.textContent),
     ).toEqual([
-      'EQ-000123',
       '7 dic 2026',
       'Constructora Lempira',
       'n.º 12',
       'L 23,634.23',
-      'L 23,634.23',
+      'Saldo L 23,634.23',
       'Vigente',
     ])
     expect(within(vigente).getByRole('link', { name: 'EQ-000123' })).toHaveAttribute(
@@ -131,7 +131,7 @@ const pagadaEnLista: ResumenFactura = {
 }
 
 describe('Lista de facturas: saldo y filtro por pago', () => {
-  it('FAC-14: muestra el saldo de cada factura, y la de saldo 0 como «Pagada»', async () => {
+  it('FAC-14: muestra el saldo de cada factura en su cobro, y la de saldo 0 como «Pagada»', async () => {
     renderFacturacionRoute('/facturas', {
       'GET /api/facturas': paginaDeFacturas([
         pagadaEnLista,
@@ -141,15 +141,61 @@ describe('Lista de facturas: saldo y filtro por pago', () => {
 
     const tabla = await screen.findByRole('table', { name: 'Facturas emitidas' })
     const [encabezados, pagada, pendiente] = within(tabla).getAllByRole('row')
-    expect(within(encabezados).getByRole('columnheader', { name: 'Saldo' })).toBeInTheDocument()
+    expect(within(encabezados).getByRole('columnheader', { name: 'Cobro' })).toBeInTheDocument()
     expect(pagada).toHaveTextContent('EQ-000124')
-    expect(within(pagada).getByRole('cell', { name: 'L 0.00' })).toBeInTheDocument()
+    expect(within(pagada).getByText('Pagada completa')).toBeInTheDocument()
     expect(within(pagada).getByRole('cell', { name: 'Pagada' })).toBeInTheDocument()
-    expect(within(pendiente).getByRole('cell', { name: 'L 13,634.23' })).toBeInTheDocument()
+    expect(within(pendiente).getByText('Saldo L 13,634.23 · 42 % cobrado')).toBeInTheDocument()
     expect(within(pendiente).getByRole('cell', { name: 'Vigente' })).toBeInTheDocument()
   })
 
-  it('FAC-15: filtra las pagadas, con el filtro en la URL, y lo conserva al paginar', async () => {
+  it('FAC-28: la barra de cobro de cada factura vigente marca lo cobrado, el total menos el saldo', async () => {
+    renderFacturacionRoute('/facturas', {
+      'GET /api/facturas': paginaDeFacturas([
+        { ...vigenteEnLista, saldo: '13634.23' },
+        pagadaEnLista,
+        vigenteEnLista,
+        anuladaEnLista,
+      ]),
+    })
+
+    const tabla = await screen.findByRole('table', { name: 'Facturas emitidas' })
+    const [, parcial, pagada, sinPagos, anulada] = within(tabla).getAllByRole('row')
+    const barras = [parcial, pagada, sinPagos].map((fila) =>
+      within(fila).getByRole('meter', { name: 'Cobrado' }),
+    )
+    expect(barras.map((barra) => [barra.getAttribute('value'), barra.getAttribute('max')])).toEqual(
+      [
+        ['10000.00', '23634.23'],
+        ['23634.23', '23634.23'],
+        ['0.00', '23634.23'],
+      ],
+    )
+    expect(within(sinPagos).getByText('Saldo L 23,634.23')).toBeInTheDocument()
+    expect(within(anulada).queryByRole('meter')).not.toBeInTheDocument()
+    expect(within(anulada).getByText('No se cobra')).toBeInTheDocument()
+    expect(within(anulada).getByText('L 5,175.00').closest('s')).not.toBeNull()
+  })
+
+  it('FAC-29: en el teléfono, cada tarjeta dice cuánto falta por cobrar', async () => {
+    simularTelefono()
+    renderFacturacionRoute('/facturas', {
+      'GET /api/facturas': paginaDeFacturas([
+        { ...vigenteEnLista, saldo: '13634.23' },
+        pagadaEnLista,
+        anuladaEnLista,
+      ]),
+    })
+
+    const lista = await screen.findByRole('list', { name: 'Facturas emitidas' })
+    const [parcial, pagada, anulada] = within(lista).getAllByRole('listitem')
+    expect(within(parcial).getByText('Saldo L 13,634.23 · 42 % cobrado')).toBeInTheDocument()
+    expect(within(pagada).getByText('Pagada completa')).toBeInTheDocument()
+    expect(within(anulada).getByText('No se cobra')).toBeInTheDocument()
+    expect(within(anulada).getByText('L 5,175.00').closest('s')).not.toBeNull()
+  })
+
+  it('FAC-15: filtra las pagadas con su pestaña, con el filtro en la URL, y lo conserva al paginar', async () => {
     const { user, router, fetchSpy } = renderFacturacionRoute('/facturas', {
       'GET /api/facturas': paginaDeFacturas([vigenteEnLista, pagadaEnLista]),
       'GET /api/facturas?pago=pagada': paginaDeFacturas([pagadaEnLista], { total: 21 }),
@@ -158,15 +204,24 @@ describe('Lista de facturas: saldo y filtro por pago', () => {
         total: 21,
       }),
     })
-    const filtros = await screen.findByRole('search', { name: 'Filtrar facturas' })
+    const pestanas = await screen.findByRole('navigation', { name: 'Filtrar facturas' })
+    expect(within(pestanas).getByRole('link', { name: 'Todas' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
 
-    await user.selectOptions(within(filtros).getByLabelText('Pago'), 'Pagadas')
-    await user.click(within(filtros).getByRole('button', { name: 'Filtrar' }))
+    await user.click(within(pestanas).getByRole('link', { name: 'Pagadas' }))
 
     expect(await screen.findByText('21 facturas')).toHaveAttribute('role', 'status')
     expect(router.state.location.search).toBe('?pago=pagada')
     expect(requestsTo(fetchSpy, '/api/facturas?pago=pagada')).toHaveLength(1)
-    expect(within(filtros).getByLabelText('Pago')).toHaveDisplayValue('Pagadas')
+    expect(within(pestanas).getByRole('link', { name: 'Pagadas' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(within(pestanas).getByRole('link', { name: 'Todas' })).not.toHaveAttribute(
+      'aria-current',
+    )
 
     await user.click(screen.getByRole('link', { name: 'Siguiente' }))
 
@@ -174,7 +229,7 @@ describe('Lista de facturas: saldo y filtro por pago', () => {
     expect(router.state.location.search).toBe('?pago=pagada&pagina=2')
   })
 
-  it('FAC-16: sin facturas con saldo pendiente, lo dice sin tabla, y «Todas» quita el filtro', async () => {
+  it('FAC-16: sin facturas con saldo pendiente, lo dice sin tabla, y la pestaña «Todas» quita el filtro', async () => {
     const { user, router } = renderFacturacionRoute('/facturas?pago=pendiente', {
       'GET /api/facturas?pago=pendiente': paginaDeFacturas([]),
       'GET /api/facturas': paginaDeFacturas([vigenteEnLista]),
@@ -189,10 +244,36 @@ describe('Lista de facturas: saldo y filtro por pago', () => {
       '/facturas',
     )
 
-    await user.selectOptions(screen.getByLabelText('Pago'), 'Todas')
-    await user.click(screen.getByRole('button', { name: 'Filtrar' }))
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Filtrar facturas' })).getByRole('link', {
+        name: 'Todas',
+      }),
+    )
 
     expect(await screen.findByText('1 factura')).toBeInTheDocument()
     expect(router.state.location.search).toBe('')
+  })
+
+  it('FAC-27: cambiar de pestaña vuelve a la primera página y marca la pestaña elegida', async () => {
+    const { user, router, fetchSpy } = renderFacturacionRoute('/facturas?pagina=2', {
+      'GET /api/facturas?pagina=2': paginaDeFacturas([vigenteEnLista], { pagina: 2, total: 21 }),
+      'GET /api/facturas?pago=pendiente': paginaDeFacturas([vigenteEnLista]),
+    })
+    const pestanas = await screen.findByRole('navigation', { name: 'Filtrar facturas' })
+    expect(within(pestanas).getByRole('link', { name: 'Pendientes' })).toHaveAttribute(
+      'href',
+      '/facturas?pago=pendiente',
+    )
+
+    await user.click(within(pestanas).getByRole('link', { name: 'Pendientes' }))
+
+    expect(await screen.findByText('1 factura')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?pago=pendiente')
+    expect(requestsTo(fetchSpy, '/api/facturas?pago=pendiente')).toHaveLength(1)
+    expect(within(pestanas).getByRole('link', { name: 'Pendientes' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(screen.queryByRole('search', { name: 'Filtrar facturas' })).not.toBeInTheDocument()
   })
 })

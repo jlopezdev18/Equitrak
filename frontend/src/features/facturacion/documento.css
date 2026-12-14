@@ -1,0 +1,365 @@
+/*
+ * Detalle de una factura: el comprobante como un documento imprimible (marca,
+ * número, ficha, líneas e importes) y, a su lado, el cobro y los pagos. Las
+ * reglas de los párrafos llevan tres clases para ganar a `.app-layout
+ * .app-content p` (layout.css). El foco visible lo da `.app-layout
+ * :focus-visible`.
+ */
+
+/* Layout: el documento y, desde 64rem, el cobro en una columna a su derecha. */
+.facturas .facturas-detalle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.facturas .facturas-detalle-principal {
+  display: grid;
+  gap: var(--space-5);
+  min-inline-size: 0;
+}
+
+.facturas .facturas-documento {
+  display: grid;
+  gap: var(--space-5);
+  min-inline-size: 0;
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+/* Cabecera: la marca a la izquierda y el número a la derecha. */
+.facturas .facturas-documento-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.facturas .facturas-documento-marca {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.facturas .facturas-documento-marca svg {
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+}
+
+.facturas-documento .facturas-logo-arriba {
+  fill: var(--color-primary);
+}
+
+.facturas-documento .facturas-logo-centro {
+  fill: var(--color-text);
+}
+
+.facturas-documento .facturas-logo-abajo {
+  fill: var(--color-accent);
+}
+
+.facturas .facturas-documento .facturas-documento-empresa {
+  margin: 0;
+  color: var(--color-primary-dark);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+}
+
+.facturas .facturas-documento .facturas-documento-giro {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+}
+
+.facturas .facturas-documento .facturas-documento-numero {
+  text-align: start;
+}
+
+.facturas .facturas-documento .facturas-documento-etiqueta,
+.facturas .facturas-documento-ficha dt {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.facturas .facturas-documento .facturas-documento-valor {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ficha del cliente y de la emisión, sobre un fondo suave. */
+.facturas .facturas-documento-ficha {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tone-neutral-bg) 50%, var(--color-surface));
+}
+
+.facturas .facturas-documento-ficha dd {
+  margin: var(--space-1) 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.facturas .facturas-documento a {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+/* Campos: las líneas, con su propio desplazamiento horizontal, y los importes al pie. */
+.facturas .facturas-documento-lineas {
+  overflow-x: auto;
+}
+
+.facturas .facturas-documento-lineas table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.facturas .facturas-documento-lineas th,
+.facturas .facturas-documento-lineas td {
+  padding: var(--space-3) var(--space-2);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.facturas .facturas-documento-lineas th:first-child,
+.facturas .facturas-documento-lineas td:first-child {
+  padding-inline-start: 0;
+}
+
+/* El equipo tiene sitio para no partirse en cada palabra. */
+.facturas .facturas-documento-lineas thead th:first-child {
+  min-inline-size: 10rem;
+}
+
+.facturas .facturas-documento-lineas th:last-child,
+.facturas .facturas-documento-lineas td:last-child {
+  padding-inline-end: 0;
+}
+
+.facturas .facturas-documento-lineas thead th {
+  border-block-end: 2px solid var(--color-primary-dark);
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: bottom;
+}
+
+.facturas .facturas-documento-lineas tbody td {
+  border-block-end: 1px solid var(--color-border-soft);
+}
+
+.facturas .facturas-documento-lineas .facturas-number {
+  text-align: end;
+}
+
+.facturas .facturas-documento-lineas td.facturas-number {
+  white-space: nowrap;
+}
+
+.facturas .facturas-documento-lineas .facturas-importe {
+  font-weight: 600;
+}
+
+.facturas .facturas-documento-lineas tfoot th {
+  padding-block: var(--space-1);
+  color: var(--color-text-soft);
+  font-weight: 400;
+  text-align: end;
+}
+
+.facturas .facturas-documento-lineas tfoot td {
+  padding-block: var(--space-1);
+}
+
+.facturas .facturas-documento-lineas .facturas-subtotal > * {
+  padding-block-start: var(--space-4);
+}
+
+.facturas .facturas-documento-lineas .facturas-total > * {
+  padding-block-start: var(--space-3);
+  color: var(--color-primary-dark);
+  font-weight: 700;
+}
+
+.facturas .facturas-documento-lineas .facturas-total td {
+  font-size: var(--font-size-xl);
+}
+
+/* En el teléfono: cada línea con su cálculo debajo y su importe a la derecha. */
+.facturas .facturas-documento-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.facturas .facturas-documento-lista li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--color-border-soft);
+}
+
+.facturas .facturas-documento-lista li:first-child {
+  border-block-start: 2px solid var(--color-primary-dark);
+}
+
+.facturas .facturas-documento-linea {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.facturas .facturas-documento-calculo {
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.facturas .facturas-documento-lista .facturas-importe {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.facturas .facturas-documento-importes {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.facturas .facturas-documento-importes div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.facturas .facturas-documento-importes dt {
+  color: var(--color-text-soft);
+}
+
+.facturas .facturas-documento-importes dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.facturas .facturas-documento-importes .facturas-total {
+  align-items: baseline;
+  padding-block-start: var(--space-2);
+  color: var(--color-primary-dark);
+  font-weight: 700;
+}
+
+.facturas .facturas-documento-importes .facturas-total dt {
+  color: inherit;
+}
+
+.facturas .facturas-documento-importes .facturas-total dd {
+  font-size: var(--font-size-xl);
+}
+
+.facturas .facturas-documento .facturas-documento-nota {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+  text-wrap: pretty;
+}
+
+/* El aviso de anulación, dentro del documento, sin su margen propio. */
+.facturas .facturas-documento .facturas-anulada {
+  margin: 0;
+}
+
+/* Estados: la región de las líneas, enfocable para desplazarla con el teclado. */
+.facturas .facturas-documento-lineas:focus-visible {
+  outline-offset: 4px;
+}
+
+/* Breakpoints. */
+@media (min-width: 40rem) {
+  .facturas .facturas-documento {
+    padding: var(--space-6) var(--space-6);
+  }
+
+  .facturas .facturas-documento .facturas-documento-numero {
+    text-align: end;
+  }
+}
+
+@media (min-width: 64rem) {
+  .facturas .facturas-detalle {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
+  }
+}
+
+/*
+ * Impresión: solo el documento, en blanco y negro y sin sombra. Se ocultan el
+ * encabezado de la página, los controles del admin y la columna del cobro.
+ */
+@media print {
+  /* Tres clases: ganan a las reglas de pantalla de pagos.css y anulacion.css, se carguen antes o después. */
+  .facturas.facturas-comprobante > :not(.facturas-detalle),
+  .facturas .facturas-detalle > :not(.facturas-detalle-principal),
+  .facturas .facturas-detalle-principal > :not(.facturas-documento) {
+    display: none;
+  }
+
+  .facturas .facturas-detalle,
+  .facturas .facturas-detalle-principal {
+    display: block;
+  }
+
+  .facturas .facturas-documento {
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .facturas .facturas-documento-ficha {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1px solid #000;
+    background: none;
+  }
+
+  .facturas .facturas-documento-lineas {
+    overflow: visible;
+  }
+
+  .facturas .facturas-documento a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .facturas .facturas-documento-lineas tr,
+  .facturas .facturas-documento-lista li {
+    break-inside: avoid;
+  }
+
+  .facturas-documento .facturas-logo-arriba,
+  .facturas-documento .facturas-logo-centro,
+  .facturas-documento .facturas-logo-abajo {
+    print-color-adjust: exact;
+  }
+}

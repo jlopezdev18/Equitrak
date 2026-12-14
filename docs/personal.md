@@ -1,7 +1,8 @@
 # Personal: aprobar cuentas y gestionar el personal
 
-**Cards:** JOS-40, JOS-41 (contraseña temporal) y JOS-73 (crear empleados). **Estado:** implementado con
-pruebas automatizadas; revisión visual completada (VIS-05, JOS-64).
+**Cards:** JOS-40, JOS-41 (contraseña temporal), JOS-73 (crear empleados) y JOS-81 (bloque de
+pendientes, tabla y pestañas). **Estado:** implementado con pruebas automatizadas; revisión visual
+completada (VIS-05, JOS-64; VIS-18, JOS-81).
 
 ## 1. Objetivo
 
@@ -96,20 +97,44 @@ en un empleado sin correo. `limite` va de 1 a
   action envía cada acción a la API según su `intent` (ADR 0007).
 - Un empleado que abre `/personal` ve «Acceso denegado»: `RequireAdmin` no
   muestra la ruta hija, así que el 403 de su loader no llega a verse.
-- El filtro «Todo el personal» / «Cuentas pendientes» son enlaces con
-  `aria-current="page"` en el activo. La paginación (`Paginacion`, compartida)
-  conserva el filtro. Sin miembros, un estado vacío lo explica; sin cuentas
-  pendientes, ofrece «Ver todo el personal».
+- **Cuentas pendientes** (JOS-81): un bloque destacado sobre la lista,
+  «N cuentas esperan su aprobación», muestra las cuentas pendientes sin
+  rechazar con sus iniciales, su correo («Sin correo» si no tiene) y los
+  botones «Rechazar» y «Aprobar» (`CuentasPendientes.tsx`). Es una región con
+  ese título. No aparece si no hay ninguna, ni en la pestaña «Pendientes», cuya
+  lista ya son ellas. Las filas de la tabla conservan sus propias acciones.
+- El bloque sale de la página que ya cargó la vista, sin otra petición: muestra
+  las pendientes de esa página. Si la lista tiene más páginas, enlaza a «Ver
+  todas las cuentas pendientes» (la pestaña «Pendientes»), porque puede haber
+  otras en las demás páginas.
+- **Pestañas** «Todos» y «Pendientes» (`PestanasDeFiltro`, compartida): una
+  navegación «Filtrar personal» con un enlace por pestaña y `aria-current="page"`
+  en la actual. Son los filtros que admite la API; «Activas» e «Inactivas» y el
+  conteo de cada pestaña necesitan cambios en la API. La paginación
+  (`Paginacion`, compartida) conserva el filtro. Sin miembros, un estado vacío
+  lo explica; sin cuentas pendientes, ofrece «Ver todo el personal».
 - **Crear empleado** abre un formulario sobre la lista, con el foco en «Nombre y
   apellido» (`NuevoEmpleado.tsx` y `EmpleadoForm.tsx`). Valida con
   `nuevoEmpleadoSchema`, muestra junto a cada campo los errores locales y los de
   la API, y avisa de un error de conexión en un `role="alert"` del formulario.
   Al guardar, se cierra, un aviso emergente anuncia la cuenta creada
   (ver [layout.md](layout.md)) y la lista se vuelve a cargar. Cancelar devuelve el foco al botón.
-- Cada fila muestra nombre, correo («Sin correo» si no tiene), teléfono, rol y
-  estado, y sus acciones. Los
-  nombres accesibles incluyen al miembro, como «Aprobar a Carla Mejía». La fila
-  de la propia cuenta muestra «Su cuenta» sin acciones.
+- La tabla usa `Tabla` y `CeldaPrincipal` (compartidas) con las columnas
+  Miembro, Teléfono, Rol, Estado y Acciones. La cabecera de cada fila lleva las
+  iniciales en un círculo, el nombre y debajo el correo, o «Sin correo». El rol
+  es una etiqueta sin punto (Admin, Empleado) y el estado lleva un punto de su
+  color: Activa en verde, Pendiente en naranja, Inactiva y Rechazada en gris.
+  Las cuentas inactivas o rechazadas se leen atenuadas.
+- Las acciones están a la vista en cada fila, alineadas a la derecha y con la
+  esperada al final: «Contraseña temporal» y «Desactivar», «Reactivar», o
+  «Rechazar» y «Aprobar». Rechazar y Desactivar van en rojo porque quitan el
+  acceso. Los nombres accesibles incluyen al miembro, como «Aprobar a Carla
+  Mejía» o «Contraseña temporal para Beto Rivera» (`BotonDeAccion.tsx`).
+- La fila de la propia cuenta lleva la etiqueta «Su cuenta» junto al nombre y no
+  ofrece acciones: la columna muestra una raya, que los lectores leen como «Sin
+  acciones».
+- La tabla tiene un ancho mínimo, como la maqueta: en el teléfono se desliza
+  dentro de su región y los botones de una fila no se apilan.
 - El resultado de las acciones sobre un miembro se anuncia en una región
   `role="status"` de la vista; un error
   de la API o de conexión, en un `role="alert"`. Si el botón pulsado desaparece
@@ -124,7 +149,8 @@ en un empleado sin correo. `limite` va de 1 a
   vista se pierde, y la API no la vuelve a dar.
 - Las acciones de cada fila están en `MiembroAcciones.tsx`, y sus peticiones en
   `personal.ts` (`PersonalSubmission`): una acción nueva añade su `intent` y su
-  botón ahí. El panel de la contraseña está en `ContrasenaTemporalAviso.tsx`.
+  botón ahí. `BotonDeAccion.tsx` es el botón de una acción, compartido con el
+  bloque de pendientes. El panel de la contraseña está en `ContrasenaTemporalAviso.tsx`.
 - Los estilos están en `features/personal/personal.css`, acotados a
   `.personal-page`.
 
@@ -135,32 +161,40 @@ Automatizados en
 [routes.test.ts](../backend/src/modules/auth/personal/routes.test.ts) y
 [personal.test.ts](../shared/src/personal.test.ts).
 
-| ID     | Acción o condición                                              | Resultado observable                                                                                                |
-| ------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| PER-01 | El admin abre `/personal`.                                      | Tabla con nombre, correo, teléfono, rol, estado y acciones; Personal marcado en la navegación.                      |
-| PER-02 | Usar el filtro «Cuentas pendientes».                            | Se pide `?estado=pendiente`, el filtro queda marcado y solo aparecen las pendientes.                                |
-| PER-03 | No hay cuentas pendientes.                                      | Aviso «No hay cuentas pendientes.» en lugar de la tabla, con «Ver todo el personal».                                |
-| PER-04 | Más de una página.                                              | «Mostrando 1–20 de 45» y «Página 1 de 3»; «Siguiente» pide la página 2 y conserva el filtro.                        |
-| PER-05 | Aprobar una cuenta.                                             | `POST …/aprobacion` con `aprobar`, aviso de cuenta aprobada y la lista se vuelve a cargar.                          |
-| PER-06 | Rechazar una cuenta.                                            | `POST …/aprobacion` con `rechazar`; la fila pasa a «Rechazada» y solo ofrece «Aprobar».                             |
-| PER-07 | Ver las filas de un empleado y de otro admin.                   | Ninguna ofrece «Hacer admin» ni «Hacer empleado»; las dos ofrecen «Desactivar».                                     |
-| PER-08 | Desactivar y reactivar a un miembro.                            | `PATCH` con `{ activo: false }` y `{ activo: true }`; la fila pasa a «Inactiva» y vuelve.                           |
-| PER-09 | Ver la fila de la propia cuenta.                                | «Su cuenta», sin botones.                                                                                           |
-| PER-10 | La API rechaza la acción o no hay conexión.                     | El mensaje aparece en un `role="alert"` y la fila no cambia.                                                        |
-| PER-11 | Aprobar desde el filtro de pendientes, que deja la lista vacía. | El aviso recibe el foco.                                                                                            |
-| PER-12 | La API no devuelve la lista.                                    | «No se pudo cargar el personal» dentro del layout.                                                                  |
-| PER-13 | Un empleado abre `/personal` y la API le responde 403.          | «Acceso denegado», sin tabla.                                                                                       |
-| PER-14 | Pulsar «Contraseña temporal» y después «Cancelar».              | Se pide confirmación con el foco en «Generar»; al cancelar no se envía nada y el foco vuelve.                       |
-| PER-15 | Confirmar «Generar».                                            | `POST …/contrasena-temporal`, aviso de sesiones cerradas y panel con la contraseña; «Ocultar» la quita y no vuelve. |
-| PER-16 | Pulsar «Copiar contraseña».                                     | La contraseña queda en el portapapeles y se anuncia «Contraseña copiada.».                                          |
-| PER-17 | Ver filas pendientes, rechazadas e inactivas.                   | Solo las cuentas aprobadas y activas ofrecen «Contraseña temporal».                                                 |
-| PER-18 | La API rechaza la contraseña temporal.                          | El mensaje aparece en un `role="alert"` y no se muestra ninguna contraseña.                                         |
-| PER-19 | Pulsar «Crear empleado» y después «Cancelar».                   | El formulario con sus cinco campos y el foco en el nombre; al cancelar se cierra y el foco vuelve al botón.         |
-| PER-20 | Crear un empleado sin correo.                                   | `POST /api/personal` con los valores, aviso de la cuenta creada, formulario cerrado y la lista con el empleado.     |
-| PER-21 | Enviar el formulario vacío y con un correo inválido.            | Cada error junto a su campo y el foco en el primero; no se envía nada.                                              |
-| PER-22 | La API responde que el teléfono ya está registrado.             | El error junto a «Teléfono», que queda inválido; el formulario conserva lo escrito.                                 |
-| PER-23 | Crear un empleado sin conexión.                                 | El aviso en un `role="alert"` dentro del formulario, que conserva lo escrito.                                       |
-| PER-24 | Ver la fila de un miembro sin correo.                           | «Sin correo» en la columna del correo.                                                                              |
+| ID     | Acción o condición                                                     | Resultado observable                                                                                                |
+| ------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| PER-01 | El admin abre `/personal`.                                             | Tabla con miembro (y su correo), teléfono, rol, estado y acciones; Personal marcado en la navegación.               |
+| PER-02 | Usar la pestaña «Pendientes».                                          | Se pide `?estado=pendiente`, la pestaña queda marcada y solo aparecen las pendientes.                               |
+| PER-03 | No hay cuentas pendientes.                                             | Aviso «No hay cuentas pendientes.» en lugar de la tabla, con «Ver todo el personal».                                |
+| PER-04 | Más de una página.                                                     | «Mostrando 1–20 de 45» y «Página 1 de 3»; «Siguiente» pide la página 2 y conserva el filtro.                        |
+| PER-05 | Aprobar una cuenta.                                                    | `POST …/aprobacion` con `aprobar`, aviso de cuenta aprobada y la lista se vuelve a cargar.                          |
+| PER-06 | Rechazar una cuenta.                                                   | `POST …/aprobacion` con `rechazar`; la fila pasa a «Rechazada» y solo ofrece «Aprobar».                             |
+| PER-07 | Ver las filas de un empleado y de otro admin.                          | Ninguna ofrece «Hacer admin» ni «Hacer empleado»; las dos ofrecen «Desactivar».                                     |
+| PER-08 | Desactivar y reactivar a un miembro.                                   | `PATCH` con `{ activo: false }` y `{ activo: true }`; la fila pasa a «Inactiva» y vuelve.                           |
+| PER-09 | Ver la fila de la propia cuenta.                                       | «Su cuenta», sin botones.                                                                                           |
+| PER-10 | La API rechaza la acción o no hay conexión.                            | El mensaje aparece en un `role="alert"` y la fila no cambia.                                                        |
+| PER-11 | Aprobar desde el filtro de pendientes, que deja la lista vacía.        | El aviso recibe el foco.                                                                                            |
+| PER-12 | La API no devuelve la lista.                                           | «No se pudo cargar el personal» dentro del layout.                                                                  |
+| PER-13 | Un empleado abre `/personal` y la API le responde 403.                 | «Acceso denegado», sin tabla.                                                                                       |
+| PER-14 | Pulsar «Contraseña temporal» y después «Cancelar».                     | Se pide confirmación con el foco en «Generar»; al cancelar no se envía nada y el foco vuelve.                       |
+| PER-15 | Confirmar «Generar».                                                   | `POST …/contrasena-temporal`, aviso de sesiones cerradas y panel con la contraseña; «Ocultar» la quita y no vuelve. |
+| PER-16 | Pulsar «Copiar contraseña».                                            | La contraseña queda en el portapapeles y se anuncia «Contraseña copiada.».                                          |
+| PER-17 | Ver filas pendientes, rechazadas e inactivas.                          | Solo las cuentas aprobadas y activas ofrecen «Contraseña temporal».                                                 |
+| PER-18 | La API rechaza la contraseña temporal.                                 | El mensaje aparece en un `role="alert"` y no se muestra ninguna contraseña.                                         |
+| PER-19 | Pulsar «Crear empleado» y después «Cancelar».                          | El formulario con sus cinco campos y el foco en el nombre; al cancelar se cierra y el foco vuelve al botón.         |
+| PER-20 | Crear un empleado sin correo.                                          | `POST /api/personal` con los valores, aviso de la cuenta creada, formulario cerrado y la lista con el empleado.     |
+| PER-21 | Enviar el formulario vacío y con un correo inválido.                   | Cada error junto a su campo y el foco en el primero; no se envía nada.                                              |
+| PER-22 | La API responde que el teléfono ya está registrado.                    | El error junto a «Teléfono», que queda inválido; el formulario conserva lo escrito.                                 |
+| PER-23 | Crear un empleado sin conexión.                                        | El aviso en un `role="alert"` dentro del formulario, que conserva lo escrito.                                       |
+| PER-24 | Ver la fila de un miembro sin correo.                                  | «Sin correo» bajo su nombre.                                                                                        |
+| PER-25 | Abrir «Todos» con dos pendientes, una rechazada y otras cuentas.       | Región «2 cuentas esperan su aprobación» con las dos pendientes, su correo o «Sin correo», «Rechazar» y «Aprobar».  |
+| PER-26 | Abrir «Todos» con una sola pendiente.                                  | El bloque se titula «1 cuenta espera su aprobación».                                                                |
+| PER-27 | Sin pendientes, o en la pestaña «Pendientes».                          | No aparece el bloque; sí la tabla.                                                                                  |
+| PER-28 | Aprobar desde el bloque.                                               | `POST …/aprobacion` con `aprobar`, aviso, el bloque desaparece al recargar y el foco pasa al aviso.                 |
+| PER-29 | El bloque con una lista de más de una página.                          | Enlace «Ver todas las cuentas pendientes» a `/personal?estado=pendiente`.                                           |
+| PER-30 | El bloque con una lista de una sola página.                            | Sin ese enlace.                                                                                                     |
+| PER-31 | Ver las cabeceras de fila.                                             | «Beto Rivera beto@gmail.com», «Luis Paz Sin correo» y «Ana López Su cuenta ana@gmail.com», esta «Sin acciones».     |
+| PER-32 | Ver las acciones de filas activas, pendientes, inactivas y rechazadas. | A la vista y en orden: «Contraseña temporal» y «Desactivar», «Rechazar» y «Aprobar», «Reactivar», y «Aprobar».      |
 
 La API se prueba contra PostgreSQL real, incluidos los criterios de aceptación
 de la card:
@@ -192,9 +226,19 @@ de la card:
 | ------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | VIS-05 | Revisar la vista como admin en escritorio y a 320px. | Tabla legible con desplazamiento horizontal si hace falta, etiquetas de estado distinguibles, foco visible y avisos claros. La confirmación de «Contraseña temporal» cabe en la fila y la contraseña del panel se lee sin ambigüedad. |
 
+| VIS-18 | Revisar el bloque de pendientes, la tabla y las pestañas (JOS-81) a 1440, 1280, 375 y 320 px. | El bloque se ve sobre las pestañas, con cada pendiente en una tarjeta y sus dos botones a lo ancho en el teléfono. La tabla no parte los correos ni apila los botones; en el teléfono se desliza en su región sin desbordar la página. La pestaña actual, los botones y el enlace muestran el foco. |
+
 **Estado de VIS-05:** completado (JOS-64), en Chrome a 1440, 375 y 320 px. Se
 corrigieron dos fallos de la tabla: las celdas con `overflow-wrap: anywhere`
 partían palabras («Empl eado») incluso a 1440 px, y los textos ocultos de los
 botones, con posición absoluta, ensanchaban la página a 501 px en móvil. Ahora
 las celdas usan `break-word` y la tabla, `position: relative`, así que se
 desplaza dentro de su región sin mover la página.
+
+**Estado de VIS-18:** completado (JOS-81), con Playwright y la API simulada en
+Chromium a 1440, 1280, 375 y 320 px, incluida la confirmación de «Contraseña
+temporal». Se corrigió que, con la tabla estrecha, los correos se partían
+(«ejemplo.h n») y los botones de una fila se apilaban. La tabla usa ahora un ancho
+mínimo y `break-word` en la cabecera de fila. Las pestañas de Personal no animan
+el indicador: durante la transición de vista su instantánea tapaba el texto de la
+pestaña actual.

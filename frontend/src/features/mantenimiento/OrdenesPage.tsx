@@ -1,34 +1,52 @@
-import { formatearLempiras, type EstadoOrden } from '@equitrak/shared'
-import { Cog } from 'lucide-react'
+import { Cog, Plus } from 'lucide-react'
 import { ViewTransition } from 'react'
 import { Link, useLoaderData } from 'react-router'
-import { formatearDia } from '../alquileres/formato.ts'
-import { equipoDeLaOrden, tipoLabels } from './formato.ts'
-import type { ordenesLoader } from './loaders.ts'
+import type { EstadoDeLaLista, ordenesLoader } from './loaders.ts'
+import TarjetaDeOrden from './TarjetaDeOrden.tsx'
 import ButtonLink from '../../components/ui/ButtonLink.tsx'
 import EmptyState from '../../components/ui/EmptyState.tsx'
 import Paginacion from '../../components/ui/Paginacion.tsx'
+import PestanasDeFiltro from '../../components/ui/PestanasDeFiltro.tsx'
 
-/** «1 orden abierta» o «3 órdenes cerradas». */
-function countLabel(total: number, estado: EstadoOrden): string {
-  return total === 1 ? `1 orden ${estado}` : `${total} órdenes ${estado}s`
+/** Cada pestaña: su texto, su URL y el nombre de su lista. */
+const pestanas: { estado: EstadoDeLaLista; etiqueta: string; to: string; lista: string }[] = [
+  { estado: 'abierta', etiqueta: 'Abiertas', to: '/mantenimiento', lista: 'Órdenes abiertas' },
+  {
+    estado: 'cerrada',
+    etiqueta: 'Cerradas',
+    to: '/mantenimiento?estado=cerrada',
+    lista: 'Órdenes cerradas',
+  },
+  {
+    estado: 'todas',
+    etiqueta: 'Todas',
+    to: '/mantenimiento?estado=todas',
+    lista: 'Todas las órdenes',
+  },
+]
+
+/** «1 orden abierta», «3 órdenes cerradas» o, en «Todas», «3 órdenes». */
+function countLabel(total: number, estado: EstadoDeLaLista): string {
+  const ordenes = total === 1 ? '1 orden' : `${total} órdenes`
+  if (estado === 'todas') return ordenes
+  return total === 1 ? `${ordenes} ${estado}` : `${ordenes} ${estado}s`
 }
 
-const pestanas = [
-  { estado: 'abierta', label: 'Abiertas', to: '/mantenimiento' },
-  { estado: 'cerrada', label: 'Cerradas', to: '/mantenimiento?estado=cerrada' },
-] as const
+/** «No hay órdenes abiertas.», o «No hay órdenes.» en «Todas». */
+function sinOrdenesLabel(estado: EstadoDeLaLista): string {
+  return estado === 'todas' ? 'No hay órdenes.' : `No hay órdenes ${estado}s.`
+}
 
 /**
- * Órdenes de mantenimiento abiertas o cerradas, con el estado y la página en la URL.
- * Al cambiar de pestaña, el subrayado se desliza y la lista se funde con la otra;
- * las clases de cada transición están en `mantenimiento.css`.
+ * Órdenes de mantenimiento abiertas, cerradas o todas, como tarjetas, con la
+ * pestaña y la página en la URL. Al cambiar de pestaña, el fondo de la actual
+ * se desliza (PestanasDeFiltro) y la lista se funde con la otra; la clase del
+ * fundido está en `mantenimiento.css`.
  */
 export default function OrdenesPage() {
   const { estado, ordenes } = useLoaderData<typeof ordenesLoader>()
   const { datos, pagina, limite, total } = ordenes
-  const cerradas = estado === 'cerrada'
-  const caption = cerradas ? 'Órdenes cerradas' : 'Órdenes abiertas'
+  const lista = pestanas.find((pestana) => pestana.estado === estado)?.lista
 
   return (
     <div className="mantenimiento">
@@ -37,21 +55,15 @@ export default function OrdenesPage() {
         <h1>Mantenimiento</h1>
         <ButtonLink to="/mantenimiento/nueva">Abrir orden</ButtonLink>
       </div>
-      <nav className="mantenimiento-tabs" aria-label="Estado de las órdenes">
-        {pestanas.map((pestana) => {
-          const actual = pestana.estado === estado
-          return (
-            <Link key={pestana.estado} to={pestana.to} aria-current={actual ? 'page' : undefined}>
-              {pestana.label}
-              {actual ? (
-                <ViewTransition name="mantenimiento-pestana-actual" share="mantenimiento-deslizar">
-                  <span className="mantenimiento-tabs-indicador" aria-hidden="true" />
-                </ViewTransition>
-              ) : null}
-            </Link>
-          )
-        })}
-      </nav>
+      <PestanasDeFiltro
+        etiqueta="Estado de las órdenes"
+        transicion="mantenimiento-pestana-actual"
+        pestanas={pestanas.map((pestana) => ({
+          etiqueta: pestana.etiqueta,
+          to: pestana.to,
+          actual: pestana.estado === estado,
+        }))}
+      />
       {/* La clave por estado limita el fundido al cambio de pestaña: paginar no lo anima. */}
       <ViewTransition
         key={estado}
@@ -61,59 +73,25 @@ export default function OrdenesPage() {
       >
         {/* Sin órdenes, el aviso visible es el de EmptyState; el estado se sigue anunciando. */}
         <p role="status" className={total === 0 ? 'visually-hidden' : undefined}>
-          {total === 0 ? `No hay órdenes ${estado}s.` : countLabel(total, estado)}
+          {total === 0 ? sinOrdenesLabel(estado) : countLabel(total, estado)}
         </p>
-        {total === 0 ? <SinOrdenes cerradas={cerradas} /> : null}
+        {total === 0 ? <SinOrdenes estado={estado} /> : null}
         {datos.length > 0 ? (
-          <div className="mantenimiento-table" role="region" aria-label={caption} tabIndex={0}>
-            <table>
-              <caption className="visually-hidden">{caption}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">N.º</th>
-                  <th scope="col">Equipo</th>
-                  <th scope="col">Tipo</th>
-                  <th scope="col">Descripción</th>
-                  <th scope="col">Apertura</th>
-                  {cerradas ? (
-                    <>
-                      <th scope="col">Cierre</th>
-                      <th scope="col" className="mantenimiento-number">
-                        Coste
-                      </th>
-                    </>
-                  ) : (
-                    <th scope="col">Abierta por</th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {datos.map((orden) => (
-                  <tr key={orden.id}>
-                    <td className="mantenimiento-nowrap">
-                      <Link to={`/mantenimiento/${orden.id}`}>{`n.º ${orden.id}`}</Link>
-                    </td>
-                    <td>{equipoDeLaOrden(orden)}</td>
-                    <td>{tipoLabels[orden.tipo]}</td>
-                    <td className="mantenimiento-wrap">{orden.descripcion}</td>
-                    <td className="mantenimiento-nowrap">{formatearDia(orden.fechaApertura)}</td>
-                    {cerradas ? (
-                      <>
-                        <td className="mantenimiento-nowrap">
-                          {orden.fechaCierre ? formatearDia(orden.fechaCierre) : '—'}
-                        </td>
-                        <td className="mantenimiento-number">
-                          {orden.costo ? formatearLempiras(orden.costo) : '—'}
-                        </td>
-                      </>
-                    ) : (
-                      <td>{orden.abiertaPor}</td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="mantenimiento-ordenes" aria-label={lista}>
+            {datos.map((orden) => (
+              <li key={orden.id}>
+                <TarjetaDeOrden orden={orden} conEstado={estado === 'todas'} />
+              </li>
+            ))}
+            {estado === 'cerrada' ? null : (
+              <li>
+                <Link className="mantenimiento-orden-nueva" to="/mantenimiento/nueva">
+                  <Plus aria-hidden="true" />
+                  Abrir orden de mantenimiento
+                </Link>
+              </li>
+            )}
+          </ul>
         ) : null}
         <Paginacion pagina={pagina} limite={limite} total={total} />
       </ViewTransition>
@@ -121,16 +99,20 @@ export default function OrdenesPage() {
   )
 }
 
-function SinOrdenes({ cerradas }: { cerradas: boolean }) {
-  return cerradas ? (
-    <EmptyState title="Sin órdenes cerradas" icon={<Cog />}>
-      <p>Las órdenes aparecen aquí al cerrarlas con su coste.</p>
-      <ButtonLink variant="secondary" to="/mantenimiento">
-        Ver órdenes abiertas
-      </ButtonLink>
-    </EmptyState>
-  ) : (
-    <EmptyState title="Sin órdenes abiertas" icon={<Cog />}>
+/** Estado vacío de cada pestaña, con la acción que la llena. */
+function SinOrdenes({ estado }: { estado: EstadoDeLaLista }) {
+  if (estado === 'cerrada') {
+    return (
+      <EmptyState title="Sin órdenes cerradas" icon={<Cog />}>
+        <p>Las órdenes aparecen aquí al cerrarlas con su coste.</p>
+        <ButtonLink variant="secondary" to="/mantenimiento">
+          Ver órdenes abiertas
+        </ButtonLink>
+      </EmptyState>
+    )
+  }
+  return (
+    <EmptyState title={estado === 'todas' ? 'Sin órdenes' : 'Sin órdenes abiertas'} icon={<Cog />}>
       <p>Abra una orden cuando un equipo necesite mantenimiento preventivo o correctivo.</p>
       <ButtonLink to="/mantenimiento/nueva">Abrir una orden</ButtonLink>
     </EmptyState>

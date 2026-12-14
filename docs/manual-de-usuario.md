@@ -132,13 +132,15 @@ el …».
 ### Registrar un pago
 
 1. Abra la factura desde **Facturas** o desde el detalle del alquiler.
-2. En **Pagos**, escriba el **monto** (como máximo, el saldo pendiente) y elija
-   el **método de pago**: efectivo o transferencia.
+2. En **Cobro**, escriba el **monto** (como máximo, el saldo pendiente) o pulse
+   **Usar el saldo completo**, y elija el **método de pago**: efectivo o
+   transferencia.
 3. Pulse **Registrar pago**. El aviso indica el saldo que queda o que la factura
    quedó pagada.
 
-En **Facturas**, el filtro **Pago** muestra las pagadas o las que tienen saldo
-pendiente. **Imprimir** saca el comprobante sin la navegación.
+En **Facturas**, las pestañas **Todas**, **Pendientes** y **Pagadas** filtran la
+lista, y la columna **Cobro** muestra cuánto se ha cobrado de cada factura.
+**Imprimir** saca solo el comprobante, sin la navegación ni el cobro.
 
 ### Gestionar órdenes de mantenimiento
 
@@ -146,8 +148,12 @@ pendiente. **Imprimir** saca el comprobante sin la navegación.
   equipo, el tipo (correctiva o preventiva) y describa el trabajo. El equipo
   pasa a **en mantenimiento**. Si tiene reservas próximas, la orden las lista
   para avisar al cliente.
-- **Cerrar orden:** en el detalle de la orden, escriba el **coste final** y
-  cierre. El equipo vuelve a estar **disponible**.
+- **Ver las órdenes:** **Mantenimiento** muestra cada orden como una tarjeta,
+  con su tipo, su equipo y los días que lleva abierta. Si pasa de una semana,
+  los días salen **en rojo**. Las pestañas **Abiertas**, **Cerradas** y
+  **Todas** filtran la lista.
+- **Cerrar orden:** pulse **Cerrar orden** en su tarjeta, o abra su detalle.
+  Escriba el **coste final** y cierre. El equipo vuelve a estar **disponible**.
 
 ## 3. Admin
 
@@ -164,10 +170,11 @@ pasar a admin: hay que crearle una cuenta de admin aparte.
 
 ### Aprobar cuentas pendientes
 
-Las cuentas creadas desde el registro son de admin. En **Personal**, filtre por
-**Cuentas pendientes** y pulse **Aprobar** o **Rechazar** en cada fila. En
-**Todo el personal**, **Desactivar** impide que un miembro inicie sesión y cierra
-sus sesiones abiertas, y **Reactivar** lo deshace.
+Las cuentas creadas desde el registro son de admin. En **Personal**, las que
+esperan aprobación aparecen arriba, en un recuadro aparte: pulse **Aprobar** o
+**Rechazar** en cada una. La pestaña **Pendientes** las lista todas. En
+**Todos**, **Desactivar** impide que un miembro inicie sesión y cierra sus
+sesiones abiertas, y **Reactivar** lo deshace.
 
 ### Restablecer una contraseña
 
