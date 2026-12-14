@@ -1,0 +1,149 @@
+/*
+ * Tarjeta de una orden de mantenimiento en la lista (TarjetaDeOrden): número y
+ * tipo, equipo, descripción, días abierta, datos y «Cerrar orden». El foco
+ * visible lo da `.app-layout :focus-visible` (layout.css). Los párrafos llevan
+ * tres clases para ganar a `.app-layout .app-content p`.
+ */
+
+/* Layout. En el teléfono, el borde izquierdo dice el tipo, como en la maqueta. */
+.mantenimiento .mantenimiento-orden {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  block-size: 100%;
+  padding: var(--space-4);
+  border-inline-start: 4px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.mantenimiento .mantenimiento-orden[data-tipo='correctiva'] {
+  border-inline-start-color: var(--color-accent);
+}
+
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-titulo {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-titulo a {
+  color: var(--color-primary);
+  text-underline-offset: 0.2em;
+}
+
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-equipo,
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-descripcion,
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-dias {
+  margin: 0;
+}
+
+/* Campos: el equipo con su código debajo, la descripción, los días y los datos. */
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-equipo-nombre {
+  display: block;
+  color: var(--color-primary-dark);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-codigo {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-descripcion {
+  color: var(--color-text-soft);
+  overflow-wrap: anywhere;
+}
+
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-dias {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+}
+
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-dias svg {
+  flex-shrink: 0;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-datos dt {
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+}
+
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-datos dd {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-coste {
+  font-variant-numeric: tabular-nums;
+}
+
+/* La acción queda al pie, alineada entre tarjetas de distinto alto. */
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-acciones {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: auto;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border-soft);
+}
+
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-acciones .ui-button {
+  inline-size: 100%;
+}
+
+/* Estados: más días abierta que el umbral, en rojo y con el icono de aviso. */
+.mantenimiento .mantenimiento-orden .mantenimiento-orden-dias-aviso {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+/* Breakpoints: en pantallas anchas, sin borde de tipo y con el botón a su ancho. */
+@media (min-width: 40rem) {
+  .mantenimiento .mantenimiento-orden {
+    border-inline-start: 0;
+  }
+
+  .mantenimiento .mantenimiento-orden .mantenimiento-orden-acciones .ui-button {
+    inline-size: auto;
+  }
+}
+
+@media (min-width: 48rem) {
+  .mantenimiento .mantenimiento-orden {
+    padding: var(--space-5);
+  }
+}
