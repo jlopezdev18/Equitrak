@@ -1,0 +1,20 @@
+/* Detalle del cliente: la cabecera de resumen y la tarjeta con sus alquileres. */
+
+/* Layout. */
+.clientes .clientes-card h2 {
+  margin-block: 0 var(--space-4);
+  color: var(--color-primary-dark);
+  font-size: var(--font-size-lg);
+  text-wrap: balance;
+}
+
+.clientes .clientes-card .clientes-card-footer {
+  margin-block: var(--space-4) 0;
+  font-size: var(--font-size-sm);
+}
+
+.clientes .clientes-card-footer a {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}

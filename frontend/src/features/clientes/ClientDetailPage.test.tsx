@@ -1,7 +1,14 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { account, noSession } from '../../test/api.ts'
-import { bodiesSentTo, client, renderClientRoute } from './testing.tsx'
+import {
+  alquilerDelCliente,
+  alquileresDelClienteUrl,
+  bodiesSentTo,
+  client,
+  paginaDeAlquileres,
+  renderClientRoute,
+} from './testing.tsx'
 
 function detailTerm(term: string) {
   return screen.getByText(term, { selector: 'dt' }).nextElementSibling?.textContent
@@ -14,6 +21,7 @@ describe('Detalle de cliente', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Constructora Lempira' }),
     ).toBeInTheDocument()
+    expect(screen.getByText('Registrado el 01 de diciembre de 2026')).toBeInTheDocument()
     expect(detailTerm('Tipo')).toBe('Empresa')
     expect(detailTerm('Documento')).toBe('0801-1990-12345')
     expect(detailTerm('Teléfono')).toBe('+504 9999-0000')
@@ -75,6 +83,61 @@ describe('Detalle de cliente', () => {
 
     expect(await screen.findByText(/No se pudo conectar con el servidor/)).toBeInTheDocument()
     expect(detailTerm('Estado')).toBe('Activo')
+  })
+
+  it('DET-01: lista los alquileres del cliente, del más reciente al más antiguo, con su estado y su total', async () => {
+    const entregado = {
+      ...alquilerDelCliente,
+      id: 9,
+      obra: 'Bodega central',
+      fechaInicio: '2026-11-02',
+      fechaFin: '2026-11-04',
+      estado: 'entregado' as const,
+      vencido: true,
+      total: '900.00',
+    }
+    renderClientRoute('/clientes/7', {
+      'GET /api/clientes/7': { status: 200, body: client },
+      [`GET ${alquileresDelClienteUrl(7)}`]: paginaDeAlquileres([alquilerDelCliente, entregado]),
+    })
+
+    const lista = await screen.findByRole('list', { name: 'Alquileres' })
+    expect(
+      within(lista)
+        .getAllByRole('listitem')
+        .map(({ textContent }) => textContent),
+    ).toEqual([
+      'Alquiler n.º 12Residencial Los PinosDel 10 dic 2026 al 12 dic 2026ReservadoTotal: L 15,300.50',
+      'Alquiler n.º 9Bodega centralDel 2 nov 2026 al 4 nov 2026EntregadoVencidoTotal: L 900.00',
+    ])
+    expect(within(lista).getByRole('link', { name: 'Alquiler n.º 12' })).toHaveAttribute(
+      'href',
+      '/alquileres/12',
+    )
+    expect(screen.queryByRole('link', { name: 'Ver todos sus alquileres' })).not.toBeInTheDocument()
+  })
+
+  it('DET-02: con más alquileres de los que caben enlaza a la lista filtrada por el cliente', async () => {
+    renderClientRoute('/clientes/7', {
+      'GET /api/clientes/7': { status: 200, body: client },
+      [`GET ${alquileresDelClienteUrl(7)}`]: paginaDeAlquileres(
+        [alquilerDelCliente, { ...alquilerDelCliente, id: 11 }],
+        { total: 25 },
+      ),
+    })
+
+    expect(await screen.findByText('Se muestran los 2 más recientes de 25.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver todos sus alquileres' })).toHaveAttribute(
+      'href',
+      '/alquileres?cliente=7',
+    )
+  })
+
+  it('DET-03: un cliente sin alquileres lo indica', async () => {
+    renderClientRoute('/clientes/7', { 'GET /api/clientes/7': { status: 200, body: client } })
+
+    expect(await screen.findByText('Este cliente aún no tiene alquileres.')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Alquileres' })).not.toBeInTheDocument()
   })
 
   it('CLI-13: un cliente que no existe muestra un aviso dentro del layout', async () => {

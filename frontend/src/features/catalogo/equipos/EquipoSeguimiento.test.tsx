@@ -34,17 +34,12 @@ const aObra: EntradaHistorial = {
   creadoEn: '2026-12-04T14:00:00.000Z',
 }
 
-/** Celdas de cada fila del historial, sin la de los encabezados. */
+/** Texto de cada cambio de la línea de tiempo del historial, en orden. */
 function filasDelHistorial() {
-  const tabla = screen.getByRole('table', { name: 'Historial de estado' })
-  return within(tabla)
-    .getAllByRole('row')
-    .slice(1)
-    .map((fila) =>
-      within(fila)
-        .getAllByRole('cell')
-        .map((celda) => celda.textContent?.replace(/\s+/g, ' ')),
-    )
+  const lista = screen.getByRole('list', { name: 'Historial de estado' })
+  return within(lista)
+    .getAllByRole('listitem')
+    .map((cambio) => cambio.textContent?.replace(/\s+/g, ' '))
 }
 
 function detalleCon(historial = paginaDeHistorial([aMantenimiento, alta])) {
@@ -55,38 +50,30 @@ function detalleCon(historial = paginaDeHistorial([aMantenimiento, alta])) {
 }
 
 describe('Historial de estado en el detalle del equipo', () => {
-  it('SEG-07: la tabla del historial se desplaza con el teclado y su región no repite el nombre de la sección', async () => {
+  it('SEG-07: el historial es una línea de tiempo: una lista ordenada con el nombre de su sección', async () => {
     renderEquiposRoute('/equipos/6', detalleCon())
 
     await screen.findByRole('heading', { level: 2, name: 'Historial de estado' })
     expect(screen.getAllByRole('region', { name: 'Historial de estado' })).toHaveLength(1)
-    expect(screen.getByRole('region', { name: 'Tabla del historial de estado' })).toHaveAttribute(
-      'tabindex',
-      '0',
-    )
+    expect(screen.getByRole('list', { name: 'Historial de estado' }).tagName).toBe('OL')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('SEG-01: muestra cada cambio del más reciente al más antiguo, con su responsable', async () => {
+  it('SEG-01: muestra cada cambio del más reciente al más antiguo, con su estado, su fecha y su responsable', async () => {
     renderEquiposRoute('/equipos/6', detalleCon())
 
     expect(
       await screen.findByRole('heading', { level: 2, name: 'Historial de estado' }),
     ).toBeInTheDocument()
-    const encabezados = within(screen.getByRole('table', { name: 'Historial de estado' }))
-      .getAllByRole('columnheader')
-      .map(({ textContent }) => textContent)
-    expect(encabezados).toEqual([
-      'Fecha',
-      'Estado anterior',
-      'Estado nuevo',
-      'Ubicación',
-      'Nota',
-      'Responsable',
-    ])
     expect(filasDelHistorial()).toEqual([
-      ['3 dic 2026, 2:30 p. m.', 'Disponible', 'En mantenimiento', 'Taller', '—', 'Luis Mejía'],
-      ['1 dic 2026, 9:00 a. m.', '—', 'Disponible', 'Bodega', 'Alta del equipo.', 'Ana López'],
+      'En mantenimientoAntes: Disponible · Ubicación: Taller3 dic 2026, 2:30 p. m. · por Luis Mejía',
+      'DisponibleUbicación: BodegaAlta del equipo.1 dic 2026, 9:00 a. m. · por Ana López',
     ])
+    const lista = screen.getByRole('list', { name: 'Historial de estado' })
+    expect(within(lista).getAllByText(/dic 2026/)[0]).toHaveAttribute(
+      'datetime',
+      '2026-12-03T20:30:00.000Z',
+    )
   })
 
   it('SEG-02: pagina el historial con la página en la URL', async () => {
@@ -104,7 +91,7 @@ describe('Historial de estado en el detalle del equipo', () => {
 
     expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
     expect(filasDelHistorial()).toEqual([
-      ['1 dic 2026, 9:00 a. m.', '—', 'Disponible', 'Bodega', 'Alta del equipo.', 'Ana López'],
+      'DisponibleUbicación: BodegaAlta del equipo.1 dic 2026, 9:00 a. m. · por Ana López',
     ])
     expect(requestsTo(fetchSpy, '/api/equipos/6/historial?pagina=2')).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Anterior' })).toHaveAttribute('href', '/equipos/6')
@@ -114,7 +101,7 @@ describe('Historial de estado en el detalle del equipo', () => {
     renderEquiposRoute('/equipos/6', detalleCon(paginaDeHistorial([])))
 
     expect(await screen.findByText('Aún no hay cambios registrados.')).toBeInTheDocument()
-    expect(screen.queryByRole('table', { name: 'Historial de estado' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Historial de estado' })).not.toBeInTheDocument()
   })
 })
 
@@ -156,14 +143,9 @@ describe('Actualizar la ubicación declarada', () => {
       { ubicacion: 'Residencial Los Pinos', nota: 'Reparación en la obra.' },
     ])
     await waitFor(() => expect(filasDelHistorial()).toHaveLength(3))
-    expect(filasDelHistorial()[0]).toEqual([
-      '4 dic 2026, 8:00 a. m.',
-      'En mantenimiento',
-      'En mantenimiento',
-      'Residencial Los Pinos',
-      'Reparación en la obra.',
-      'Ana López',
-    ])
+    expect(filasDelHistorial()[0]).toBe(
+      'En mantenimientoUbicación: Residencial Los PinosReparación en la obra.4 dic 2026, 8:00 a. m. · por Ana López',
+    )
     expect(screen.getByLabelText('Nueva ubicación')).toHaveValue('')
     expect(screen.getByLabelText('Nota (opcional)')).toHaveValue('')
   })

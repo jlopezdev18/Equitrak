@@ -77,10 +77,20 @@ de Clientes. Los datos llegan con loaders y se guardan con actions (ADR 0007).
   primero o ver todos. Usa los componentes de listas de `components/ui`
   ([layout.md](layout.md), sección 3).
 - `/clientes/nuevo` y `/clientes/:id/editar`: formulario con react-hook-form y
-  `clienteSchema`. El teléfono se envía ya normalizado. Los errores, locales o
+  `clienteSchema`, en dos secciones numeradas («Datos del cliente» y
+  «Contacto») con la barra de acciones fija al pie (JOS-78). El teléfono se
+  envía ya normalizado. Los errores, locales o
   de la API, aparecen junto a su campo y el foco pasa al primero.
-- `/clientes/:id`: datos del cliente, «Editar» y «Marcar como inactivo» o
+- `/clientes/:id`: cabecera de resumen (JOS-78) con el nombre, el estado, la
+  fecha de registro y, como datos clave, el tipo, el documento, el teléfono y
+  la dirección; sus acciones son «Editar» y «Marcar como inactivo» o
   «Reactivar». Un cliente inactivo muestra un aviso.
+  - La tarjeta «Alquileres» lista sus alquileres más recientes en una lista
+    compacta: «Alquiler n.º 12» enlazado a su detalle, la obra, las fechas, el
+    estado (con «Vencido» si lo está) y el total. Los pide a
+    `GET /api/alquileres?cliente=:id`, la primera página de la lista de
+    alquileres ([alquileres.md](alquileres.md)), sin cambiar la API. Si hay más,
+    enlaza a la lista de alquileres filtrada por el cliente.
 - Un cliente que no existe muestra «Cliente no encontrado» dentro del layout. Si
   la sesión caducó, la vista pasa a `/login`.
 
@@ -108,6 +118,10 @@ en [routes.test.ts](../backend/src/modules/clientes/routes.test.ts),
 | CLI-13 | Abrir un cliente que no existe, o con la sesión caducada.           | «Cliente no encontrado» dentro del layout; o la vista pasa a `/login`.                                                     |
 | CLI-14 | Abrir `?busqueda=lempira&activo=false` y quitar el chip del estado. | Chips «Búsqueda: lempira» y «Estado: Inactivos»; quitar uno lo quita de la URL y actualiza la lista.                       |
 | CLI-15 | Pulsar «Limpiar filtros».                                           | La URL queda sin filtros y la lista completa.                                                                              |
+| DET-01 | Abrir el detalle de un cliente con alquileres.                      | La lista «Alquileres», del más reciente al más antiguo, con su número enlazado, obra, fechas, estado y total.              |
+| DET-02 | Abrir un cliente con más alquileres de los que caben.               | «Se muestran los N más recientes de T.» y «Ver todos sus alquileres» lleva a `/alquileres?cliente=:id`.                    |
+| DET-03 | Abrir un cliente sin alquileres.                                    | «Este cliente aún no tiene alquileres.» sin lista.                                                                         |
+| FRM-02 | Abrir «Nuevo cliente».                                              | Secciones «Datos del cliente» y «Contacto» (`fieldset`) y «Registrar cliente» y «Cancelar» en la barra fija.               |
 
 ### Revisión visual
 

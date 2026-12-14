@@ -9,7 +9,7 @@ import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { requestsTo } from '../../test/api.ts'
 import { simularTransicionesDeVista } from '../../test/viewTransition.ts'
-import { filas, ok, renderReportes } from './testing.tsx'
+import { filaDeTotales, filas, ok, renderReportes } from './testing.tsx'
 
 const hoy = hoyEnTegucigalpa()
 const mesActual = hoy.slice(0, 7)
@@ -169,27 +169,66 @@ describe('Reporte de ingresos', () => {
     expect(
       await screen.findByText('2 facturas vigentes, de octubre de 2026 a noviembre de 2026.'),
     ).toHaveAttribute('role', 'status')
-    const totales = screen.getByRole('list', { name: 'Totales del rango' })
+    expect(screen.getByRole('list', { name: 'Totales del rango' })).toBeInTheDocument()
+    expect(screen.getByRole('figure', { name: 'Facturado y cobrado por mes' })).toBeInTheDocument()
+    expect(filas('Ingresos por mes')).toEqual([
+      ['octubre de 2026', '0', 'L 0.00', 'L 0.00', 'L 0.00', 'L 0.00'],
+      ['noviembre de 2026', '2', 'L 13,800.00', 'L 1,800.00', 'L 11,500.00', 'L 2,300.00'],
+    ])
+  })
+
+  it('REP-26: las tarjetas de totales muestran lo facturado, lo cobrado con su avance, el ISV y el saldo', async () => {
+    renderReportes('/reportes/ingresos?desde=2026-10&hasta=2026-11', {
+      [`GET ${ingresosUrl}`]: ok(ingresos),
+    })
+
+    const totales = await screen.findByRole('list', { name: 'Totales del rango' })
     expect(
       within(totales)
         .getAllByRole('listitem')
         .map(({ textContent }) => textContent),
     ).toEqual([
-      'FacturadoL 13,800.00',
+      'FacturadoL 13,800.00Incluye ISV',
+      'CobradoL 11,500.0083.3 % de lo facturado',
       'ISVL 1,800.00',
-      'CobradoL 11,500.00',
-      'Saldo pendienteL 2,300.00',
+      'Saldo pendienteL 2,300.00Ver facturas con saldo pendiente',
     ])
-    const grafico = screen.getByRole('figure', { name: 'Facturado por mes' })
     expect(
-      within(grafico)
-        .getAllByRole('listitem')
-        .map(({ textContent }) => textContent),
-    ).toEqual(['octubre de 2026L 0.00', 'noviembre de 2026L 13,800.00'])
-    expect(filas('Ingresos por mes')).toEqual([
-      ['octubre de 2026', '0', 'L 0.00', 'L 0.00', 'L 0.00', 'L 0.00'],
-      ['noviembre de 2026', '2', 'L 13,800.00', 'L 1,800.00', 'L 11,500.00', 'L 2,300.00'],
+      within(totales).getByRole('link', { name: 'Ver facturas con saldo pendiente' }),
+    ).toHaveAttribute('href', '/facturas?pago=pendiente')
+  })
+
+  it('REP-27: el gráfico de dos series tiene nombre y remite a la tabla, sin repetir los datos', async () => {
+    renderReportes('/reportes/ingresos?desde=2026-10&hasta=2026-11', {
+      [`GET ${ingresosUrl}`]: ok(ingresos),
+    })
+
+    const grafico = await screen.findByRole('figure', { name: 'Facturado y cobrado por mes' })
+    expect(grafico).toHaveAccessibleDescription(
+      'Gráfico de columnas de Facturado y Cobrado. Las cifras están en la tabla.',
+    )
+    expect(within(grafico).queryAllByRole('listitem')).toEqual([])
+    expect(
+      within(grafico).getByTitle('noviembre de 2026: facturado L 13,800.00, cobrado L 11,500.00'),
+    ).toBeInTheDocument()
+  })
+
+  it('REP-28: la fila de totales coincide con los totales del rango y se queda al final al ordenar', async () => {
+    const { user } = renderReportes('/reportes/ingresos?desde=2026-10&hasta=2026-11', {
+      [`GET ${ingresosUrl}`]: ok(ingresos),
+    })
+
+    await screen.findByRole('table', { name: 'Ingresos por mes' })
+    const total = ['Total', '2', 'L 13,800.00', 'L 1,800.00', 'L 11,500.00', 'L 2,300.00']
+    expect(filaDeTotales('Ingresos por mes')).toEqual(total)
+
+    await user.click(screen.getByRole('button', { name: /^Facturado/ }))
+
+    expect(filas('Ingresos por mes').map(([mes]) => mes)).toEqual([
+      'noviembre de 2026',
+      'octubre de 2026',
     ])
+    expect(filaDeTotales('Ingresos por mes')).toEqual(total)
   })
 
   it('REP-14: consulta otro rango de meses y lo deja en la URL', async () => {

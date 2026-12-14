@@ -5,6 +5,7 @@ import {
   type OpcionesReserva,
   type ValoresReserva,
 } from '@equitrak/shared'
+import { Plus } from 'lucide-react'
 import { useMemo } from 'react'
 import { FormProvider, useFieldArray, useForm } from 'react-hook-form'
 import { useActionData, useNavigation, useSubmit } from 'react-router'
@@ -12,9 +13,11 @@ import type { ClientActionResult } from '../clientes/types.ts'
 import { CampoSeleccion, CampoTexto } from './campos.tsx'
 import { aErroresDelFormulario } from './errores-del-servidor.ts'
 import LineaReserva from './LineaReserva.tsx'
-import TotalEstimado from './TotalEstimado.tsx'
+import ResumenDeReserva from './ResumenDeReserva.tsx'
+import ActionBar from '../../components/ui/ActionBar.tsx'
 import Button from '../../components/ui/Button.tsx'
 import ButtonLink from '../../components/ui/ButtonLink.tsx'
+import FormSection from '../../components/ui/FormSection.tsx'
 import VisuallyHidden from '../../components/ui/VisuallyHidden.tsx'
 
 const lineaVacia: ValoresReserva['lineas'][number] = { equipoId: '', fechaInicio: '', fechaFin: '' }
@@ -23,8 +26,9 @@ const reservaVacia: ValoresReserva = { clienteId: '', obra: '', lineas: [lineaVa
 
 /**
  * Formulario de reserva unido a la action de su ruta: cliente, obra y una o más
- * líneas (`useFieldArray`). Valida con el esquema de `shared`, muestra el total
- * estimado con la tarifa vigente y, si la API rechaza una línea (409
+ * líneas (`useFieldArray`), en dos secciones. Valida con el esquema de `shared`,
+ * resume al lado el total estimado con la tarifa vigente y, si la API rechaza
+ * una línea (409
  * `EQUIPO_NO_DISPONIBLE`), muestra el error junto a ella y le pasa el foco.
  */
 export default function ReservaForm({ clientes, equipos }: OpcionesReserva) {
@@ -58,7 +62,7 @@ export default function ReservaForm({ clientes, equipos }: OpcionesReserva) {
   return (
     <FormProvider {...form}>
       <form
-        className="alquileres-form"
+        className="alquileres-form alquileres-form-reserva"
         noValidate
         onSubmit={handleSubmit((values) =>
           submit(values, { method: 'post', encType: 'application/json' }),
@@ -75,55 +79,71 @@ export default function ReservaForm({ clientes, equipos }: OpcionesReserva) {
             servicio.
           </p>
         ) : null}
-        <CampoSeleccion
-          label="Cliente"
-          {...register('clienteId')}
-          autoComplete="off"
-          error={errors.clienteId?.message}
-        >
-          <option value="">Elija un cliente…</option>
-          {clientes.map(({ id, nombre, documento }) => (
-            <option key={id} value={id}>
-              {`${nombre} (${documento})`}
-            </option>
-          ))}
-        </CampoSeleccion>
-        <CampoTexto
-          label="Obra"
-          {...register('obra')}
-          autoComplete="off"
-          placeholder="Ej. Residencial Los Pinos…"
-          error={errors.obra?.message}
-        />
-        <div className="alquileres-lineas">
-          {fields.map((field, index) => (
-            <LineaReserva key={field.id} index={index} equipos={equipos} tarifas={tarifas}>
-              {fields.length > 1 ? (
-                <Button variant="secondary" type="button" onClick={() => remove(index)}>
-                  Quitar <VisuallyHidden>la línea {index + 1}</VisuallyHidden>
+        <div className="alquileres-reserva">
+          <div className="alquileres-reserva-secciones">
+            <FormSection number={1} title="Cliente y obra">
+              <CampoSeleccion
+                label="Cliente"
+                {...register('clienteId')}
+                autoComplete="off"
+                error={errors.clienteId?.message}
+              >
+                <option value="">Elija un cliente…</option>
+                {clientes.map(({ id, nombre, documento }) => (
+                  <option key={id} value={id}>
+                    {`${nombre} (${documento})`}
+                  </option>
+                ))}
+              </CampoSeleccion>
+              <CampoTexto
+                label="Obra"
+                {...register('obra')}
+                autoComplete="off"
+                placeholder="Ej. Residencial Los Pinos…"
+                error={errors.obra?.message}
+              />
+            </FormSection>
+            <FormSection number={2} title="Equipos y fechas" columns={1}>
+              <div className="alquileres-lineas">
+                {fields.map((field, index) => (
+                  <LineaReserva key={field.id} index={index} equipos={equipos} tarifas={tarifas}>
+                    {fields.length > 1 ? (
+                      <Button variant="secondary" type="button" onClick={() => remove(index)}>
+                        Quitar <VisuallyHidden>la línea {index + 1}</VisuallyHidden>
+                      </Button>
+                    ) : null}
+                  </LineaReserva>
+                ))}
+                {erroresDeLineas ? (
+                  <p className="alquileres-field-error">{erroresDeLineas}</p>
+                ) : null}
+                <Button
+                  className="alquileres-anadir"
+                  variant="secondary"
+                  type="button"
+                  onClick={() => append(lineaVacia)}
+                >
+                  <Plus aria-hidden="true" />
+                  Añadir equipo
                 </Button>
-              ) : null}
-            </LineaReserva>
-          ))}
-          {erroresDeLineas ? <p className="alquileres-field-error">{erroresDeLineas}</p> : null}
-          <Button variant="secondary" type="button" onClick={() => append(lineaVacia)}>
-            Añadir equipo
-          </Button>
+              </div>
+            </FormSection>
+          </div>
+          <ResumenDeReserva equipos={equipos} tarifas={tarifas} />
         </div>
-        <TotalEstimado tarifas={tarifas} />
         {result?.type === 'error' ? (
           <div className="alquileres-message" role="alert">
             {result.message}
           </div>
         ) : null}
-        <div className="alquileres-actions">
+        <ActionBar>
           <Button type="submit" disabled={submitting}>
             {submitting ? 'Reservando…' : 'Reservar'}
           </Button>
           <ButtonLink variant="secondary" to="/alquileres">
             Cancelar
           </ButtonLink>
-        </div>
+        </ActionBar>
       </form>
     </FormProvider>
   )

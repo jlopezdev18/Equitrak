@@ -20,6 +20,11 @@ interface TablaOrdenableProps<T> {
   claveDeFila: (fila: T) => string | number
   /** Columna por la que llegan ordenadas las filas y su dirección. */
   ordenInicial: { clave: string; direccion: Direccion }
+  /**
+   * Fila de totales al pie, que no se ordena: su encabezado ocupa la primera
+   * columna y las demás muestran `fila` con el formato de cada columna.
+   */
+  pie?: { etiqueta: string; fila: T }
 }
 
 function comparar(a: string | number, b: string | number): number {
@@ -32,7 +37,7 @@ function comparar(a: string | number, b: string | number): number {
  * Tabla que se ordena al pulsar el encabezado de una columna: la primera vez, el
  * texto de la A a la Z y las cifras de mayor a menor; la siguiente, al revés.
  * `aria-sort` marca la columna y la dirección. El orden es estable: a la par se
- * conserva el que dio la API.
+ * conserva el que dio la API. La fila de totales, si la hay, queda siempre al pie.
  */
 export default function TablaOrdenable<T>({
   titulo,
@@ -40,6 +45,7 @@ export default function TablaOrdenable<T>({
   filas,
   claveDeFila,
   ordenInicial,
+  pie,
 }: TablaOrdenableProps<T>) {
   const [orden, setOrden] = useState(ordenInicial)
   const columnaOrden = columnas.find(({ clave }) => clave === orden.clave) ?? columnas[0]
@@ -90,17 +96,30 @@ export default function TablaOrdenable<T>({
           {ordenadas.map((fila) => (
             <tr key={claveDeFila(fila)}>
               {columnas.map((columna) => (
-                <td
-                  key={columna.clave}
-                  className={columna.numerica ? 'reportes-number' : undefined}
-                >
-                  {columna.mostrar ? columna.mostrar(fila) : columna.valor(fila)}
-                </td>
+                <Celda key={columna.clave} columna={columna} fila={fila} />
               ))}
             </tr>
           ))}
         </tbody>
+        {pie ? (
+          <tfoot>
+            <tr>
+              <th scope="row">{pie.etiqueta}</th>
+              {columnas.slice(1).map((columna) => (
+                <Celda key={columna.clave} columna={columna} fila={pie.fila} />
+              ))}
+            </tr>
+          </tfoot>
+        ) : null}
       </table>
     </div>
+  )
+}
+
+function Celda<T>({ columna, fila }: { columna: Columna<T>; fila: T }) {
+  return (
+    <td className={columna.numerica ? 'reportes-number' : undefined}>
+      {columna.mostrar ? columna.mostrar(fila) : columna.valor(fila)}
+    </td>
   )
 }
