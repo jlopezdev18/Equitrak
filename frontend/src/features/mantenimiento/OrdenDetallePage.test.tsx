@@ -34,6 +34,23 @@ const cerradaHoy: DetalleOrden = {
 }
 
 describe('Detalle de una orden de mantenimiento', () => {
+  it('APP-14: las migas de pan llevan a la lista de mantenimiento y marcan la página actual', async () => {
+    renderMantenimientoRoute('/mantenimiento/3', {
+      'GET /api/ordenes-mantenimiento/3': { status: 200, body: ordenAbierta },
+    })
+
+    const migas = await screen.findByRole('navigation', { name: 'Migas de pan' })
+    expect(within(migas).getByRole('link', { name: 'Mantenimiento' })).toHaveAttribute(
+      'href',
+      '/mantenimiento',
+    )
+    expect(within(migas).getByText('Orden de mantenimiento n.º 3')).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(screen.queryByRole('link', { name: /^Volver a/ })).not.toBeInTheDocument()
+  })
+
   it('MAN-11: muestra la orden abierta con su equipo enlazado y el formulario de cierre', async () => {
     renderMantenimientoRoute('/mantenimiento/3', {
       'GET /api/ordenes-mantenimiento/3': { status: 200, body: ordenAbierta },

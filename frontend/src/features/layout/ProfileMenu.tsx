@@ -1,3 +1,4 @@
+import { ChevronsUpDown } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import LogoutButton from '../auth/LogoutButton.tsx'
 import type { CurrentAccount } from '../auth/session.ts'
@@ -20,8 +21,9 @@ interface ProfileMenuProps {
 }
 
 /**
- * Avatar con las iniciales de la cuenta que despliega sus datos y «Cerrar sesión».
- * Se cierra con Escape, con un clic fuera o al llevar el foco fuera del menú.
+ * Avatar con las iniciales, el nombre y el rol de la cuenta, al pie de la barra
+ * lateral, que despliega sus datos y «Cerrar sesión» por encima. Se cierra con
+ * Escape, con un clic fuera o al llevar el foco fuera del menú.
  */
 export default function ProfileMenu({ account }: ProfileMenuProps) {
   const { nombreCompleto, correo, rol } = account
@@ -43,6 +45,8 @@ export default function ProfileMenu({ account }: ProfileMenuProps) {
 
   function closeOnEscape(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'Escape' || !open) return
+    // Así el panel del menú de navegación, que lo contiene, no se cierra con el mismo Escape.
+    event.preventDefault()
     setOpen(false)
     buttonRef.current?.focus()
   }
@@ -67,9 +71,11 @@ export default function ProfileMenu({ account }: ProfileMenuProps) {
         <span className="profile-avatar" aria-hidden="true">
           {initials}
         </span>
-        <svg className="profile-caret" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" />
-        </svg>
+        <span className="profile-trigger-text">
+          <span className="profile-trigger-name">{nombreCompleto}</span>
+          <span className="profile-trigger-role">{roleLabels[rol]}</span>
+        </span>
+        <ChevronsUpDown className="profile-caret" aria-hidden />
       </button>
       <div className="profile-panel" id={panelId} hidden={!open}>
         {open ? (

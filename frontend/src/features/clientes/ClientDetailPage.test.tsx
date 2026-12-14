@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { account, noSession } from '../../test/api.ts'
 import { bodiesSentTo, client, renderClientRoute } from './testing.tsx'
@@ -23,7 +23,8 @@ describe('Detalle de cliente', () => {
       'href',
       '/clientes/7/editar',
     )
-    expect(screen.getByRole('link', { name: 'Volver a clientes' })).toHaveAttribute(
+    const migas = screen.getByRole('navigation', { name: 'Migas de pan' })
+    expect(within(migas).getByRole('link', { name: 'Clientes' })).toHaveAttribute(
       'href',
       '/clientes',
     )

@@ -137,6 +137,37 @@ describe('Layout de la aplicación', () => {
     expect(menu).toHaveAttribute('aria-expanded', 'false')
   })
 
+  it('APP-08: el teclado abre y cierra el menú', async () => {
+    const { user } = await renderWithSession()
+    const menu = screen.getByRole('button', { name: 'Menú' })
+    menu.focus()
+    await user.keyboard('{Enter}')
+    expect(menu).toHaveAttribute('aria-expanded', 'true')
+    await user.keyboard(' ')
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('APP-08: un clic fuera cierra el menú', async () => {
+    const { user } = await renderWithSession()
+    const menu = screen.getByRole('button', { name: 'Menú' })
+    await user.click(menu)
+    await user.click(screen.getByRole('heading', { level: 1, name: 'Dashboard' }))
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('APP-08: sacar el foco del menú lo cierra', async () => {
+    const { user } = await renderWithSession()
+    const menu = screen.getByRole('button', { name: 'Menú' })
+    const profile = screen.getByRole('button', { name: 'Cuenta de Ana López' })
+    await user.click(menu)
+    // Las seis secciones del empleado y el menú de la cuenta, el último del panel.
+    for (let step = 0; step < 7; step++) await user.tab()
+    expect(profile).toHaveFocus()
+    expect(menu).toHaveAttribute('aria-expanded', 'true')
+    await user.tab()
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('APP-08: elegir una sección cierra el menú', async () => {
     const { user } = await renderWithSession()
     const menu = screen.getByRole('button', { name: 'Menú' })
@@ -240,5 +271,52 @@ describe('Layout de la aplicación', () => {
     liberarEquipos()
     expect(await screen.findByRole('heading', { level: 1, name: 'Equipos' })).toBeInTheDocument()
     expect(contenido).not.toHaveAttribute('aria-busy', 'true')
+  })
+
+  it('APP-12: el admin ve las secciones en los grupos «Operación» y «Administración»', async () => {
+    await renderWithSession('/dashboard', admin)
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    const labelsOf = (group: HTMLElement) =>
+      within(group)
+        .getAllByRole('link')
+        .map((link) => link.textContent)
+
+    expect(labelsOf(within(nav).getByRole('list', { name: 'Operación' }))).toEqual(sections)
+    expect(labelsOf(within(nav).getByRole('list', { name: 'Administración' }))).toEqual([
+      'Personal',
+      'Reportes',
+    ])
+  })
+
+  it('APP-12: el empleado no ve el grupo «Administración»', async () => {
+    await renderWithSession()
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+
+    expect(within(nav).getByRole('list', { name: 'Operación' })).toBeInTheDocument()
+    expect(within(nav).queryByRole('list', { name: 'Administración' })).not.toBeInTheDocument()
+    expect(within(nav).queryByText('Administración')).not.toBeInTheDocument()
+  })
+
+  it('APP-13: muestra la barra de carga mientras se abre otra sección', async () => {
+    const { user, fetchSpy } = await renderWithSession('/dashboard')
+    const responder = fetchSpy.getMockImplementation()!
+    let liberarClientes = () => {}
+    const clientesEnEspera = new Promise<void>((resolve) => {
+      liberarClientes = resolve
+    })
+    fetchSpy.mockImplementation(async (input, init) => {
+      if (String(input).startsWith('/api/clientes')) await clientesEnEspera
+      return responder(input, init)
+    })
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Clientes' }))
+
+    expect(
+      await screen.findByRole('progressbar', { name: 'Cargando la sección' }),
+    ).toBeInTheDocument()
+    liberarClientes()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Clientes' })).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 })

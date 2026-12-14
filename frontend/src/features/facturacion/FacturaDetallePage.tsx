@@ -9,11 +9,12 @@ import EstadoDeLaFactura from './EstadoDeLaFactura.tsx'
 import type { facturaLoader } from './loaders.ts'
 import PagosDeLaFactura from './PagosDeLaFactura.tsx'
 import Button from '../../components/ui/Button.tsx'
+import PageHeader from '../../components/ui/PageHeader.tsx'
 
 /**
  * Detalle de una factura y su versión imprimible: al imprimir, la hoja de
- * estilos oculta la navegación y los controles y deja solo el comprobante con
- * sus pagos y su saldo.
+ * estilos oculta la navegación, las migas de pan y los controles y deja solo el
+ * comprobante con sus pagos y su saldo.
  */
 export default function FacturaDetallePage() {
   const factura = useLoaderData<typeof facturaLoader>()
@@ -24,16 +25,15 @@ export default function FacturaDetallePage() {
   return (
     <div className="facturas facturas-comprobante">
       <title>{`${titulo} — Equitrak`}</title>
-      <div className="facturas-controles">
-        <Link className="facturas-back" to="/facturas">
-          Volver a facturas
-        </Link>
+      <PageHeader
+        title={titulo}
+        description="Equitrak · Alquiler de maquinaria"
+        breadcrumbs={[{ label: 'Facturas', to: '/facturas' }, { label: titulo }]}
+      >
         <Button type="button" onClick={() => window.print()}>
           Imprimir
         </Button>
-      </div>
-      <p className="facturas-emisor">Equitrak · Alquiler de maquinaria</p>
-      <h1>{titulo}</h1>
+      </PageHeader>
       <dl className="facturas-details">
         <div>
           <dt>Cliente</dt>

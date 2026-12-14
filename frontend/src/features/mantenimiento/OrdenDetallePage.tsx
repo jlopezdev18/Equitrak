@@ -4,6 +4,7 @@ import { Link, useFetcher, useLoaderData } from 'react-router'
 import { formatearDia } from '../alquileres/formato.ts'
 import type { ClientActionResult } from '../clientes/types.ts'
 import Badge from '../../components/ui/Badge.tsx'
+import PageHeader from '../../components/ui/PageHeader.tsx'
 import CierreForm from './CierreForm.tsx'
 import { equipoDeLaOrden, estadoOrdenLabels, tipoLabels } from './formato.ts'
 import type { ordenLoader } from './loaders.ts'
@@ -25,10 +26,10 @@ export default function OrdenDetallePage() {
   return (
     <div className="mantenimiento">
       <title>{`${titulo} — Equitrak`}</title>
-      <Link className="mantenimiento-back" to="/mantenimiento">
-        Volver a mantenimiento
-      </Link>
-      <h1>{titulo}</h1>
+      <PageHeader
+        title={titulo}
+        breadcrumbs={[{ label: 'Mantenimiento', to: '/mantenimiento' }, { label: titulo }]}
+      />
       <dl className="mantenimiento-details">
         <div>
           <dt>Equipo</dt>

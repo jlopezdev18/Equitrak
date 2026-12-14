@@ -32,10 +32,8 @@ describe('Detalle del equipo', () => {
       'href',
       '/equipos/6/editar',
     )
-    expect(screen.getByRole('link', { name: 'Volver a equipos' })).toHaveAttribute(
-      'href',
-      '/equipos',
-    )
+    const migas = screen.getByRole('navigation', { name: 'Migas de pan' })
+    expect(within(migas).getByRole('link', { name: 'Equipos' })).toHaveAttribute('href', '/equipos')
   })
 
   it('DIS-03: un equipo disponible con una reserva futura se muestra «Reservado»', async () => {

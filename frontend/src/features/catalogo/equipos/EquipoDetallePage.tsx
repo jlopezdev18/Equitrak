@@ -1,5 +1,5 @@
 import { formatearLempiras } from '@equitrak/shared'
-import { Link, useLoaderData } from 'react-router'
+import { useLoaderData } from 'react-router'
 import { useCurrentAccount } from '../../auth/session.ts'
 import { formatDate } from '../../clientes/format.ts'
 import BajaYReactivacion from './BajaYReactivacion.tsx'
@@ -9,6 +9,7 @@ import type { equipoLoader } from './loaders.ts'
 import OrdenesDeMantenimiento from './OrdenesDeMantenimiento.tsx'
 import UbicacionDeclarada from './UbicacionDeclarada.tsx'
 import ButtonLink from '../../../components/ui/ButtonLink.tsx'
+import PageHeader from '../../../components/ui/PageHeader.tsx'
 
 export default function EquipoDetallePage() {
   const { equipo, historial, ordenes } = useLoaderData<typeof equipoLoader>()
@@ -29,10 +30,10 @@ export default function EquipoDetallePage() {
   return (
     <div className="equipos">
       <title>{`${nombre} — Equitrak`}</title>
-      <Link className="equipos-back" to="/equipos">
-        Volver a equipos
-      </Link>
-      <h1>{nombre}</h1>
+      <PageHeader
+        title={nombre}
+        breadcrumbs={[{ label: 'Equipos', to: '/equipos' }, { label: nombre }]}
+      />
       <dl className="equipos-details">
         <div>
           <dt>Código interno</dt>

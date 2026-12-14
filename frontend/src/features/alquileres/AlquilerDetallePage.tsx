@@ -3,6 +3,7 @@ import { useId } from 'react'
 import { Link, useLoaderData } from 'react-router'
 import { formatDate } from '../clientes/format.ts'
 import Badge from '../../components/ui/Badge.tsx'
+import PageHeader from '../../components/ui/PageHeader.tsx'
 import CancelarReserva from './CancelarReserva.tsx'
 import Devoluciones from './Devoluciones.tsx'
 import Entregas from './Entregas.tsx'
@@ -25,14 +26,15 @@ export default function AlquilerDetallePage() {
     factura,
   } = useLoaderData<typeof alquilerLoader>()
   const lineasId = useId()
+  const titulo = `Alquiler n.º ${id}`
 
   return (
     <div className="alquileres">
-      <title>{`Alquiler n.º ${id} — Equitrak`}</title>
-      <Link className="alquileres-back" to="/alquileres">
-        Volver a alquileres
-      </Link>
-      <h1>Alquiler n.º {id}</h1>
+      <title>{`${titulo} — Equitrak`}</title>
+      <PageHeader
+        title={titulo}
+        breadcrumbs={[{ label: 'Alquileres', to: '/alquileres' }, { label: titulo }]}
+      />
       <dl className="alquileres-details">
         <div>
           <dt>Cliente</dt>

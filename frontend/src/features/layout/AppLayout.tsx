@@ -1,20 +1,31 @@
-import { useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { Menu, X } from 'lucide-react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react'
 import { NavLink, Outlet, useLocation, useNavigation } from 'react-router'
 import { useCurrentAccount } from '../auth/session.ts'
 import ProfileMenu from './ProfileMenu.tsx'
-import { sections } from './sections.ts'
+import { sectionGroups, sections } from './sections.ts'
 import './layout.css'
 
 /**
- * Estructura de las vistas del personal: cabecera, navegación, menú de la cuenta
- * y contenido. En pantallas estrechas la navegación se pliega tras el botón «Menú».
+ * Estructura de las vistas del personal: barra lateral con la navegación por
+ * grupos y el menú de la cuenta al pie, y el contenido. En pantallas estrechas
+ * la barra se reduce a la marca y el botón «Menú», que la abre como panel.
  *
  * Al elegir otra sección, el contenido cambia al instante, sin transición de
  * vista: mientras dura una, el navegador descarta los clics, y cambiar rápido
  * de sección dejaba la vista en una anterior a la elegida.
  *
- * Mientras se cargan los datos de otra sección, el contenido actual queda
- * marcado como ocupado (`aria-busy`), y el enlace elegido, como pendiente.
+ * Mientras se cargan los datos de otra sección, una barra fina lo indica
+ * arriba, el contenido actual queda marcado como ocupado (`aria-busy`) y el
+ * enlace elegido, como pendiente.
  */
 export default function AppLayout() {
   const account = useCurrentAccount()
@@ -24,21 +35,47 @@ export default function AppLayout() {
   const navigation = useNavigation()
   const loadingOtherSection =
     navigation.state === 'loading' && sectionOf(navigation.location.pathname) !== section
-  const visibleSections = sections.filter(({ adminOnly }) => !adminOnly || rol === 'admin')
+  const groups = sectionGroups
+    .map((group) => ({
+      group,
+      items: sections.filter(
+        (item) => item.group === group && (!item.adminOnly || rol === 'admin'),
+      ),
+    }))
+    .filter(({ items }) => items.length > 0)
   const [menuOpen, setMenuOpen] = useState(false)
   const panelId = useId()
+  const groupId = useId()
+  const sidebarRef = useRef<HTMLElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const mainRef = useRef<HTMLElement>(null)
+
+  // Un clic fuera (también en el fondo oscurecido) cierra el panel del menú.
+  useEffect(() => {
+    if (!menuOpen) return
+    function closeOnOutsidePointer(event: PointerEvent) {
+      if (!sidebarRef.current?.contains(event.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer)
+  }, [menuOpen])
 
   function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
     event.preventDefault()
     mainRef.current?.focus()
   }
 
-  function closeMenuOnEscape(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== 'Escape' || !menuOpen) return
+  // El menú de la cuenta marca como atendido el Escape con el que se cierra.
+  function closeMenuOnEscape(event: KeyboardEvent<HTMLElement>) {
+    if (event.key !== 'Escape' || event.defaultPrevented || !menuOpen) return
     setMenuOpen(false)
     menuButtonRef.current?.focus()
+  }
+
+  // El foco no queda en el contenido tapado por el panel.
+  function closeMenuOnFocusOut(event: FocusEvent<HTMLElement>) {
+    const next = event.relatedTarget
+    if (next && !event.currentTarget.contains(next)) setMenuOpen(false)
   }
 
   return (
@@ -46,40 +83,60 @@ export default function AppLayout() {
       <a className="skip-link" href="#contenido" onClick={skipToContent}>
         Saltar al contenido
       </a>
-      <header className="app-header">
-        <span className="app-brand">
-          <svg className="app-brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-            <path fill="#146776" d="M19 9h38l-8 12H11Z" />
-            <path fill="#ffffff" d="M12 26h38l-8 12H4Z" />
-            <path fill="#D6723A" d="M22 43h38l-8 12H14Z" />
-          </svg>
-          Equitrak
-        </span>
-        <button
-          ref={menuButtonRef}
-          className="app-menu-toggle"
-          type="button"
-          aria-expanded={menuOpen}
-          aria-controls={panelId}
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          Menú
-        </button>
-        <div className="app-panel" id={panelId} data-open={menuOpen} onKeyDown={closeMenuOnEscape}>
-          <nav className="app-nav" aria-label="Principal">
-            <ul>
-              {visibleSections.map(({ path, label }) => (
-                <li key={path}>
-                  <NavLink to={`/${path}`} onClick={() => setMenuOpen(false)}>
-                    {label}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
+      <header
+        ref={sidebarRef}
+        className="app-sidebar"
+        onKeyDown={closeMenuOnEscape}
+        onBlur={closeMenuOnFocusOut}
+      >
+        <div className="app-topbar">
+          <span className="app-brand">
+            <svg className="app-brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+              <path fill="#2a8a8f" d="M19 9h38l-8 12H11Z" />
+              <path fill="#ffffff" d="M12 26h38l-8 12H4Z" />
+              <path fill="#D6723A" d="M22 43h38l-8 12H14Z" />
+            </svg>
+            Equitrak
+          </span>
+          <button
+            ref={menuButtonRef}
+            className="app-menu-toggle"
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls={panelId}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? <X aria-hidden /> : <Menu aria-hidden />}
+            Menú
+          </button>
         </div>
-        <ProfileMenu account={account} />
+        <div className="app-panel" id={panelId} data-open={menuOpen}>
+          <nav className="app-nav" aria-label="Principal">
+            {groups.map(({ group, items }, index) => (
+              <div className="app-nav-group" key={group}>
+                <p className="app-nav-heading" id={`${groupId}-${index}`}>
+                  {group}
+                </p>
+                <ul aria-labelledby={`${groupId}-${index}`}>
+                  {items.map(({ path, label, icon: Icon }) => (
+                    <li key={path}>
+                      <NavLink to={`/${path}`} onClick={() => setMenuOpen(false)}>
+                        <Icon className="app-nav-icon" aria-hidden />
+                        {label}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+          <ProfileMenu account={account} />
+        </div>
       </header>
+      <div className="app-backdrop" data-open={menuOpen} aria-hidden="true" />
+      {loadingOtherSection ? (
+        <div className="app-progress" role="progressbar" aria-label="Cargando la sección" />
+      ) : null}
       <main
         className="app-content"
         id="contenido"
