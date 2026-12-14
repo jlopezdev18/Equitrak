@@ -1,5 +1,5 @@
 import type { ReporteIngresos } from '@equitrak/shared'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ok, renderReportes } from './testing.tsx'
 
@@ -48,7 +48,8 @@ describe('Atajos de rango de los reportes por meses', () => {
 
     await user.click(within(atajos).getByRole('button', { name: '3 meses' }))
     expect(router.state.location.search).toBe('?desde=2026-12&hasta=2027-02')
-    expect(await screen.findByLabelText('Desde')).toHaveValue('2026-12')
+    // El campo ya existe: hay que esperar a que el formulario tome la nueva consulta.
+    await waitFor(() => expect(screen.getByLabelText('Desde')).toHaveValue('2026-12'))
     expect(within(atajos).getByRole('button', { name: '3 meses' })).toHaveAttribute(
       'aria-pressed',
       'true',
