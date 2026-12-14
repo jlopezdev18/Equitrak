@@ -63,9 +63,9 @@ con lector de pantalla.
 - En **Equipos**, busque por código, nombre o serie, y filtre por categoría o
   estado. «Reservado» indica un equipo con una reserva activa en sus fechas
   próximas, aunque siga en la bodega.
-- El detalle de un equipo muestra su estado, su **ubicación declarada**, sus
-  órdenes de mantenimiento y el **historial de estado**: quién cambió qué y
-  cuándo.
+- El detalle de un equipo resume arriba su estado, su tarifa y su **ubicación
+  declarada**. Debajo están el **historial de estado**, una línea de tiempo con
+  quién cambió qué y cuándo, y sus órdenes de mantenimiento.
 
 ### Gestionar equipos
 
@@ -81,7 +81,8 @@ con lector de pantalla.
 - En **Clientes**, **Nuevo cliente**: nombre, tipo (persona o empresa),
   documento, teléfono y dirección. El teléfono recibe los mensajes por WhatsApp.
 - Desde el detalle, **Editar** o **Marcar como inactivo**. Un cliente inactivo
-  no recibe alquileres nuevos; **Reactivar** lo devuelve.
+  no recibe alquileres nuevos; **Reactivar** lo devuelve. El detalle también
+  lista sus alquileres más recientes.
 
 ### Crear una reserva
 
@@ -90,8 +91,8 @@ con lector de pantalla.
 3. En cada **línea**, elija las fechas de inicio y de fin y después el equipo:
    la lista solo ofrece los equipos libres en esas fechas. Use **Añadir equipo**
    para más líneas; cada una puede tener sus propias fechas.
-4. Revise los días, el importe de cada línea y el **total estimado**, y pulse
-   **Reservar**. Se abre el detalle del alquiler, en estado **Reservado**.
+4. Revise los días, el importe de cada línea y el **total estimado** en el
+   **Resumen**, y pulse **Reservar** en la barra del pie. Se abre el detalle del alquiler, en estado **Reservado**.
 
 Si otra persona reservó el mismo equipo en esas fechas mientras tanto, el aviso
 aparece junto a esa línea y no se guarda nada.

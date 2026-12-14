@@ -73,10 +73,20 @@ de Clientes. Los datos llegan con loaders y se guardan con actions (ADR 0007).
   búsqueda, el filtro de estado y la página están en la URL, así que se pueden
   compartir y el botón Atrás los recupera.
 - `/clientes/nuevo` y `/clientes/:id/editar`: formulario con react-hook-form y
-  `clienteSchema`. El teléfono se envía ya normalizado. Los errores, locales o
+  `clienteSchema`, en dos secciones numeradas («Datos del cliente» y
+  «Contacto») con la barra de acciones fija al pie (JOS-78). El teléfono se
+  envía ya normalizado. Los errores, locales o
   de la API, aparecen junto a su campo y el foco pasa al primero.
-- `/clientes/:id`: datos del cliente, «Editar» y «Marcar como inactivo» o
+- `/clientes/:id`: cabecera de resumen (JOS-78) con el nombre, el estado, la
+  fecha de registro y, como datos clave, el tipo, el documento, el teléfono y
+  la dirección; sus acciones son «Editar» y «Marcar como inactivo» o
   «Reactivar». Un cliente inactivo muestra un aviso.
+  - La tarjeta «Alquileres» lista sus alquileres más recientes en una lista
+    compacta: «Alquiler n.º 12» enlazado a su detalle, la obra, las fechas, el
+    estado (con «Vencido» si lo está) y el total. Los pide a
+    `GET /api/alquileres?cliente=:id`, la primera página de la lista de
+    alquileres ([alquileres.md](alquileres.md)), sin cambiar la API. Si hay más,
+    enlaza a la lista de alquileres filtrada por el cliente.
 - Un cliente que no existe muestra «Cliente no encontrado» dentro del layout. Si
   la sesión caducó, la vista pasa a `/login`.
 
@@ -87,21 +97,25 @@ en [routes.test.ts](../backend/src/modules/clientes/routes.test.ts),
 [index.test.ts](../backend/src/modules/clientes/index.test.ts) y
 [clientes.test.ts](../shared/src/clientes.test.ts).
 
-| ID     | Acción o condición                                        | Resultado observable                                                                                  |
-| ------ | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| CLI-01 | Abrir `/clientes`.                                        | Tabla con nombre, tipo, documento, teléfono `+504 9999-0000` y estado; el nombre abre el detalle.     |
-| CLI-02 | Abrir la lista sin clientes.                              | «Aún no hay clientes registrados.» sin tabla.                                                         |
-| CLI-03 | Buscar `9999-0000`.                                       | La URL pasa a `?busqueda=9999-0000` y la lista muestra las coincidencias o un aviso.                  |
-| CLI-04 | Elegir «Inactivos» y buscar.                              | Solo aparecen los clientes inactivos.                                                                 |
-| CLI-05 | Pulsar «Siguiente» con más de 20 resultados.              | Se muestra la página 2 de N y se conserva la búsqueda.                                                |
-| CLI-06 | Pulsar «Nuevo cliente».                                   | Se abre el formulario vacío, con «Persona» marcado.                                                   |
-| CLI-07 | Registrar un cliente con el teléfono `9999-0000`.         | Se envía `+50499990000` y se abre el detalle del cliente.                                             |
-| CLI-08 | Enviar el formulario vacío.                               | Cada campo muestra su error, asociado con `aria-describedby`; el foco pasa a Nombre.                  |
-| CLI-09 | Registrar un documento que ya existe, o sin conexión.     | «Ya existe un cliente con este documento.» junto al campo, con el foco en él; o el aviso de conexión. |
-| CLI-10 | Editar el teléfono de un cliente, o pulsar «Cancelar».    | El formulario trae los datos actuales; al guardar vuelve al detalle con el cambio.                    |
-| CLI-11 | Abrir el detalle de un cliente.                           | Tipo, documento, teléfono, dirección, estado y fecha de registro, con «Editar».                       |
-| CLI-12 | Pulsar «Marcar como inactivo» y luego «Reactivar».        | El estado cambia, aparece el aviso de cliente inactivo y se anuncia el resultado.                     |
-| CLI-13 | Abrir un cliente que no existe, o con la sesión caducada. | «Cliente no encontrado» dentro del layout; o la vista pasa a `/login`.                                |
+| ID     | Acción o condición                                        | Resultado observable                                                                                          |
+| ------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| CLI-01 | Abrir `/clientes`.                                        | Tabla con nombre, tipo, documento, teléfono `+504 9999-0000` y estado; el nombre abre el detalle.             |
+| CLI-02 | Abrir la lista sin clientes.                              | «Aún no hay clientes registrados.» sin tabla.                                                                 |
+| CLI-03 | Buscar `9999-0000`.                                       | La URL pasa a `?busqueda=9999-0000` y la lista muestra las coincidencias o un aviso.                          |
+| CLI-04 | Elegir «Inactivos» y buscar.                              | Solo aparecen los clientes inactivos.                                                                         |
+| CLI-05 | Pulsar «Siguiente» con más de 20 resultados.              | Se muestra la página 2 de N y se conserva la búsqueda.                                                        |
+| CLI-06 | Pulsar «Nuevo cliente».                                   | Se abre el formulario vacío, con «Persona» marcado.                                                           |
+| CLI-07 | Registrar un cliente con el teléfono `9999-0000`.         | Se envía `+50499990000` y se abre el detalle del cliente.                                                     |
+| CLI-08 | Enviar el formulario vacío.                               | Cada campo muestra su error, asociado con `aria-describedby`; el foco pasa a Nombre.                          |
+| CLI-09 | Registrar un documento que ya existe, o sin conexión.     | «Ya existe un cliente con este documento.» junto al campo, con el foco en él; o el aviso de conexión.         |
+| CLI-10 | Editar el teléfono de un cliente, o pulsar «Cancelar».    | El formulario trae los datos actuales; al guardar vuelve al detalle con el cambio.                            |
+| CLI-11 | Abrir el detalle de un cliente.                           | Tipo, documento, teléfono, dirección, estado y fecha de registro, con «Editar».                               |
+| CLI-12 | Pulsar «Marcar como inactivo» y luego «Reactivar».        | El estado cambia, aparece el aviso de cliente inactivo y se anuncia el resultado.                             |
+| CLI-13 | Abrir un cliente que no existe, o con la sesión caducada. | «Cliente no encontrado» dentro del layout; o la vista pasa a `/login`.                                        |
+| DET-01 | Abrir el detalle de un cliente con alquileres.            | La lista «Alquileres», del más reciente al más antiguo, con su número enlazado, obra, fechas, estado y total. |
+| DET-02 | Abrir un cliente con más alquileres de los que caben.     | «Se muestran los N más recientes de T.» y «Ver todos sus alquileres» lleva a `/alquileres?cliente=:id`.       |
+| DET-03 | Abrir un cliente sin alquileres.                          | «Este cliente aún no tiene alquileres.» sin lista.                                                            |
+| FRM-02 | Abrir «Nuevo cliente».                                    | Secciones «Datos del cliente» y «Contacto» (`fieldset`) y «Registrar cliente» y «Cancelar» en la barra fija.  |
 
 ### Revisión visual
 

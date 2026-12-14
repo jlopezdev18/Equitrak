@@ -145,10 +145,14 @@ abren y cierran con actions (ADR 0007).
     descripción y la apertura; en las abiertas, quién la abrió, y en las
     cerradas, el cierre y el coste.
 - `/mantenimiento/nueva`: formulario con react-hook-form y
-  `aperturaOrdenSchema`.
-  - Equipo (solo los que pueden recibir una orden; los que ya están en
-    mantenimiento llevan «(en mantenimiento)»), Tipo y Descripción. Con
-    `?equipo=5`, llega con ese equipo elegido.
+  `aperturaOrdenSchema`, con migas de pan («Mantenimiento › Abrir orden»).
+  - Dos secciones numeradas (JOS-78): «Equipo y tipo de orden», con Equipo
+    (solo los que pueden recibir una orden; los que ya están en mantenimiento
+    llevan «(en mantenimiento)») y Tipo, y «Trabajo a realizar», con la
+    Descripción. Con `?equipo=5`, llega con ese equipo elegido.
+  - «Abrir orden» y «Cancelar» van en la barra de acciones fija al pie.
+    «Cancelar» vuelve al detalle del equipo si se llegó desde él, o a la
+    lista.
   - Los errores, locales o de la API, aparecen junto a su campo y el foco pasa
     al primero; el aviso general va en un `alert`.
   - Al abrir la orden, se muestra su detalle.
@@ -161,10 +165,12 @@ abren y cierran con actions (ADR 0007).
     cerrarla, el aviso «Orden cerrada: el equipo vuelve a estar disponible.»
     aparece en una región `status` y la ficha se vuelve a cargar cerrada.
   - Una orden que no existe muestra «Orden no encontrada» dentro del layout.
-- **Detalle del equipo** (`/equipos/:id`): la sección «Órdenes de
-  mantenimiento» lista sus órdenes (hasta 100, de la más reciente a la más
-  antigua) con su estado, sus fechas y su coste. Si el equipo puede recibir
-  una orden, ofrece «Abrir orden de mantenimiento» con él ya elegido.
+- **Detalle del equipo** (`/equipos/:id`): la tarjeta «Órdenes de
+  mantenimiento» las muestra en una lista compacta (hasta 100, de la más
+  reciente a la más antigua): «Orden n.º 3» enlazada a su detalle, el tipo y la
+  descripción, las fechas, el estado y el coste. Si el equipo puede recibir una
+  orden, la cabecera del detalle ofrece «Abrir orden de mantenimiento» con él
+  ya elegido.
 
 ## 5. Casos de prueba
 
@@ -178,31 +184,32 @@ y, los de la API, en
 [schema.test.ts](../backend/src/modules/mantenimiento/schema.test.ts) y
 [mantenimiento.test.ts](../shared/src/mantenimiento.test.ts).
 
-| ID     | Acción o condición                                                       | Resultado observable                                                                                                  |
-| ------ | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| MAN-01 | Pulsar «Mantenimiento» en la navegación.                                 | Lista de órdenes abiertas con su equipo, tipo, apertura y quién la abrió; «Abiertas» es la pestaña actual.            |
-| MAN-02 | Pulsar «Cerradas».                                                       | Órdenes cerradas con su fecha de cierre y el coste `L 2,500.00`.                                                      |
-| MAN-03 | Abrir `/mantenimiento` sin órdenes abiertas.                             | «No hay órdenes abiertas.», sin tabla, y «Abrir orden».                                                               |
-| MAN-04 | Pasar a la página siguiente de las cerradas.                             | «Página 2 de 3», y «Anterior» conserva `?estado=cerrada`.                                                             |
-| MAN-05 | Abrir el formulario.                                                     | Equipo ofrece los que pueden recibir una orden, con «(en mantenimiento)» si ya lo están; Tipo, los dos.               |
-| MAN-06 | Abrir una orden correctiva para EXC-001.                                 | Se envía el id numérico y la descripción sin espacios externos, y se abre el detalle de la orden.                     |
-| MAN-07 | Enviar el formulario vacío.                                              | Cada campo muestra su error, asociado con `aria-describedby`; el foco pasa a Equipo y no se llama a la API.           |
-| MAN-08 | La API responde 409 `EQUIPO_NO_DISPONIBLE`.                              | El motivo aparece junto a Equipo, con el foco en él, y el aviso general en un `alert`.                                |
-| MAN-09 | Abrir `/mantenimiento/nueva?equipo=6`.                                   | Equipo llega elegido.                                                                                                 |
-| MAN-10 | Abrir el formulario sin equipos que puedan recibir una orden.            | Un aviso lo explica.                                                                                                  |
-| MAN-11 | Abrir el detalle de una orden abierta.                                   | Ficha con el equipo enlazado, tipo, «Abierta», apertura y descripción, y el formulario «Cerrar orden».                |
-| MAN-12 | Abrir una orden cuyo equipo tiene dos reservas próximas.                 | «Reservas próximas afectadas» lista cada alquiler (enlace), su obra y sus fechas.                                     |
-| MAN-13 | Cerrar la orden con el coste `2,500`.                                    | Se envía `2500.00`, aviso en la región `status` y la ficha muestra «Cerrada» y `L 2,500.00`, sin formulario.          |
-| MAN-14 | Cerrar sin coste.                                                        | «Por favor, ingrese el coste final.» junto al campo, con el foco, y no se llama a la API.                             |
-| MAN-15 | La API responde 409 `ORDEN_CERRADA`.                                     | El mensaje aparece en un `alert`.                                                                                     |
-| MAN-16 | Abrir el detalle de una orden cerrada.                                   | Fechas, quién la abrió y la cerró, y el coste final en lempiras; sin formulario ni aviso.                             |
-| MAN-17 | Abrir una orden que no existe.                                           | «Orden no encontrada» dentro del layout, con «Volver a mantenimiento».                                                |
-| MAN-18 | Abrir el detalle de un equipo con una orden abierta y otra cerrada.      | La sección «Órdenes de mantenimiento» las lista con su coste (`L 1,800.50`); no ofrece abrir otra.                    |
-| MAN-19 | Abrir el detalle de un equipo disponible sin órdenes.                    | «Este equipo no tiene órdenes de mantenimiento.» y «Abrir orden de mantenimiento» con él elegido.                     |
-| MAN-20 | Abrir un equipo en mantenimiento sin orden abierta (devuelto con daños). | Ofrece «Abrir orden de mantenimiento».                                                                                |
-| MAN-21 | Abrir un equipo alquilado o fuera de servicio.                           | No ofrece abrir una orden.                                                                                            |
-| MAN-23 | Recorrer las órdenes del equipo con Tab.                                 | Una sola región «Órdenes de mantenimiento»; la tabla está en «Tabla de órdenes de mantenimiento», que recibe el foco. |
-| MAN-24 | Pulsar «Cerradas» desde las abiertas.                                    | El cambio se hace con una transición de vista (`document.startViewTransition`).                                       |
+| ID     | Acción o condición                                                       | Resultado observable                                                                                                       |
+| ------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| MAN-01 | Pulsar «Mantenimiento» en la navegación.                                 | Lista de órdenes abiertas con su equipo, tipo, apertura y quién la abrió; «Abiertas» es la pestaña actual.                 |
+| MAN-02 | Pulsar «Cerradas».                                                       | Órdenes cerradas con su fecha de cierre y el coste `L 2,500.00`.                                                           |
+| MAN-03 | Abrir `/mantenimiento` sin órdenes abiertas.                             | «No hay órdenes abiertas.», sin tabla, y «Abrir orden».                                                                    |
+| MAN-04 | Pasar a la página siguiente de las cerradas.                             | «Página 2 de 3», y «Anterior» conserva `?estado=cerrada`.                                                                  |
+| MAN-05 | Abrir el formulario.                                                     | Equipo ofrece los que pueden recibir una orden, con «(en mantenimiento)» si ya lo están; Tipo, los dos.                    |
+| MAN-06 | Abrir una orden correctiva para EXC-001.                                 | Se envía el id numérico y la descripción sin espacios externos, y se abre el detalle de la orden.                          |
+| MAN-07 | Enviar el formulario vacío.                                              | Cada campo muestra su error, asociado con `aria-describedby`; el foco pasa a Equipo y no se llama a la API.                |
+| MAN-08 | La API responde 409 `EQUIPO_NO_DISPONIBLE`.                              | El motivo aparece junto a Equipo, con el foco en él, y el aviso general en un `alert`.                                     |
+| MAN-09 | Abrir `/mantenimiento/nueva?equipo=6`.                                   | Equipo llega elegido.                                                                                                      |
+| MAN-10 | Abrir el formulario sin equipos que puedan recibir una orden.            | Un aviso lo explica.                                                                                                       |
+| MAN-11 | Abrir el detalle de una orden abierta.                                   | Ficha con el equipo enlazado, tipo, «Abierta», apertura y descripción, y el formulario «Cerrar orden».                     |
+| MAN-12 | Abrir una orden cuyo equipo tiene dos reservas próximas.                 | «Reservas próximas afectadas» lista cada alquiler (enlace), su obra y sus fechas.                                          |
+| MAN-13 | Cerrar la orden con el coste `2,500`.                                    | Se envía `2500.00`, aviso en la región `status` y la ficha muestra «Cerrada» y `L 2,500.00`, sin formulario.               |
+| MAN-14 | Cerrar sin coste.                                                        | «Por favor, ingrese el coste final.» junto al campo, con el foco, y no se llama a la API.                                  |
+| MAN-15 | La API responde 409 `ORDEN_CERRADA`.                                     | El mensaje aparece en un `alert`.                                                                                          |
+| MAN-16 | Abrir el detalle de una orden cerrada.                                   | Fechas, quién la abrió y la cerró, y el coste final en lempiras; sin formulario ni aviso.                                  |
+| MAN-17 | Abrir una orden que no existe.                                           | «Orden no encontrada» dentro del layout, con «Volver a mantenimiento».                                                     |
+| MAN-18 | Abrir el detalle de un equipo con una orden abierta y otra cerrada.      | La lista «Órdenes de mantenimiento» las muestra con sus fechas, su estado y su coste (`L 1,800.50`); no ofrece abrir otra. |
+| MAN-19 | Abrir el detalle de un equipo disponible sin órdenes.                    | «Este equipo no tiene órdenes de mantenimiento.» y «Abrir orden de mantenimiento» con él elegido.                          |
+| MAN-20 | Abrir un equipo en mantenimiento sin orden abierta (devuelto con daños). | Ofrece «Abrir orden de mantenimiento».                                                                                     |
+| MAN-21 | Abrir un equipo alquilado o fuera de servicio.                           | No ofrece abrir una orden.                                                                                                 |
+| MAN-23 | Leer las órdenes del equipo con un lector de pantalla.                   | Una sola región «Órdenes de mantenimiento», con una lista del mismo nombre.                                                |
+| FRM-04 | Abrir «Abrir orden de mantenimiento», desde la lista o desde un equipo.  | Secciones «Equipo y tipo de orden» y «Trabajo a realizar»; «Cancelar» lleva a la lista o al detalle del equipo.            |
+| MAN-24 | Pulsar «Cerradas» desde las abiertas.                                    | El cambio se hace con una transición de vista (`document.startViewTransition`).                                            |
 
 La API se prueba contra PostgreSQL real, con el rol de la API:
 
@@ -247,6 +254,7 @@ La API se prueba contra PostgreSQL real, con el rol de la API:
 las órdenes abiertas y cerradas, el formulario con errores, una orden abierta y
 una cerrada. En el detalle del equipo, la región de la tabla repetía el nombre
 de la sección; ahora se llama «Tabla de órdenes de mantenimiento» (MAN-23).
+Desde JOS-78 esas órdenes son una lista compacta, sin tabla.
 
 **Estado de MAN-25:** pendiente. jsdom no aplica el CSS ni anima las
 transiciones, así que las pruebas automatizadas no lo cubren.
