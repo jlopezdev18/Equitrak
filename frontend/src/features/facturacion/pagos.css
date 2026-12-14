@@ -1,35 +1,214 @@
 /*
- * Sección «Pagos» del detalle de una factura: el resumen del saldo, la tabla de
- * pagos y el formulario para registrar otro. Usa la tabla, los campos y
- * los avisos de facturacion.css, y los botones de components/ui; el foco visible lo da
- * `.app-layout :focus-visible` (layout.css).
+ * Columna de cobro del detalle de una factura: el panel «Cobro» (lo pagado, la
+ * barra y el saldo), el formulario «Registrar un pago» y la lista de pagos, cada
+ * uno en su tarjeta. Usa los campos y los avisos de facturacion.css y los
+ * botones de components/ui; el foco visible lo da `.app-layout :focus-visible`
+ * (layout.css). Las reglas de los párrafos llevan tres clases para ganar a
+ * `.app-layout .app-content p`.
  */
 
-/* Layout: total, pagado y saldo pendiente en una fila que se ajusta al ancho. */
-.facturas .facturas-pagos-resumen {
+/* Layout: las tarjetas una debajo de otra. */
+.facturas .facturas-cobro-columna {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+/*
+ * Dentro del panel, el espacio va en el margen y no en un `gap`: la región viva
+ * vacía no debe sumar un hueco más.
+ */
+.facturas .facturas-cobro-panel {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.facturas .facturas-cobro-panel > * + * {
+  margin-block-start: var(--space-4);
+}
+
+.facturas .facturas-tarjeta {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.facturas .facturas-tarjeta h2,
+.facturas .facturas-tarjeta h3 {
+  margin: 0;
+  color: var(--color-primary-dark);
+  font-size: var(--font-size-lg);
+}
+
+/* Resumen del cobro: cada concepto a la izquierda y su importe a la derecha. */
+.facturas .facturas-cobro-resumen {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.facturas .facturas-cobro-resumen div {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3) var(--space-5);
-  margin: 0 0 var(--space-4);
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
 }
 
-.facturas .facturas-pagos-resumen dt {
-  color: var(--color-muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
+.facturas .facturas-cobro-resumen dt {
+  color: var(--color-text-soft);
 }
 
-.facturas .facturas-pagos-resumen dd {
-  margin: var(--space-1) 0 0;
+.facturas .facturas-cobro-resumen dd {
+  margin: 0;
   font-variant-numeric: tabular-nums;
 }
 
-.facturas .facturas-pagos-saldo dd {
-  font-size: 1.0625rem;
+.facturas .facturas-cobro-pagado dd {
+  color: var(--tone-success-text);
+  font-weight: 600;
+}
+
+.facturas .facturas-cobro-saldo div {
+  align-items: baseline;
+}
+
+.facturas .facturas-cobro-saldo dt {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.facturas .facturas-cobro-saldo dd {
+  color: var(--tone-accent-text);
+  font-size: var(--font-size-2xl);
   font-weight: 700;
 }
 
-/* Campos: el monto con su ayuda y el método como botones de opción. */
+.facturas .facturas-cobro-panel .facturas-cobro-motivo,
+.facturas .facturas-pagos .facturas-pagos-vacio {
+  margin: 0;
+  color: var(--color-text-soft);
+}
+
+/* La región viva no ocupa sitio mientras está vacía. */
+.facturas .facturas-cobro-panel .facturas-status:empty {
+  margin: 0;
+}
+
+/* Lista de pagos: el icono del método, el método con su fecha y autor, y el monto. */
+.facturas .facturas-pagos-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.facturas .facturas-pago {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--color-border-soft);
+}
+
+.facturas .facturas-pago:last-child {
+  padding-block-end: 0;
+}
+
+.facturas .facturas-pago-icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: var(--radius-md);
+  color: var(--tone-success-text);
+  background: var(--tone-success-bg);
+}
+
+.facturas .facturas-pago-icono[data-metodo='transferencia'] {
+  color: var(--tone-info-text);
+  background: var(--tone-info-bg);
+}
+
+.facturas .facturas-pago-icono svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.facturas .facturas-pago-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.facturas .facturas-pago-metodo {
+  font-weight: 600;
+}
+
+.facturas .facturas-pago-detalle {
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.facturas .facturas-pago-monto {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Campos: el monto con su prefijo «L» y su atajo, y el método como opciones grandes. */
+.facturas .facturas-pago-form {
+  gap: var(--space-4);
+  container-type: inline-size;
+}
+
+.facturas .facturas-pago-form .facturas-monto {
+  display: flex;
+  align-items: stretch;
+  min-block-size: var(--target-size);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  transition: border-color var(--motion-duration) ease;
+}
+
+.facturas .facturas-pago-form .facturas-monto-prefijo {
+  display: grid;
+  place-items: center;
+  padding-inline: var(--space-3);
+  border-inline-end: 1px solid var(--color-border);
+  color: var(--color-text-soft);
+  font-weight: 600;
+  background: var(--color-surface-sunken);
+}
+
+.facturas .facturas-pago-form .facturas-monto input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.facturas .facturas-pago-form .facturas-saldo-completo {
+  align-self: flex-start;
+  min-block-size: var(--target-size);
+  padding: 0;
+  border: 0;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+  background: none;
+  cursor: pointer;
+}
+
 .facturas .facturas-field-hint {
   color: var(--color-text-soft);
   font-size: 0.8125rem;
@@ -37,9 +216,9 @@
 }
 
 .facturas .facturas-metodo {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
   min-inline-size: 0;
   margin: 0;
   padding: 0;
@@ -47,22 +226,31 @@
 }
 
 .facturas .facturas-metodo legend {
-  margin-block-end: var(--space-1);
+  margin-block-end: var(--space-2);
   padding: 0;
   color: var(--color-text);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
-.facturas .facturas-metodo label {
-  display: inline-flex;
+.facturas .facturas-metodo .facturas-metodo-opcion {
+  display: flex;
   align-items: center;
   gap: var(--space-2);
   min-block-size: var(--target-size);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  background: var(--color-surface);
   cursor: pointer;
+  transition:
+    border-color var(--motion-duration) ease,
+    background-color var(--motion-duration) ease;
 }
 
 .facturas .facturas-metodo input {
+  flex: none;
   inline-size: 1.125rem;
   block-size: 1.125rem;
   margin: 0;
@@ -70,22 +258,76 @@
 }
 
 .facturas .facturas-metodo .facturas-field-error {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
 }
 
-/* Estados: el grupo de métodos marcado como inválido. */
+/* Estados. */
+.facturas .facturas-pago-form .facturas-monto:hover,
+.facturas .facturas-metodo .facturas-metodo-opcion:hover {
+  border-color: var(--color-primary);
+}
+
+.facturas .facturas-pago-form .facturas-monto:has(input[aria-invalid='true']) {
+  border-color: var(--color-error);
+}
+
+/* El foco visible lo lleva el campo entero, no solo el input sin borde. */
+.facturas .facturas-pago-form .facturas-monto:has(input:focus-visible) {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.facturas .facturas-pago-form .facturas-monto input:focus-visible {
+  outline: none;
+}
+
+.facturas .facturas-pago-form .facturas-saldo-completo:hover {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+}
+
+.facturas .facturas-metodo .facturas-metodo-opcion:has(input:checked) {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+  color: var(--color-primary-dark);
+  font-weight: 600;
+  background: var(--color-surface-highlight);
+}
+
+.facturas .facturas-metodo .facturas-metodo-opcion:has(input:focus-visible) {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* El foco lo marca la opción entera; el radio no lleva un segundo anillo. */
+.facturas .facturas-metodo input:focus-visible {
+  outline: none;
+}
+
 .facturas .facturas-metodo[aria-invalid='true'] legend {
   color: var(--color-error);
 }
 
-/*
- * Impresión: el resumen y la tabla de pagos se imprimen; el formulario y el aviso,
- * no. El formulario necesita las dos clases para ganar a `.facturas .facturas-form`
- * (facturacion.css), que se carga después y lo mostraba en la segunda página.
- */
-@media print {
-  .facturas .facturas-form.facturas-pago-form,
-  .facturas .facturas-pagos .facturas-status {
-    display: none;
+.facturas .facturas-metodo[aria-invalid='true'] .facturas-metodo-opcion {
+  border-color: var(--color-error);
+}
+
+/* Breakpoints: si el formulario es estrecho, una opción de pago por fila. */
+@container (max-width: 20rem) {
+  .facturas .facturas-metodo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 40rem) {
+  .facturas .facturas-tarjeta {
+    padding: var(--space-4) var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .facturas .facturas-pago-form .facturas-monto,
+  .facturas .facturas-metodo .facturas-metodo-opcion {
+    transition: none;
   }
 }

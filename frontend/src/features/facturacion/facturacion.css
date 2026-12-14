@@ -1,14 +1,13 @@
 /*
- * Vistas de facturación: la lista, el detalle imprimible de una factura y la
- * tasa de ISV, con la paleta del layout. El foco visible lo da
- * `.app-layout :focus-visible` (layout.css). Cada bloque propio deja el mismo
- * espacio debajo.
+ * Base de las vistas de facturación: los campos, los avisos y las acciones que
+ * comparten el detalle de una factura y la tasa de ISV, con la paleta del
+ * layout. La lista (lista.css), el documento (documento.css), el cobro
+ * (cobro.css y pagos.css) y la anulación (anulacion.css) tienen sus propias
+ * hojas. El foco visible lo da `.app-layout :focus-visible` (layout.css). Cada
+ * bloque propio deja el mismo espacio debajo.
  */
 
 /* Layout. */
-.facturas .facturas-header,
-.facturas .facturas-details,
-.facturas .facturas-table,
 .facturas .facturas-form,
 .facturas .facturas-message:not(:empty) {
   margin-block: 0 var(--space-4);
@@ -19,20 +18,7 @@
   text-wrap: balance;
 }
 
-.facturas .facturas-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.facturas .facturas-header h1 {
-  margin: 0;
-}
-
-.facturas .facturas-back,
-.facturas .facturas-link {
+.facturas .facturas-back {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target-size);
@@ -50,34 +36,6 @@
 .facturas .facturas-section h2 {
   margin-block: 0 var(--space-3);
   font-size: 1.125rem;
-}
-
-.facturas .facturas-details {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: #fff;
-}
-
-.facturas .facturas-details dt {
-  color: var(--color-muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.facturas .facturas-details dd {
-  margin: var(--space-1) 0 0;
-  overflow-wrap: anywhere;
-}
-
-.facturas .facturas-details a,
-.facturas .facturas-table a {
-  color: var(--color-primary);
-  font-weight: 600;
-  text-underline-offset: 0.2em;
 }
 
 .facturas .facturas-hint {
@@ -130,89 +88,6 @@
   line-height: 1.4;
 }
 
-/* Tablas: la lista de facturas y el detalle de una. */
-.facturas .facturas-table {
-  overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: #fff;
-}
-
-.facturas .facturas-table table {
-  inline-size: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-.facturas .facturas-table th,
-.facturas .facturas-table td {
-  padding: var(--space-3) var(--space-4);
-  border-block-end: 1px solid var(--color-border);
-  text-align: start;
-  vertical-align: middle;
-}
-
-.facturas .facturas-table thead th {
-  color: var(--color-muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
-  background: var(--color-background);
-}
-
-.facturas .facturas-table tfoot th {
-  font-weight: 600;
-  text-align: end;
-}
-
-.facturas .facturas-table .facturas-total th,
-.facturas .facturas-table .facturas-total td {
-  border-block-end: 0;
-  font-size: 1.0625rem;
-  font-weight: 700;
-}
-
-.facturas .facturas-table .facturas-number {
-  text-align: end;
-  white-space: nowrap;
-}
-
-.facturas .facturas-nowrap {
-  white-space: nowrap;
-}
-
-/* Filtro de la lista por pago: el campo y su botón en una fila que se ajusta al ancho. */
-.facturas .facturas-filtros {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
-  margin-block: 0 var(--space-4);
-}
-
-.facturas .facturas-filtros .facturas-field {
-  flex: 1 1 14rem;
-  max-inline-size: 20rem;
-}
-
-.facturas .facturas-filtros select {
-  inline-size: 100%;
-  min-block-size: var(--target-size);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: var(--color-text);
-  font: inherit;
-  /* 16px o más evita el zoom automático de iOS al enfocar el campo. */
-  font-size: max(1rem, 16px);
-  background: #fff;
-  transition: border-color var(--motion-duration) ease;
-}
-
-.facturas .facturas-filtros select:hover {
-  border-color: var(--color-primary);
-}
-
 /* Acciones. */
 .facturas .facturas-actions {
   display: flex;
@@ -251,46 +126,13 @@
 }
 
 @media (min-width: 40rem) {
-  .facturas .facturas-details {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .facturas .facturas-form .ui-button {
     inline-size: auto;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .facturas .facturas-field input,
-  .facturas .facturas-filtros select {
+  .facturas .facturas-field input {
     transition: none;
-  }
-}
-
-/*
- * Impresión: el comprobante en blanco y negro, sin enlaces subrayados. PageHeader
- * oculta las migas de pan y «Imprimir».
- */
-@media print {
-  .facturas .facturas-details,
-  .facturas .facturas-table {
-    overflow: visible;
-    border-color: #000;
-  }
-
-  .facturas .facturas-details {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .facturas .facturas-details a,
-  .facturas .facturas-table a {
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .facturas .facturas-table thead th,
-  .facturas .facturas-table tr {
-    background: none;
-    break-inside: avoid;
   }
 }

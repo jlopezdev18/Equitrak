@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { simularTelefono } from '../../test/pantalla.ts'
 import { factura, renderFacturacionRoute } from './testing.tsx'
 
 /** Pares término-definición de la ficha de la factura. */
@@ -110,6 +111,89 @@ describe('Detalle de una factura', () => {
     expect(screen.getByRole('region', { name: 'Factura anulada' })).toHaveTextContent(
       'Error en el cliente',
     )
+  })
+
+  it('FAC-30: el comprobante es un documento con la marca, el número, la ficha, las líneas y los importes, sin los controles', async () => {
+    renderFacturacionRoute('/facturas/4', {
+      'GET /api/facturas/4': { status: 200, body: factura },
+    })
+
+    const documento = await screen.findByRole('article', { name: 'Factura EQ-000123' })
+    expect(within(documento).getByText('Equitrak')).toBeInTheDocument()
+    expect(within(documento).getByText('Alquiler de maquinaria')).toBeInTheDocument()
+    expect(within(documento).getByText('EQ-000123')).toBeInTheDocument()
+    expect(within(documento).getByText('Constructora Lempira')).toBeInTheDocument()
+    expect(
+      within(documento).getByRole('table', { name: 'Detalle de la factura' }),
+    ).toHaveTextContent('L 23,634.23')
+    expect(within(documento).getByText(/Comprobante interno/)).toBeInTheDocument()
+    expect(within(documento).queryByRole('button')).not.toBeInTheDocument()
+    expect(within(documento).queryByRole('form')).not.toBeInTheDocument()
+    expect(within(documento).queryByRole('region', { name: 'Cobro' })).not.toBeInTheDocument()
+  })
+
+  it('FAC-31: el aviso de una factura anulada va dentro del documento, para que se imprima con él', async () => {
+    renderFacturacionRoute('/facturas/4', {
+      'GET /api/facturas/4': {
+        status: 200,
+        body: {
+          ...factura,
+          anulada: true,
+          motivoAnulacion: 'Error en el cliente',
+          anulacion: {
+            fecha: '2026-12-08T16:30:00.000Z',
+            motivo: 'Error en el cliente',
+            anuladaPor: 'Luis Mejía',
+          },
+        },
+      },
+    })
+
+    const documento = await screen.findByRole('article', { name: 'Factura EQ-000123' })
+    expect(within(documento).getByRole('region', { name: 'Factura anulada' })).toHaveTextContent(
+      'Error en el cliente',
+    )
+  })
+
+  it('FAC-35: en el teléfono, cada línea es un elemento de la lista con sus días, su tarifa y su cargo, y los importes van debajo', async () => {
+    simularTelefono()
+    renderFacturacionRoute('/facturas/4', {
+      'GET /api/facturas/4': { status: 200, body: factura },
+    })
+
+    const documento = await screen.findByRole('article', { name: 'Factura EQ-000123' })
+    expect(within(documento).queryByRole('table')).not.toBeInTheDocument()
+    const lineas = within(documento).getByRole('list', { name: 'Detalle de la factura' })
+    expect(
+      within(lineas)
+        .getAllByRole('listitem')
+        .map((linea) =>
+          within(linea)
+            .getAllByText(/.+/)
+            .map((texto) => texto.textContent),
+        ),
+    ).toEqual([
+      [
+        'EXC-001 Excavadora CAT 320',
+        '10 días × L 1,500.00 + L 3,000.00 por retraso',
+        'L 18,000.00',
+      ],
+      ['COM-001 Rodo compactador', '3 días × L 850.50', 'L 2,551.50'],
+    ])
+    const importes = within(documento)
+      .getAllByRole('term')
+      .find((termino) => termino.textContent === 'Total')
+      ?.closest('dl')
+    if (!importes) throw new Error('No están los importes de la factura.')
+    expect(
+      within(importes)
+        .getAllByRole('term')
+        .map((termino) => [termino.textContent, termino.nextElementSibling?.textContent]),
+    ).toEqual([
+      ['Subtotal', 'L 20,551.50'],
+      ['ISV (15 %)', 'L 3,082.73'],
+      ['Total', 'L 23,634.23'],
+    ])
   })
 
   it('FAC-08: una factura que no existe muestra un aviso con el camino de vuelta', async () => {

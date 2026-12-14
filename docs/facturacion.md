@@ -16,7 +16,9 @@ La tasa de ISV es configurable: la fija el admin, el 15 % rige mientras no fije
 otra, y cada factura guarda la tasa con que se emitió (ADR 0012).
 
 Los pagos parciales (JOS-56) se describen en la [sección 6](#6-pagos-parciales-jos-56),
-y la anulación (JOS-57), en la [sección 7](#7-anulación-jos-57).
+y la anulación (JOS-57), en la [sección 7](#7-anulación-jos-57). La lista con el
+cobro de cada factura y el detalle como documento (JOS-79) están en la
+[sección 4](#4-vistas) y en las vistas de la sección 6.
 
 ## 2. Reglas
 
@@ -133,27 +135,46 @@ permisos de la tabla nueva por los privilegios por defecto de `0007`.
 Viven en `frontend/src/features/facturacion/` y sustituyen la página
 provisional de Facturas (ADR 0007).
 
-- `/facturas`: la lista.
+- `/facturas`: la lista, con el encabezado compartido (`PageHeader`) y la
+  frase «Se emiten al registrar la devolución de un alquiler.».
+  - Pestañas «Todas», «Pendientes» y «Pagadas» (`PestanasDeFiltro`) para el
+    filtro de pago (sección 6).
   - Una región `status` cuenta las facturas o explica que se emiten al devolver
     la última línea de un alquiler. Sin facturas, un estado vacío lleva a
     «Ver alquileres» (o a «Ver todas las facturas» con un filtro de pago).
-  - La tabla muestra el número (enlace al detalle), la emisión, el cliente, el
-    alquiler (enlace), el total y «Vigente» o «Anulada». En el teléfono (menos
-    de 40rem), tarjetas con el número (el mismo enlace), el cliente y la
-    emisión, el estado y el total.
+  - La tabla compartida (`Tabla`) muestra el número (cabecera de la fila y
+    enlace al detalle), la emisión, el cliente, el alquiler (enlace), el
+    total, el **cobro** y el estado («Vigente», «Pagada» o «Anulada»). En el
+    teléfono (menos de 40rem), tarjetas con el número (el mismo enlace), el
+    cliente y la emisión, el estado con la frase del cobro y el total.
+  - **Cobro** (`describirCobro` y `BarraDeCobro`): lo cobrado es el total
+    menos el saldo. La columna dice «Saldo L 8,050.00» sin pagos, «Saldo
+    L 4,000.00 · 65 % cobrado» con pagos parciales (el porcentaje se trunca:
+    no llega a 100 % mientras quede saldo ni baja de 1 % con un pago) o «Pagada
+    completa», y debajo va una barra: un `meter` nativo «Cobrado» de 0 al total,
+    con lo cobrado como valor, en ámbar o, pagada, en verde.
+  - Una factura **anulada** dice «No se cobra», sin barra: su fila se atenúa y
+    su total va tachado (`<s>`), también en la tarjeta.
   - Paginación compartida (`Paginacion`) con la página en la URL
     (`?pagina=2`).
-  - El admin ve el enlace «Tasa de ISV».
-- `/facturas/:id`: el comprobante.
-  - Ficha con el cliente, su documento y su dirección, la fecha de emisión, el
-    alquiler (enlace), quién la emitió y el estado. Si está anulada, debajo
-    va el aviso «Factura anulada» (sección 7).
-  - Tabla «Detalle de la factura» con cada línea (equipo, días, tarifa diaria,
-    cargo por retraso e importe) y, al pie, el subtotal, «ISV (15 %)» con la
-    tasa con que se emitió, y el total.
+  - El admin ve el botón «Tasa de ISV».
+- `/facturas/:id`: el detalle, con «Imprimir» en el encabezado.
+  - **Documento** (`DocumentoDeLaFactura`, un `article` «Factura EQ-000123»):
+    la marca de Equitrak con «Alquiler de maquinaria» y el número; la ficha con
+    el cliente, su documento y su dirección, la fecha de emisión, el alquiler
+    (enlace), quién la emitió y el estado; el aviso «Factura anulada» si lo
+    está (sección 7); las líneas y, al pie, el subtotal, «ISV (15 %)» con la
+    tasa con que se emitió, y el total; y la nota de comprobante interno.
+  - Las líneas son la tabla «Detalle de la factura» (equipo, días, tarifa
+    diaria, cargo por retraso e importe). En el teléfono son una lista con el
+    cálculo de cada línea («10 días × L 1,500.00 + L 3,000.00 por retraso») y
+    su importe, y los importes van debajo, para leerlos sin desplazarse.
+  - Desde 64rem, el cobro y los pagos van en una columna a la derecha del
+    documento (sección 6); en pantallas más estrechas, debajo.
   - **Versión imprimible:** «Imprimir» abre el diálogo de impresión del
-    navegador (`window.print()`). Al imprimir se ocultan la cabecera, la
-    navegación y los controles, y el comprobante queda en blanco y negro.
+    navegador (`window.print()`). Al imprimir (`@media print` de
+    `documento.css`) solo sale el documento: se ocultan el encabezado de la
+    página, la navegación, «Anular factura» y la columna del cobro.
   - Una factura que no existe muestra «Factura no encontrada» dentro del layout.
 - `/facturas/tasa-isv` (solo el admin; un empleado ve «Acceso denegado»): la
   tasa vigente («Tasa vigente: 15 %, la tasa por defecto.» o «… fijada por Luis
@@ -180,11 +201,14 @@ y [facturas.test.ts](../shared/src/facturas.test.ts).
 
 | ID     | Acción o condición                                       | Resultado observable                                                                                          |
 | ------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| FAC-01 | Abrir `/facturas` con una factura vigente y una anulada. | «2 facturas»; cada fila con su número (enlace), emisión, cliente, alquiler (enlace), total y estado.          |
+| FAC-01 | Abrir `/facturas` con una factura vigente y una anulada. | «2 facturas»; cada fila con su número (enlace), emisión, cliente, alquiler (enlace), total, cobro y estado.   |
 | FAC-02 | Abrir `/facturas` sin facturas.                          | Explica que se emiten al devolver la última línea de un alquiler, sin tabla, y ofrece «Ver alquileres».       |
 | FAC-03 | Pulsar «Siguiente».                                      | «Mostrando 1–20 de 21»; «Página 2 de 2» con `aria-current` y `?pagina=2` en la URL.                           |
 | FAC-04 | Abrir `/facturas` como admin y como empleado.            | El admin ve «Tasa de ISV»; el empleado no.                                                                    |
 | FAC-26 | Abrir `/facturas` en un teléfono (375 px).               | Tarjetas con el número, «Constructora Lempira · 7 dic 2026», el estado y el total; el número abre el detalle. |
+| FAC-30 | Abrir el detalle de una factura.                         | Un documento «Factura EQ-000123» con la marca, el número, la ficha, las líneas y los importes, sin controles. |
+| FAC-31 | Abrir una factura anulada.                               | El aviso «Factura anulada» va dentro del documento, así que se imprime con él.                                |
+| FAC-35 | Abrir el detalle en un teléfono (375 px).                | Las líneas son una lista con su cálculo y su importe, y el subtotal, el ISV y el total van debajo.            |
 | FAC-05 | Abrir el detalle de una factura.                         | Ficha del cliente y del alquiler; cada línea con días, tarifa, cargo e importe; subtotal, ISV (15 %), total.  |
 | FAC-06 | Pulsar «Imprimir».                                       | Se abre el diálogo de impresión del navegador.                                                                |
 | FAC-07 | Abrir una factura anulada.                               | Estado «Anulada» y el motivo.                                                                                 |
@@ -226,9 +250,9 @@ La API y el cálculo se prueban contra PostgreSQL real, con el rol de la API:
 
 ### Revisión visual
 
-| ID     | Comprobación                                                                                                  | Resultado esperado                                                                                                                                              |
-| ------ | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| FAC-13 | Revisar la lista, el detalle, su vista previa de impresión y la tasa de ISV en escritorio y a 320px de ancho. | Tablas con desplazamiento horizontal, importes alineados a la derecha, foco visible, y al imprimir solo el comprobante, sin cabecera ni controles, en una hoja. |
+| ID     | Comprobación                                                                                                  | Resultado esperado                                                                                                                                                   |
+| ------ | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FAC-13 | Revisar la lista, el detalle, su vista previa de impresión y la tasa de ISV en escritorio y a 320px de ancho. | Tablas con desplazamiento horizontal, importes alineados a la derecha, foco visible, y al imprimir solo el documento, sin cabecera, controles ni cobro, en una hoja. |
 
 **Estado de FAC-13:** completado (JOS-64), en Chrome a 1440, 375 y 320 px y en
 la emulación de impresión. En móvil, la tabla del detalle se desplazaba sin
@@ -287,24 +311,33 @@ registra a mano: no hay pasarela de pago (ADR 0012).
 
 ### Vistas
 
-- **Lista:** una columna «Saldo» y el estado «Vigente» (con saldo pendiente, en
-  ámbar), «Pagada» (en verde) o «Anulada». El formulario «Filtrar facturas»
-  ofrece «Pago»: «Todas», «Pagadas» o «Con saldo pendiente», y guarda el filtro
-  en la URL (`?pago=pagada`). Sin resultados, la región `status` dice
-  «Ninguna factura vigente está pagada.» o «Ninguna factura vigente tiene saldo
-  pendiente.».
-- **Detalle:** la sección «Pagos», debajo del comprobante, muestra el total, lo
-  pagado y el saldo pendiente, y la tabla de pagos (fecha, método, registrado
-  por y monto) o «Aún no hay pagos.».
-  - Mientras la factura es vigente y tiene saldo, ofrece el formulario
-    «Registrar un pago» (react-hook-form con `pagoSchema`): «Monto (L)», con el
-    saldo pendiente como ayuda, y «Método de pago». Al registrarlo, la región
-    `status` dice «Pago registrado: L 1,000.00 en efectivo. Saldo pendiente:
-    L 22,634.23.» (o «La factura quedó pagada.»), la factura se vuelve a cargar
-    y el formulario queda vacío.
+- **Lista:** la columna «Cobro» (sección 4) con el saldo y su barra, y el
+  estado «Vigente» (con saldo pendiente, en ámbar), «Pagada» (en verde) o
+  «Anulada». Las pestañas «Filtrar facturas» (una navegación con un enlace por
+  pestaña y `aria-current="page"` en la actual) ofrecen «Todas», «Pendientes» y
+  «Pagadas», y guardan el filtro en la URL (`?pago=pendiente`). Cambiar de
+  pestaña vuelve a la primera página y conserva los demás parámetros. Sin
+  resultados, la región `status` dice «Ninguna factura vigente está pagada.» o
+  «Ninguna factura vigente tiene saldo pendiente.».
+- **Detalle:** la columna del cobro, junto al documento (sección 4).
+  - El panel «Cobro» muestra el total, lo pagado (el total menos el saldo), la
+    barra «Cobrado» y el saldo pendiente destacado.
+  - Mientras la factura es vigente y tiene saldo, el panel ofrece el formulario
+    «Registrar un pago» (react-hook-form con `pagoSchema`): «Monto (L)» con el
+    prefijo «L» y el saldo pendiente como ayuda; el botón «Usar el saldo
+    completo», que escribe el saldo en el monto («13,000.00»); y «Método de
+    pago», un grupo de radios con su `legend` cuyas opciones son botones grandes
+    (dos por fila, o una si el formulario es estrecho). Al registrarlo, la
+    región `status` del panel dice «Pago registrado: L 1,000.00 en efectivo.
+    Saldo pendiente: L 22,634.23.» (o «La factura quedó pagada.»), la factura
+    se vuelve a cargar y el formulario queda vacío.
   - Una factura pagada muestra «La factura está pagada.» y una anulada, «Una
     factura anulada no admite pagos.», sin formulario.
-  - Al imprimir se ven el resumen y la tabla de pagos, pero no el formulario.
+  - La sección «Pagos» es una lista con un icono por método (`Banknote` para el
+    efectivo y `ArrowLeftRight` para la transferencia, de lucide-react), el
+    método, la fecha y quién lo registró, y el monto, en el orden en que se
+    registraron; o «Aún no hay pagos.».
+  - Al imprimir no salen ni el panel ni los pagos: solo el documento.
 
 ### Casos de prueba
 
@@ -316,19 +349,25 @@ los de la API, en
 [facturas.test.ts](../backend/src/modules/facturacion/facturas.test.ts), y los
 de las reglas, en [pagos.test.ts](../shared/src/pagos.test.ts).
 
-| ID     | Acción o condición                                            | Resultado observable                                                                              |
-| ------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| FAC-14 | Abrir `/facturas` con una factura pagada y otra con saldo.    | Columna «Saldo»; la de saldo L 0.00, «Pagada»; la otra, «Vigente».                                |
-| FAC-15 | Filtrar por «Pagadas» y pulsar «Siguiente».                   | `?pago=pagada` en la URL y en la API; la paginación conserva el filtro (`?pago=pagada&pagina=2`). |
-| FAC-16 | Abrir `?pago=pendiente` sin resultados y elegir «Todas».      | «Ninguna factura vigente tiene saldo pendiente.» sin tabla; «Todas» quita el filtro de la URL.    |
-| FAC-17 | Abrir una factura con dos pagos.                              | Total, pagado y saldo pendiente; cada pago con su fecha, método, quién lo registró y monto.       |
-| FAC-18 | Registrar L 1,000 en efectivo.                                | Se envía `{ monto: '1000.00', metodo: 'efectivo' }`, el aviso va en `status` y el saldo baja.     |
-| FAC-19 | Pulsar «Registrar pago» vacío y luego con un monto de 0.      | Errores junto al monto y al método, marcados como inválidos, sin llamar a la API.                 |
-| FAC-20 | La API rechaza un pago mayor que el saldo.                    | El aviso va en un `alert` y el error de la API, junto al monto.                                   |
-| FAC-21 | Abrir una factura con saldo 0.                                | Estado «Pagada», «La factura está pagada.» y sin formulario.                                      |
-| FAC-22 | Abrir una factura anulada.                                    | «Una factura anulada no admite pagos.» y sin formulario.                                          |
-| FAC-24 | Recorrer el detalle con Tab en una pantalla estrecha.         | La región «Detalle de la factura» recibe el foco y su tabla se desplaza con las flechas.          |
-| FAC-25 | Recorrer la sección «Pagos» con Tab en una pantalla estrecha. | La región «Tabla de pagos» recibe el foco y su tabla se desplaza con las flechas.                 |
+| ID     | Acción o condición                                                   | Resultado observable                                                                                                               |
+| ------ | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| FAC-14 | Abrir `/facturas` con una factura pagada y otra con saldo.           | Columna «Cobro»; la de saldo 0, «Pagada completa» y «Pagada»; la otra, su saldo y «Vigente».                                       |
+| FAC-15 | Elegir la pestaña «Pagadas» y pulsar «Siguiente».                    | `?pago=pagada` en la URL y en la API; la paginación conserva el filtro (`?pago=pagada&pagina=2`).                                  |
+| FAC-16 | Abrir `?pago=pendiente` sin resultados y elegir «Todas».             | «Ninguna factura vigente tiene saldo pendiente.» sin tabla; «Todas» quita el filtro de la URL.                                     |
+| FAC-27 | En la página 2, elegir la pestaña «Pendientes».                      | `?pago=pendiente` sin `pagina`, y «Pendientes» con `aria-current`.                                                                 |
+| FAC-28 | Abrir `/facturas` con facturas parcial, pagada, sin pagos y anulada. | La barra «Cobrado» de cada vigente vale total − saldo sobre el total; la anulada, «No se cobra», sin barra y con el total tachado. |
+| FAC-29 | Abrir `/facturas` en un teléfono.                                    | Cada tarjeta dice su cobro («Saldo L 13,634.23 · 42 % cobrado», «Pagada completa», «No se cobra»).                                 |
+| FAC-17 | Abrir una factura con dos pagos.                                     | Total, pagado y saldo pendiente en «Cobro»; cada pago de la lista con su método, fecha, quién lo registró y monto.                 |
+| FAC-18 | Registrar L 1,000 en efectivo.                                       | Se envía `{ monto: '1000.00', metodo: 'efectivo' }`, el aviso va en `status` y el saldo baja.                                      |
+| FAC-19 | Pulsar «Registrar pago» vacío y luego con un monto de 0.             | Errores junto al monto y al método, marcados como inválidos, sin llamar a la API.                                                  |
+| FAC-20 | La API rechaza un pago mayor que el saldo.                           | El aviso va en un `alert` y el error de la API, junto al monto.                                                                    |
+| FAC-21 | Abrir una factura con saldo 0.                                       | Estado «Pagada», «La factura está pagada.» y sin formulario.                                                                       |
+| FAC-22 | Abrir una factura anulada.                                           | «Una factura anulada no admite pagos.» y sin formulario.                                                                           |
+| FAC-24 | Recorrer el detalle con Tab en una pantalla estrecha.                | La región «Detalle de la factura» recibe el foco y su tabla se desplaza con las flechas.                                           |
+| FAC-25 | Abrir una factura con dos pagos.                                     | Cada pago es un elemento de la lista «Pagos», que se ajusta al ancho sin región desplazable.                                       |
+| FAC-32 | Abrir una factura con dos pagos.                                     | La barra «Cobrado» del panel vale L 10,634.23 (total − saldo) sobre L 23,634.23.                                                   |
+| FAC-33 | Escribir un monto y pulsar «Usar el saldo completo».                 | El monto pasa a «13,000.00»; al registrarlo se envía `13000.00` y la factura queda pagada.                                         |
+| FAC-34 | Abrir el formulario de pago.                                         | «Método de pago» es un `fieldset` con su `legend` y un radio por método.                                                           |
 
 La API y las reglas se prueban contra PostgreSQL real, con el rol de la API:
 
@@ -353,15 +392,22 @@ La API y las reglas se prueban contra PostgreSQL real, con el rol de la API:
 
 ### Revisión visual
 
-| ID     | Comprobación                                                                                  | Resultado esperado                                                                                                                |
-| ------ | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| FAC-23 | Revisar el filtro de la lista y la sección «Pagos» con su formulario en escritorio y a 320px. | Filtro y formulario sin desbordes, objetivos de 44px, foco visible, errores junto a sus campos y, al imprimir, sin el formulario. |
+| ID     | Comprobación                                                                                       | Resultado esperado                                                                                                             |
+| ------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| FAC-23 | Revisar las pestañas de la lista y la columna del cobro con su formulario en escritorio y a 320px. | Pestañas y formulario sin desbordes, objetivos de 44px, foco visible, errores junto a sus campos y, al imprimir, sin el cobro. |
 
 **Estado de FAC-23:** completado (JOS-64). Al imprimir salía el formulario de
 pago en una segunda hoja: `facturacion.css` se carga después de `pagos.css` y
 su regla de pantalla le ganaba a la de impresión. La regla de `@media print`
-ahora sube su especificidad. La tabla de pagos es la región «Tabla de pagos» y
-recibe el foco en móvil (FAC-25).
+ahora sube su especificidad. La tabla de pagos era la región «Tabla de pagos»
+y recibía el foco en móvil (FAC-25).
+
+**JOS-79:** revisado con Playwright y la API simulada a 1440 y 375 px y en la
+emulación de impresión. Ninguna vista desborda la página; al imprimir sale solo
+el documento. Las reglas de impresión de `documento.css` llevan tres clases
+porque `pagos.css` puede cargarse después y su regla de pantalla mostraba la
+columna del cobro en la hoja. La lista de pagos sustituye a la tabla y ya no
+necesita desplazarse (FAC-25).
 
 ## 7. Anulación (JOS-57)
 
