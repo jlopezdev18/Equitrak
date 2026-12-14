@@ -140,7 +140,9 @@ abren y cierran con actions (ADR 0007).
     Al cambiar de pestaña, el subrayado se desliza y la lista se funde con la
     otra (`<ViewTransition>` de React); paginar no anima nada, y con
     `prefers-reduced-motion: reduce` no hay animación.
-  - Una región `status` cuenta las órdenes, o avisa si no hay.
+  - Una región `status` cuenta las órdenes, o avisa si no hay. Sin órdenes, un
+    estado vacío ofrece «Abrir una orden» (abiertas) o «Ver órdenes abiertas»
+    (cerradas). La paginación es la compartida (`Paginacion`).
   - La tabla muestra el número (enlace al detalle), el equipo, el tipo, la
     descripción y la apertura; en las abiertas, quién la abrió, y en las
     cerradas, el cierre y el coste.
@@ -182,8 +184,8 @@ y, los de la API, en
 | ------ | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
 | MAN-01 | Pulsar «Mantenimiento» en la navegación.                                 | Lista de órdenes abiertas con su equipo, tipo, apertura y quién la abrió; «Abiertas» es la pestaña actual.            |
 | MAN-02 | Pulsar «Cerradas».                                                       | Órdenes cerradas con su fecha de cierre y el coste `L 2,500.00`.                                                      |
-| MAN-03 | Abrir `/mantenimiento` sin órdenes abiertas.                             | «No hay órdenes abiertas.», sin tabla, y «Abrir orden».                                                               |
-| MAN-04 | Pasar a la página siguiente de las cerradas.                             | «Página 2 de 3», y «Anterior» conserva `?estado=cerrada`.                                                             |
+| MAN-03 | Abrir `/mantenimiento` sin órdenes abiertas.                             | «No hay órdenes abiertas.», sin tabla, con «Abrir orden» y el estado vacío «Abrir una orden».                         |
+| MAN-04 | Pasar a la página siguiente de las cerradas.                             | «Mostrando 1–20 de 45»; «Página 2 de 3», y «Anterior» conserva `?estado=cerrada`.                                     |
 | MAN-05 | Abrir el formulario.                                                     | Equipo ofrece los que pueden recibir una orden, con «(en mantenimiento)» si ya lo están; Tipo, los dos.               |
 | MAN-06 | Abrir una orden correctiva para EXC-001.                                 | Se envía el id numérico y la descripción sin espacios externos, y se abre el detalle de la orden.                     |
 | MAN-07 | Enviar el formulario vacío.                                              | Cada campo muestra su error, asociado con `aria-describedby`; el foco pasa a Equipo y no se llama a la API.           |
