@@ -17,7 +17,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  margin-block-end: var(--space-4);
+  margin-block-end: var(--space-5);
 }
 
 /* Sin display: none, para que la región siga anunciando el aviso cuando llegue. */
@@ -25,55 +25,139 @@
   margin-block-start: var(--space-2);
 }
 
+/* Tarjeta a todo el ancho, como el bloque de pendientes y la tabla. */
 .personal-page .personal-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  max-inline-size: 48rem;
+  display: grid;
+  gap: var(--space-5);
+  align-self: stretch;
   padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.personal-page .personal-form-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.personal-page .personal-form-header h2 {
+  margin: 0;
+  color: var(--color-primary-dark);
+  font-size: var(--font-size-lg);
+}
+
+.personal-page .personal-form-header p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-soft);
+  font-size: var(--font-size-sm);
+}
+
+.personal-page .personal-form-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  color: var(--tone-brand-text);
+  background: var(--tone-brand-bg);
+}
+
+.personal-page .personal-form-icon svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+/* Cada grupo, separado del anterior por una línea. */
+.personal-page .personal-form-group {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.personal-page .personal-form-group + .personal-form-group {
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--color-border-soft);
+}
+
+/* La leyenda flota para quedar bajo la línea del grupo, no sobre ella. */
+.personal-page .personal-form-group > legend {
+  float: inline-start;
+  inline-size: 100%;
+  margin-block-end: var(--space-3);
+  padding: 0;
+  color: var(--color-text-soft);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .personal-page .personal-form-fields {
+  clear: both;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
 }
 
+/* Campos. */
+/* El espacio bajo la etiqueta deja ver el anillo de foco completo. */
 .personal-page .personal-field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  min-inline-size: 0;
 }
 
 .personal-page .personal-field label {
   color: var(--color-text);
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
   font-weight: 600;
 }
 
 .personal-page .personal-field input {
+  inline-size: 100%;
   min-block-size: var(--target-size);
-  padding: 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   color: var(--color-text);
+  font: inherit;
+  /* 16px o más evita el zoom automático de iOS al enfocar el campo. */
+  font-size: max(1rem, 16px);
   background: #fff;
   transition: border-color var(--personal-motion-duration) ease;
 }
 
-.personal-page .personal-field input:hover {
-  border-color: var(--color-muted);
+.personal-page .personal-field input::placeholder {
+  color: var(--color-muted);
 }
 
-.personal-page .personal-field input[aria-invalid='true'] {
-  border-color: var(--color-error);
+.personal-page .personal-field input:hover {
+  border-color: var(--color-primary);
+}
+
+.personal-page .personal-field-hint {
+  color: var(--color-text-soft);
+  font-size: 0.8125rem;
 }
 
 .personal-page .personal-field-error {
   color: var(--color-error);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* Las acciones al pie, a la derecha, en el orden de la barra de los formularios. */
+.personal-page .personal-form-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border-soft);
 }
 
 /* Cuentas pendientes: bloque cálido sobre la lista. */
@@ -259,6 +343,10 @@
 
 /* Estados. */
 
+.personal-page .personal-field input[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
 .personal-page .personal-self {
   display: inline-block;
   margin-inline-start: var(--space-1);
@@ -377,6 +465,30 @@
   .personal-page .personal-pending-actions .ui-button.ui-button-ghost {
     border-color: var(--color-border);
     background: var(--color-surface);
+  }
+}
+
+/* Desde 40rem las acciones van a la derecha; desde 48rem, los campos en dos columnas. */
+@media (min-width: 40rem) {
+  .personal-page .personal-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-3);
+  }
+}
+
+@media (min-width: 48rem) {
+  .personal-page .personal-form {
+    padding: var(--space-5) var(--space-6);
+  }
+
+  .personal-page .personal-form-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .personal-page .personal-field-wide {
+    grid-column: 1 / -1;
   }
 }
 
