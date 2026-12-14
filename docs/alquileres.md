@@ -213,7 +213,8 @@ action (ADR 0007).
   - «Reservar» y «Cancelar» van en la barra de acciones fija al pie.
   - Los errores, locales o de la API, aparecen junto a su campo y el foco pasa
     al primero. Un `EQUIPO_NO_DISPONIBLE` aparece junto al equipo de esa línea.
-  - Al reservar, se abre el detalle.
+  - Al reservar, el aviso «Reserva creada: alquiler n.º 12 de …» lo confirma
+    y se abre el detalle (ver [layout.md](layout.md)).
 - `/alquileres/:id`: cabecera de resumen (JOS-78) con el número, el estado, quién
   lo registró y cuándo, y como datos clave el cliente (enlace a su ficha), la
   obra, el período (del primer día de sus líneas al último) y, si se emitió, la
@@ -467,9 +468,9 @@ Está fuera de la tabla para que el botón no quede oculto al desplazarla a
 - «Registrar entrega» pide confirmación, porque el equipo solo vuelve con la
   devolución: «Confirmar entrega» recibe el foco y «Cancelar» lo devuelve al
   botón.
-- Al confirmar, el aviso «Entrega registrada: … está alquilado en la obra.»
-  aparece en una región `status`, y el detalle se vuelve a cargar con la línea
-  entregada y el alquiler «Entregado».
+- Al confirmar, el aviso emergente «Entrega registrada: … está alquilado en la
+  obra.» lo confirma sin mover el foco (ver [layout.md](layout.md)), y el detalle se vuelve a
+  cargar con la línea entregada y el alquiler «Entregado».
 - Un rechazo de la API, o la falta de conexión, aparece en un `alert` junto a
   esa línea.
 
@@ -585,8 +586,7 @@ nada:
 Mientras el alquiler está `entregado` o `devuelto`, el detalle tiene, debajo de
 «Entregas», la sección «Devoluciones» con una fila por línea entregada: su
 equipo, sus fechas y «Registrar devolución». Sin líneas en la obra, dice «No
-quedan equipos en la obra.». Sigue a la vista en un alquiler devuelto para que
-se anuncie el aviso de la última devolución.
+quedan equipos en la obra.». Sigue a la vista en un alquiler devuelto.
 
 - «Registrar devolución» abre un formulario (react-hook-form con
   `devolucionSchema`) con el foco en la primera condición. Antes de confirmar
@@ -596,12 +596,13 @@ se anuncie el aviso de la última devolución.
 - «Condición del equipo» es un grupo de opciones sin valor inicial: hay que
   elegir una. Al elegirla se dice dónde quedará el equipo. Sin elegirla, el
   error se asocia al grupo y no se llama a la API.
-- Al confirmar, la región `status` anuncia «Devolución registrada: … quedó
+- Al confirmar, el aviso emergente (ver [layout.md](layout.md)) anuncia «Devolución registrada: … quedó
   disponible (o en mantenimiento) en la bodega. Cargo por retraso: L …», y el
   detalle se vuelve a cargar. En la tabla, una línea devuelta con cargo muestra
   «Cargo por retraso: L …» junto a «Devuelta».
 - Con la última línea, el aviso termina en «Se emitió la factura EQ-000001.» y
-  la ficha del alquiler muestra «Factura» con un enlace a ella.
+  lleva el enlace «Ver» a ella; la ficha del alquiler muestra también «Factura»
+  con su enlace.
 - «Cancelar» cierra el formulario y devuelve el foco al botón. Un rechazo de la
   API aparece en un `alert` junto a esa línea.
 
@@ -613,18 +614,18 @@ los de la API, en
 [devolucion.test.ts](../backend/src/modules/alquileres/devolucion.test.ts), y
 los del cálculo, en [estado.test.ts](../backend/src/modules/alquileres/estado.test.ts).
 
-| ID     | Acción o condición                                          | Resultado observable                                                                                |
-| ------ | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| DEV-01 | Abrir un alquiler con una línea entregada y otra reservada. | «Registrar devolución» solo en la entregada.                                                        |
-| DEV-02 | Abrir un alquiler reservado.                                | No aparece la sección «Devoluciones».                                                               |
-| DEV-03 | Abrir el formulario de una línea con 3 días de atraso.      | «3 días» de atraso y su cargo; el foco, en «En buen estado».                                        |
-| DEV-04 | Abrir el formulario de una línea sin atraso.                | «Sin atraso» y «L 0.00».                                                                            |
-| DEV-05 | Confirmar sin elegir la condición.                          | El error describe el grupo «Condición del equipo», marcado como inválido, y no se llama a la API.   |
-| DEV-06 | Elegir «En buen estado» y después «Con daños».              | «… disponible en la bodega.» y después «… en mantenimiento en la bodega.»                           |
-| DEV-07 | Confirmar con daños y una nota.                             | Se envían la condición y la nota, el aviso va en `status` y la línea muestra «Devuelta» y su cargo. |
-| DEV-08 | Pulsar «Cancelar».                                          | Se cierra el formulario, el foco vuelve al botón y no se llama a la API.                            |
-| DEV-09 | La API responde 409 `LINEA_NO_DEVOLVIBLE`.                  | El mensaje aparece en un `alert` junto a esa línea.                                                 |
-| DEV-10 | Devolver la última línea.                                   | El aviso nombra la factura emitida y la ficha la enlaza ([facturacion.md](facturacion.md)).         |
+| ID     | Acción o condición                                          | Resultado observable                                                                                       |
+| ------ | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| DEV-01 | Abrir un alquiler con una línea entregada y otra reservada. | «Registrar devolución» solo en la entregada.                                                               |
+| DEV-02 | Abrir un alquiler reservado.                                | No aparece la sección «Devoluciones».                                                                      |
+| DEV-03 | Abrir el formulario de una línea con 3 días de atraso.      | «3 días» de atraso y su cargo; el foco, en «En buen estado».                                               |
+| DEV-04 | Abrir el formulario de una línea sin atraso.                | «Sin atraso» y «L 0.00».                                                                                   |
+| DEV-05 | Confirmar sin elegir la condición.                          | El error describe el grupo «Condición del equipo», marcado como inválido, y no se llama a la API.          |
+| DEV-06 | Elegir «En buen estado» y después «Con daños».              | «… disponible en la bodega.» y después «… en mantenimiento en la bodega.»                                  |
+| DEV-07 | Confirmar con daños y una nota.                             | Se envían la condición y la nota, un aviso emergente lo confirma y la línea muestra «Devuelta» y su cargo. |
+| DEV-08 | Pulsar «Cancelar».                                          | Se cierra el formulario, el foco vuelve al botón y no se llama a la API.                                   |
+| DEV-09 | La API responde 409 `LINEA_NO_DEVOLVIBLE`.                  | El mensaje aparece en un `alert` junto a esa línea.                                                        |
+| DEV-10 | Devolver la última línea.                                   | El aviso nombra la factura emitida con «Ver» y la ficha la enlaza ([facturacion.md](facturacion.md)).      |
 
 La API se prueba contra PostgreSQL real, con el rol de la API:
 

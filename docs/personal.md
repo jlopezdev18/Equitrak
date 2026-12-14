@@ -104,13 +104,14 @@ en un empleado sin correo. `limite` va de 1 a
   apellido» (`NuevoEmpleado.tsx` y `EmpleadoForm.tsx`). Valida con
   `nuevoEmpleadoSchema`, muestra junto a cada campo los errores locales y los de
   la API, y avisa de un error de conexión en un `role="alert"` del formulario.
-  Al guardar, se cierra, anuncia la cuenta creada en un `role="status"` y la
-  lista se vuelve a cargar. Cancelar devuelve el foco al botón.
+  Al guardar, se cierra, un aviso emergente anuncia la cuenta creada
+  (ver [layout.md](layout.md)) y la lista se vuelve a cargar. Cancelar devuelve el foco al botón.
 - Cada fila muestra nombre, correo («Sin correo» si no tiene), teléfono, rol y
   estado, y sus acciones. Los
   nombres accesibles incluyen al miembro, como «Aprobar a Carla Mejía». La fila
   de la propia cuenta muestra «Su cuenta» sin acciones.
-- El resultado de cada acción se anuncia en una región `role="status"`; un error
+- El resultado de las acciones sobre un miembro se anuncia en una región
+  `role="status"` de la vista; un error
   de la API o de conexión, en un `role="alert"`. Si el botón pulsado desaparece
   con la lista nueva, el foco pasa al aviso.
 - Rechazar y desactivar no piden confirmación porque se deshacen desde la misma
