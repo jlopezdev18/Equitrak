@@ -8,7 +8,6 @@
 .equipos .equipos-header,
 .equipos .equipos-search,
 .equipos .equipos-form,
-.equipos .equipos-details,
 .equipos .equipos-table,
 .equipos .equipos-pagination {
   margin-block: 0 var(--space-4);
@@ -29,19 +28,6 @@
   gap: var(--space-3);
 }
 
-/* Secciones del detalle: ubicación declarada e historial de estado. */
-.equipos .equipos-section {
-  margin-block: var(--space-5) 0;
-  padding-block-start: var(--space-4);
-  border-block-start: 1px solid var(--color-border);
-}
-
-.equipos .equipos-section h2 {
-  margin-block: 0 var(--space-3);
-  font-size: 1.125rem;
-  text-wrap: balance;
-}
-
 .equipos .equipos-back {
   display: inline-block;
   margin-block-end: var(--space-3);
@@ -56,8 +42,17 @@
   max-inline-size: 40rem;
 }
 
-.equipos .equipos-search,
-.equipos .equipos-details {
+/* Formulario del equipo: secciones numeradas en tarjetas y la barra de acciones al pie. */
+.equipos .equipos-form-secciones {
+  gap: var(--space-5);
+  max-inline-size: 56rem;
+}
+
+.equipos .equipos-form-secciones .equipos-note {
+  margin: 0;
+}
+
+.equipos .equipos-search {
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--space-3);
@@ -69,17 +64,6 @@
 
 .equipos .equipos-search {
   align-items: end;
-}
-
-.equipos .equipos-details dt {
-  color: var(--color-muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.equipos .equipos-details dd {
-  margin: var(--space-1) 0 0;
-  overflow-wrap: anywhere;
 }
 
 /* Tabla y paginación. */
@@ -133,12 +117,6 @@
 
 .equipos .equipos-nowrap {
   white-space: nowrap;
-}
-
-/* Ubicaciones y notas largas se parten en la celda en lugar de ensanchar la tabla. */
-.equipos .equipos-table .equipos-wrap {
-  min-inline-size: 10rem;
-  overflow-wrap: anywhere;
 }
 
 .equipos .equipos-pagination {
@@ -267,10 +245,6 @@
 @media (min-width: 48rem) {
   .equipos .equipos-search {
     grid-template-columns: minmax(0, 1fr) 12rem 12rem auto;
-  }
-
-  .equipos .equipos-details {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

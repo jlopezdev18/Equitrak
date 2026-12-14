@@ -34,20 +34,15 @@ function ordenes(datos: OrdenMantenimiento[]) {
   return { status: 200, body: { datos, pagina: 1, limite: 100, total: datos.length } }
 }
 
-/** Texto de las celdas de cada fila de la tabla de órdenes, sin la de los encabezados. */
+/** Texto de cada orden de la lista compacta, en orden. */
 function filas() {
-  return within(screen.getByRole('table', { name: 'Órdenes de mantenimiento' }))
-    .getAllByRole('row')
-    .slice(1)
-    .map((fila) =>
-      within(fila)
-        .getAllByRole('cell')
-        .map(({ textContent }) => textContent),
-    )
+  return within(screen.getByRole('list', { name: 'Órdenes de mantenimiento' }))
+    .getAllByRole('listitem')
+    .map(({ textContent }) => textContent)
 }
 
 describe('Órdenes de mantenimiento en el detalle del equipo', () => {
-  it('MAN-23: la tabla de órdenes se desplaza con el teclado y su región no repite el nombre de la sección', async () => {
+  it('MAN-23: las órdenes son una lista compacta con el nombre de su sección', async () => {
     renderEquiposRoute('/equipos/6', {
       'GET /api/equipos/6': { status: 200, body: compactadora },
       [`GET ${ordenesDelEquipoUrl(6)}`]: ordenes([abierta, cerrada]),
@@ -55,9 +50,7 @@ describe('Órdenes de mantenimiento en el detalle del equipo', () => {
 
     await screen.findByRole('heading', { level: 2, name: 'Órdenes de mantenimiento' })
     expect(screen.getAllByRole('region', { name: 'Órdenes de mantenimiento' })).toHaveLength(1)
-    expect(
-      screen.getByRole('region', { name: 'Tabla de órdenes de mantenimiento' }),
-    ).toHaveAttribute('tabindex', '0')
+    expect(screen.getByRole('list', { name: 'Órdenes de mantenimiento' })).toBeInTheDocument()
   })
 
   it('MAN-18: lista las órdenes del equipo con su estado, sus fechas y su coste en lempiras', async () => {
@@ -70,18 +63,13 @@ describe('Órdenes de mantenimiento en el detalle del equipo', () => {
       await screen.findByRole('heading', { level: 2, name: 'Órdenes de mantenimiento' }),
     ).toBeInTheDocument()
     expect(filas()).toEqual([
-      ['n.º 3', 'Correctiva', 'Cambio de mangueras hidráulicas', 'Abierta', '7 dic 2026', '—', '—'],
-      [
-        'n.º 1',
-        'Preventiva',
-        'Cambio de aceite',
-        'Cerrada',
-        '2 nov 2026',
-        '4 nov 2026',
-        'L 1,800.50',
-      ],
+      'Orden n.º 3Correctiva · Cambio de mangueras hidráulicasAbierta el 7 dic 2026Abierta',
+      'Orden n.º 1Preventiva · Cambio de aceiteDel 2 nov 2026 al 4 nov 2026CerradaCoste: L 1,800.50',
     ])
-    expect(screen.getByRole('link', { name: 'n.º 3' })).toHaveAttribute('href', '/mantenimiento/3')
+    expect(screen.getByRole('link', { name: 'Orden n.º 3' })).toHaveAttribute(
+      'href',
+      '/mantenimiento/3',
+    )
     // Ya tiene una orden abierta: no se puede abrir otra.
     expect(
       screen.queryByRole('link', { name: 'Abrir orden de mantenimiento' }),
@@ -94,10 +82,11 @@ describe('Órdenes de mantenimiento en el detalle del equipo', () => {
     expect(
       await screen.findByText('Este equipo no tiene órdenes de mantenimiento.'),
     ).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Abrir orden de mantenimiento' })).toHaveAttribute(
-      'href',
-      '/mantenimiento/nueva?equipo=5',
-    )
+    const cabecera = screen.getByRole('heading', { level: 1 }).closest('header')
+    if (!cabecera) throw new Error('No hay cabecera de resumen.')
+    expect(
+      within(cabecera).getByRole('link', { name: 'Abrir orden de mantenimiento' }),
+    ).toHaveAttribute('href', '/mantenimiento/nueva?equipo=5')
   })
 
   it('MAN-20: un equipo en mantenimiento sin orden abierta, como uno devuelto con daños, también la ofrece', async () => {

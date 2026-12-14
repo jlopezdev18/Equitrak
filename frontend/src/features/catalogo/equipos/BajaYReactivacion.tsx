@@ -16,6 +16,7 @@ import type { ClientActionResult } from '../../clientes/types.ts'
 import { CampoTexto } from './campos.tsx'
 import { toFieldErrors } from './errores-del-servidor.ts'
 import Button from '../../../components/ui/Button.tsx'
+import Card from '../../../components/ui/Card.tsx'
 
 type Fetcher = FetcherWithComponents<ClientActionResult>
 
@@ -189,7 +190,7 @@ export default function BajaYReactivacion({
   const fueraDeServicio = estadoFisico === 'fuera_de_servicio'
 
   return (
-    <section className="equipos-section" aria-labelledby={headingId}>
+    <Card className="equipos-card" aria-labelledby={headingId}>
       <h2 id={headingId}>{fueraDeServicio ? 'Reactivar equipo' : 'Dar de baja'}</h2>
       {fueraDeServicio ? (
         <ReactivacionForm
@@ -208,6 +209,6 @@ export default function BajaYReactivacion({
       <p className="equipos-status" role="status">
         {result?.type === 'success' ? result.message : null}
       </p>
-    </section>
+    </Card>
   )
 }
