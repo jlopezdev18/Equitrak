@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { requestsTo } from '../../test/api.ts'
@@ -13,6 +13,29 @@ async function fillNewClient(user: UserEvent) {
 }
 
 describe('Formulario de cliente', () => {
+  it('FRM-02: agrupa los campos en secciones numeradas, con las acciones al pie', async () => {
+    renderClientRoute('/clientes/nuevo', {})
+
+    const datos = await screen.findByRole('group', { name: 'Datos del cliente' })
+    expect(within(datos).getByLabelText('Nombre')).toBeInTheDocument()
+    expect(within(datos).getByRole('group', { name: 'Tipo de cliente' })).toBeInTheDocument()
+    expect(within(datos).getByLabelText('Documento (DNI o RTN)')).toBeInTheDocument()
+    const contacto = screen.getByRole('group', { name: 'Contacto' })
+    expect(within(contacto).getByLabelText('Teléfono')).toBeInTheDocument()
+    expect(within(contacto).getByLabelText('Dirección')).toBeInTheDocument()
+    const acciones = screen.getByRole('group', { name: 'Acciones del formulario' })
+    expect(within(acciones).getByRole('button', { name: 'Registrar cliente' })).toBeInTheDocument()
+    expect(within(acciones).getByRole('link', { name: 'Cancelar' })).toHaveAttribute(
+      'href',
+      '/clientes',
+    )
+    const migas = screen.getByRole('navigation', { name: 'Migas de pan' })
+    expect(within(migas).getByRole('link', { name: 'Clientes' })).toHaveAttribute(
+      'href',
+      '/clientes',
+    )
+  })
+
   it('CLI-07: registra el cliente con el teléfono en E.164 y abre su detalle', async () => {
     const { user, router, fetchSpy } = renderClientRoute('/clientes/nuevo', {
       'POST /api/clientes': { status: 201, body: client },

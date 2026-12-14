@@ -1,4 +1,5 @@
 // Ayudantes de las pruebas de clientes: abren una ruta con sesión y la API simulada.
+import type { PaginaAlquileres, ResumenAlquiler } from '@equitrak/shared'
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
@@ -23,12 +24,45 @@ export function clientPage(datos: Client[], page: Partial<ClientPage> = {}): Moc
   return { status: 200, body: { datos, pagina: 1, limite: 20, total: datos.length, ...page } }
 }
 
-/** Abre la ruta con la sesión de un empleado y las respuestas simuladas de la API. */
+/** Alquiler del cliente de prueba, como lo devuelve la lista de alquileres. */
+export const alquilerDelCliente: ResumenAlquiler = {
+  id: 12,
+  clienteId: 7,
+  cliente: 'Constructora Lempira',
+  obra: 'Residencial Los Pinos',
+  fechaInicio: '2026-12-10',
+  fechaFin: '2026-12-12',
+  estado: 'reservado',
+  vencido: false,
+  total: '15300.50',
+}
+
+/** URL de los alquileres del cliente que pide su detalle. */
+export function alquileresDelClienteUrl(clienteId: number): string {
+  return `/api/alquileres?cliente=${clienteId}`
+}
+
+/** Respuesta de GET /api/alquileres?cliente= con esos alquileres en una sola página. */
+export function paginaDeAlquileres(
+  datos: ResumenAlquiler[],
+  pagina: Partial<PaginaAlquileres> = {},
+): MockResponse {
+  return { status: 200, body: { datos, pagina: 1, limite: 20, total: datos.length, ...pagina } }
+}
+
+/**
+ * Abre la ruta con la sesión de un empleado, sin alquileres para el cliente de
+ * prueba y las respuestas simuladas de la API que pida la prueba.
+ */
 export function renderClientRoute(
   path: string,
   responses: Record<string, MockResponse | MockResponse[]>,
 ) {
-  const fetchSpy = mockApi({ 'GET /api/auth/yo': { status: 200, body: account }, ...responses })
+  const fetchSpy = mockApi({
+    'GET /api/auth/yo': { status: 200, body: account },
+    [`GET ${alquileresDelClienteUrl(client.id)}`]: paginaDeAlquileres([]),
+    ...responses,
+  })
   const user = userEvent.setup()
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   render(<RouterProvider router={router} />)

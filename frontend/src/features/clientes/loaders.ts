@@ -1,3 +1,4 @@
+import type { PaginaAlquileres } from '@equitrak/shared'
 import type { LoaderFunctionArgs } from 'react-router'
 import { loadJson } from './api.ts'
 import type { Client, ClientPage } from './types.ts'
@@ -20,4 +21,18 @@ export function clientsLoader({ request }: LoaderFunctionArgs): Promise<ClientPa
 /** El cliente de la URL; si no existe, la API responde 404 y lo muestra el ErrorBoundary. */
 export function clientLoader({ params }: LoaderFunctionArgs): Promise<Client> {
   return loadJson<Client>(`/api/clientes/${params.id}`)
+}
+
+/**
+ * El cliente de la URL y sus alquileres más recientes (la primera página de la
+ * lista filtrada por él), para su detalle. Si no existe, la API responde 404 y
+ * lo muestra el ErrorBoundary.
+ */
+export async function clientDetailLoader(args: LoaderFunctionArgs) {
+  const query = new URLSearchParams({ cliente: args.params.id ?? '' })
+  const [client, alquileres] = await Promise.all([
+    clientLoader(args),
+    loadJson<PaginaAlquileres>(`/api/alquileres?${query}`),
+  ])
+  return { client, alquileres }
 }
