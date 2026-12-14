@@ -18,9 +18,9 @@ interface AnularFacturaProps {
 
 /**
  * «Anular factura» en el detalle, solo para el admin (lo decide la página).
- * Pide una confirmación con el motivo antes de enviarla. El aviso de la API y la
- * región viva quedan fuera de la condición: siguen visibles cuando el detalle se
- * vuelve a cargar con la factura anulada.
+ * Pide una confirmación con el motivo antes de enviarla. La anulación la
+ * confirma un aviso del layout, que sigue visible cuando el detalle se vuelve a
+ * cargar con la factura anulada.
  */
 export default function AnularFactura({ facturaId, numero, anulada }: AnularFacturaProps) {
   const fetcher = useFetcher<ClientActionResult>()
@@ -119,9 +119,6 @@ export default function AnularFactura({ facturaId, numero, anulada }: AnularFact
           </Button>
         </div>
       )}
-      <p className="facturas-status" role="status">
-        {result?.type === 'success' ? result.message : null}
-      </p>
     </div>
   )
 }

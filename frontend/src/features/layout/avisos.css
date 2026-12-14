@@ -1,0 +1,142 @@
+/*
+ * Avisos emergentes del layout: confirman una acción al pie de la pantalla, sin
+ * tapar la barra de acciones de los formularios (ActionBar) cuando está a la vista.
+ */
+
+/* Layout. */
+.app-layout .app-avisos {
+  position: fixed;
+  z-index: 20;
+  inset-block-end: max(var(--space-4), env(safe-area-inset-bottom));
+  inset-inline: var(--header-gutter);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  /* La región vacía no recibe los clics del contenido que queda debajo. */
+  pointer-events: none;
+}
+
+/* Sobre la barra de acciones fija: su alto más un margen. */
+.app-layout:has(.ui-action-bar) .app-avisos {
+  inset-block-end: calc(
+    var(--target-size) + 2 * var(--space-3) + env(safe-area-inset-bottom) + var(--space-3)
+  );
+}
+
+/* Aviso. */
+.app-layout .app-aviso {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  color: #fff;
+  background: var(--color-primary-dark);
+  box-shadow: 0 10px 30px rgb(7 63 67 / 30%);
+  pointer-events: auto;
+  animation: app-aviso-in 200ms ease-out;
+}
+
+.app-layout .app-aviso-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  background: var(--tone-success-dot);
+}
+
+.app-layout .app-aviso-icono svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  stroke-width: 2.5;
+}
+
+.app-layout .app-aviso-mensaje {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  padding-block: var(--space-2);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Campos: el enlace «Ver» y el botón de cerrar, con 44 px de objetivo. */
+.app-layout .app-aviso-enlace {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-block-size: var(--target-size);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius);
+  color: var(--color-accent-light);
+  font-weight: 600;
+}
+
+.app-layout .app-aviso-cerrar {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: var(--target-size);
+  block-size: var(--target-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  color: rgb(255 255 255 / 80%);
+  background: transparent;
+  transition:
+    background-color var(--motion-duration) ease,
+    color var(--motion-duration) ease;
+}
+
+.app-layout .app-aviso-cerrar svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+/* Estados. */
+.app-layout .app-aviso-enlace:hover {
+  color: #fff;
+}
+
+.app-layout .app-aviso-cerrar:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 14%);
+}
+
+.app-layout .app-aviso :focus-visible {
+  outline-color: var(--color-accent-light);
+  outline-offset: 1px;
+}
+
+@keyframes app-aviso-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-layout .app-aviso {
+    animation: none;
+  }
+
+  .app-layout .app-aviso-cerrar {
+    transition: none;
+  }
+}
+
+/* Breakpoints: en pantallas anchas, una columna a la derecha. */
+@media (min-width: 40rem) {
+  .app-layout .app-avisos {
+    inset-inline-start: auto;
+    inline-size: min(28rem, calc(100vw - 2 * var(--header-gutter)));
+  }
+}
+
+@media print {
+  .app-layout .app-avisos {
+    display: none;
+  }
+}

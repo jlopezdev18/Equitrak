@@ -120,8 +120,8 @@ en un empleado sin correo. `limite` va de 1 a
   su confirmación). En escritorio los campos van en dos columnas. Valida con
   `nuevoEmpleadoSchema`, muestra junto a cada campo los errores locales y los de
   la API, y avisa de un error de conexión en un `role="alert"` del formulario.
-  Al guardar, se cierra, anuncia la cuenta creada en un `role="status"` y la
-  lista se vuelve a cargar. Cancelar devuelve el foco al botón.
+  Al guardar, se cierra, un aviso emergente anuncia la cuenta creada
+  (ver [layout.md](layout.md)) y la lista se vuelve a cargar. Cancelar devuelve el foco al botón.
 - La tabla usa `Tabla` y `CeldaPrincipal` (compartidas) con las columnas
   Miembro, Teléfono, Rol, Estado y Acciones. La cabecera de cada fila lleva las
   iniciales en un círculo, el nombre y debajo el correo, o «Sin correo». El rol
@@ -138,7 +138,8 @@ en un empleado sin correo. `limite` va de 1 a
   acciones».
 - La tabla tiene un ancho mínimo, como la maqueta: en el teléfono se desliza
   dentro de su región y los botones de una fila no se apilan.
-- El resultado de cada acción se anuncia en una región `role="status"`; un error
+- El resultado de las acciones sobre un miembro se anuncia en una región
+  `role="status"` de la vista; un error
   de la API o de conexión, en un `role="alert"`. Si el botón pulsado desaparece
   con la lista nueva, el foco pasa al aviso.
 - Rechazar y desactivar no piden confirmación porque se deshacen desde la misma

@@ -470,7 +470,8 @@ describe('UI de autenticación', () => {
     const { user, router } = await renderDashboard()
     await user.click(screen.getByRole('button', { name: 'Cuenta de Ana López' }))
     await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
-    await expectStatus(/No se pudo cerrar la sesión/)
+    // El layout tiene además la región de los avisos: se busca el mensaje.
+    expect(await screen.findByText(/No se pudo cerrar la sesión/)).toHaveAttribute('role', 'status')
     expect(router.state.location.pathname).toBe('/dashboard')
   })
 

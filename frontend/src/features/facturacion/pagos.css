@@ -14,10 +14,7 @@
   min-inline-size: 0;
 }
 
-/*
- * Dentro del panel, el espacio va en el margen y no en un `gap`: la región viva
- * vacía no debe sumar un hueco más.
- */
+/* Dentro del panel, el espacio va en el margen entre la tarjeta y el formulario. */
 .facturas .facturas-cobro-panel {
   display: grid;
   min-inline-size: 0;
@@ -91,11 +88,6 @@
 .facturas .facturas-pagos .facturas-pagos-vacio {
   margin: 0;
   color: var(--color-text-soft);
-}
-
-/* La región viva no ocupa sitio mientras está vacía. */
-.facturas .facturas-cobro-panel .facturas-status:empty {
-  margin: 0;
 }
 
 /* Lista de pagos: el icono del método, el método con su fecha y autor, y el monto. */

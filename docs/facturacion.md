@@ -183,8 +183,8 @@ provisional de Facturas (ADR 0007).
   región `status` lo confirma y la vista se vuelve a cargar.
 - **Detalle del alquiler:** su ficha enlaza la factura («Factura EQ-000001»).
   La sección «Devoluciones» sigue a la vista en un alquiler devuelto, con «No
-  quedan equipos en la obra.», para que se anuncie el aviso de la última
-  devolución, que termina en «Se emitió la factura EQ-000001.».
+  quedan equipos en la obra.». El aviso de la última devolución termina en «Se
+  emitió la factura EQ-000001.» y lleva el enlace «Ver» a ella.
 
 ## 5. Casos de prueba
 
@@ -327,10 +327,10 @@ registra a mano: no hay pasarela de pago (ADR 0012).
     prefijo «L» y el saldo pendiente como ayuda; el botón «Usar el saldo
     completo», que escribe el saldo en el monto («13,000.00»); y «Método de
     pago», un grupo de radios con su `legend` cuyas opciones son botones grandes
-    (dos por fila, o una si el formulario es estrecho). Al registrarlo, la
-    región `status` del panel dice «Pago registrado: L 1,000.00 en efectivo.
-    Saldo pendiente: L 22,634.23.» (o «La factura quedó pagada.»), la factura
-    se vuelve a cargar y el formulario queda vacío.
+    (dos por fila, o una si el formulario es estrecho). Al registrarlo, un
+    aviso emergente dice «Pago registrado: L 1,000.00 en efectivo. Saldo
+    pendiente: L 22,634.23.» (o «La factura quedó pagada.»), la factura se
+    vuelve a cargar y el formulario queda vacío.
   - Una factura pagada muestra «La factura está pagada.» y una anulada, «Una
     factura anulada no admite pagos.», sin formulario.
   - La sección «Pagos» es una lista con un icono por método (`Banknote` para el
@@ -358,7 +358,7 @@ de las reglas, en [pagos.test.ts](../shared/src/pagos.test.ts).
 | FAC-28 | Abrir `/facturas` con facturas parcial, pagada, sin pagos y anulada. | La barra «Cobrado» de cada vigente vale total − saldo sobre el total; la anulada, «No se cobra», sin barra y con el total tachado. |
 | FAC-29 | Abrir `/facturas` en un teléfono.                                    | Cada tarjeta dice su cobro («Saldo L 13,634.23 · 42 % cobrado», «Pagada completa», «No se cobra»).                                 |
 | FAC-17 | Abrir una factura con dos pagos.                                     | Total, pagado y saldo pendiente en «Cobro»; cada pago de la lista con su método, fecha, quién lo registró y monto.                 |
-| FAC-18 | Registrar L 1,000 en efectivo.                                       | Se envía `{ monto: '1000.00', metodo: 'efectivo' }`, el aviso va en `status` y el saldo baja.                                      |
+| FAC-18 | Registrar L 1,000 en efectivo.                                       | Se envía `{ monto: '1000.00', metodo: 'efectivo' }`, un aviso emergente lo confirma y el saldo baja.                               |
 | FAC-19 | Pulsar «Registrar pago» vacío y luego con un monto de 0.             | Errores junto al monto y al método, marcados como inválidos, sin llamar a la API.                                                  |
 | FAC-20 | La API rechaza un pago mayor que el saldo.                           | El aviso va en un `alert` y el error de la API, junto al monto.                                                                    |
 | FAC-21 | Abrir una factura con saldo 0.                                       | Estado «Pagada», «La factura está pagada.» y sin formulario.                                                                       |
@@ -473,15 +473,15 @@ los de la API, en
 [facturas.test.ts](../backend/src/modules/facturacion/facturas.test.ts), y los del
 motivo, en [anulacion.test.ts](../shared/src/anulacion.test.ts).
 
-| ID     | Acción o condición                          | Resultado observable                                                                              |
-| ------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| ANU-01 | Un empleado abre el detalle de una factura. | No ve «Anular factura».                                                                           |
-| ANU-02 | Como admin, pulsar «Anular factura».        | La confirmación explica la anulación y el foco pasa al motivo; no se llama a la API.              |
-| ANU-03 | Pulsar «Confirmar anulación» sin motivo.    | El error describe el motivo, marcado como inválido y con el foco; no se llama a la API.           |
-| ANU-04 | Pulsar «Cancelar».                          | Se cierra la confirmación, el foco vuelve a «Anular factura» y no se llama a la API.              |
-| ANU-05 | Anularla con un motivo.                     | Se envía `{ motivo }` sin espacios externos, el aviso va en `status` y la ficha pasa a «Anulada». |
-| ANU-06 | La API rechaza la anulación.                | El aviso va en un `alert` y el motivo se conserva.                                                |
-| ANU-07 | Abrir una factura anulada como admin.       | Aviso «Factura anulada» con el motivo, el día y el admin; sin «Anular factura».                   |
+| ID     | Acción o condición                          | Resultado observable                                                                                     |
+| ------ | ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| ANU-01 | Un empleado abre el detalle de una factura. | No ve «Anular factura».                                                                                  |
+| ANU-02 | Como admin, pulsar «Anular factura».        | La confirmación explica la anulación y el foco pasa al motivo; no se llama a la API.                     |
+| ANU-03 | Pulsar «Confirmar anulación» sin motivo.    | El error describe el motivo, marcado como inválido y con el foco; no se llama a la API.                  |
+| ANU-04 | Pulsar «Cancelar».                          | Se cierra la confirmación, el foco vuelve a «Anular factura» y no se llama a la API.                     |
+| ANU-05 | Anularla con un motivo.                     | Se envía `{ motivo }` sin espacios externos, un aviso emergente lo confirma y la ficha pasa a «Anulada». |
+| ANU-06 | La API rechaza la anulación.                | El aviso va en un `alert` y el motivo se conserva.                                                       |
+| ANU-07 | Abrir una factura anulada como admin.       | Aviso «Factura anulada» con el motivo, el día y el admin; sin «Anular factura».                          |
 
 La API se prueba contra PostgreSQL real, con el rol de la API: el admin la anula
 y la respuesta trae la anulación; la fila conserva el número y los importes y

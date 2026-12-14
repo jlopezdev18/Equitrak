@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { NavLink, Outlet, useLocation, useNavigation } from 'react-router'
 import { useCurrentAccount } from '../auth/session.ts'
+import Avisos from './Avisos.tsx'
 import ProfileMenu from './ProfileMenu.tsx'
 import { sectionGroups, sections } from './sections.ts'
 import './layout.css'
@@ -26,6 +27,9 @@ import './layout.css'
  * Mientras se cargan los datos de otra sección, una barra fina lo indica
  * arriba, el contenido actual queda marcado como ocupado (`aria-busy`) y el
  * enlace elegido, como pendiente.
+ *
+ * Los avisos que confirman las acciones aparecen al pie, fuera del contenido,
+ * así que siguen a la vista aunque la acción lleve a otra vista.
  */
 export default function AppLayout() {
   const account = useCurrentAccount()
@@ -146,6 +150,7 @@ export default function AppLayout() {
       >
         <Outlet />
       </main>
+      <Avisos onFocoLibre={() => mainRef.current?.focus({ preventScroll: true })} />
     </div>
   )
 }

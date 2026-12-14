@@ -1,7 +1,7 @@
 # Layout de la aplicación y rutas protegidas
 
-**Cards:** JOS-39, JOS-75 (barra lateral y migas de pan) y JOS-78 (detalles y
-formularios). **Estado:**
+**Cards:** JOS-39, JOS-75 (barra lateral y migas de pan), JOS-78 (detalles y
+formularios) y JOS-83 (avisos emergentes). **Estado:**
 implementado con pruebas automatizadas; revisión visual completada (VIS-02,
 JOS-64, VIS-03 y VIS-04).
 
@@ -74,6 +74,30 @@ rutas.post('/', requiereRol('admin'), async (req, res) => {
   contenido actual queda con `aria-busy="true"`. La barra y la atenuación del
   contenido aparecen pasados 120 ms, para no parpadear si la API responde
   enseguida. Con `prefers-reduced-motion`, la barra se muestra quieta.
+- Los avisos emergentes (JOS-83) confirman las acciones que salen bien: crear
+  una reserva, registrar una entrega, una devolución o un pago, anular una
+  factura, abrir o cerrar una orden de mantenimiento y crear un empleado.
+  - La action llama a `avisar({ mensaje, enlace })` de
+    `features/layout/avisos.ts` al recibir la respuesta de la API, también la
+    que navega después: el aviso no depende de un efecto ni de la vista que lo
+    pidió. `Avisos.tsx` los lee con `useSyncExternalStore`.
+  - Están en una región `role="status"` con `aria-live="polite"` («Avisos»),
+    siempre en la página y vacía hasta que llega uno, así que el lector de
+    pantalla lo anuncia sin mover el foco. Las vistas ya no repiten el mensaje
+    en una región `status` propia; los errores siguen en su `alert` junto al
+    formulario.
+  - Cada aviso muestra el mensaje, el enlace «Ver» si lo tiene (su nombre
+    accesible lo completa, como «Ver la factura EQ-000001») y «Cerrar el
+    aviso». Se cierra solo a los 8 s, salvo mientras el puntero o el foco están
+    en él; al salir vuelve a contar. Hay como mucho tres: el más antiguo sale.
+    Cerrarlo con su botón, o seguir «Ver», lleva el foco al contenido.
+  - Van al pie: a todo el ancho en móvil y en una columna de 28rem a la derecha
+    desde 40rem. Con la `ActionBar` en pantalla suben por encima de ella para no
+    taparla. Con `prefers-reduced-motion` aparecen sin desplazarse, y no se
+    imprimen.
+  - `test/setup.ts` vacía los avisos después de cada prueba, y
+    `esperarAviso(mensaje)` (`frontend/src/test/avisos.ts`) espera el aviso y
+    comprueba que la vista no repite el mensaje.
 - Las vistas de detalle de equipos, clientes, alquileres, facturas y
   mantenimiento usan `PageHeader` con migas de pan («Equipos › Mezcladora…») en
   lugar del enlace «Volver». En móvil queda solo el nivel anterior («‹
@@ -132,8 +156,8 @@ Disponible' }`. Cada chip es un enlace «Quitar filtro Estado: Disponible» a
     fila. Con ella en pantalla, `scroll-padding-block-end` deja libre su alto
     para que no tape el campo enfocado (WCAG 2.4.11), y al llegar al final queda
     debajo del último campo.
-- La impresión oculta la barra lateral, la franja, el panel y la barra de
-  carga: queda solo el contenido.
+- La impresión oculta la barra lateral, la franja, el panel, la barra de carga
+  y los avisos: queda solo el contenido.
 - `html` reserva siempre el hueco de la barra de desplazamiento
   (`scrollbar-gutter: stable`). Sin él, al pasar de una sección larga a una que
   cabe en pantalla, la barra desaparece y la página salta unos 7 px de lado.
@@ -164,6 +188,28 @@ del middleware, en
 | APP-12 | Abrir el layout como admin y como empleado.                                                                                     | El admin ve los grupos «Operación» y «Administración»; el empleado, solo «Operación».                                  |
 | APP-13 | Elegir otra sección mientras su API aún no responde.                                                                            | Aparece la barra de carga «Cargando la sección» y desaparece al abrirse la sección.                                    |
 | APP-14 | Abrir el detalle de un equipo, cliente, alquiler, factura u orden.                                                              | Migas de pan con el enlace a la lista de su sección y la página actual con `aria-current="page"`, sin enlace «Volver». |
+| APP-15 | Recibir un aviso y cambiar de sección; después, cerrarlo con su botón.                                                          | El aviso sigue a la vista en la sección nueva; al cerrarlo, la región queda vacía y el foco pasa al contenido.         |
+
+Los avisos emergentes se prueban en
+[Avisos.test.tsx](../frontend/src/features/layout/Avisos.test.tsx), y cada
+acción, en la prueba de su vista:
+
+| ID     | Acción o condición                                                  | Resultado observable                                                                   |
+| ------ | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| AVI-01 | Crear una reserva.                                                  | Aviso «Reserva creada: alquiler n.º 12 de Constructora Lempira.» y se abre el detalle. |
+| ENT-04 | Registrar una entrega.                                              | Aviso «Entrega registrada: …» ([alquileres.md](alquileres.md)).                        |
+| DEV-07 | Registrar una devolución.                                           | Aviso «Devolución registrada: …»; con la última línea, «Ver» abre la factura (DEV-10). |
+| FAC-18 | Registrar un pago.                                                  | Aviso «Pago registrado: …» ([facturacion.md](facturacion.md)).                         |
+| ANU-05 | Anular una factura.                                                 | Aviso «Factura EQ-000123 anulada.».                                                    |
+| AVI-02 | Abrir una orden de mantenimiento.                                   | Aviso «Orden n.º 3 abierta: …» y se abre su detalle.                                   |
+| MAN-13 | Cerrar una orden de mantenimiento.                                  | Aviso «Orden cerrada: …» con «Ver el equipo …» ([mantenimiento.md](mantenimiento.md)). |
+| PER-20 | Crear un empleado.                                                  | Aviso «Se creó la cuenta de …» ([personal.md](personal.md)).                           |
+| AVI-03 | Llega un aviso con el foco en un botón.                             | Se anuncia en la región «Avisos» (`aria-live="polite"`) y el foco sigue en el botón.   |
+| AVI-04 | Llega un aviso con enlace.                                          | «Ver la factura EQ-000001» lleva a `/facturas/5`.                                      |
+| AVI-05 | Pulsar «Cerrar el aviso».                                           | El aviso desaparece y el foco pasa al contenido.                                       |
+| AVI-06 | Esperar 8 s.                                                        | El aviso se cierra solo.                                                               |
+| AVI-07 | Poner el foco o el puntero en el aviso y esperar; después, sacarlo. | No se cierra mientras está; al salir, se cierra a los 8 s.                             |
+| AVI-08 | Llegan cuatro avisos seguidos.                                      | Quedan los tres más recientes.                                                         |
 
 ### Revisión visual
 

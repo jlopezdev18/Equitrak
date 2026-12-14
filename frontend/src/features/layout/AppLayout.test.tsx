@@ -1,5 +1,5 @@
 import { hoyEnTegucigalpa, sumarDias } from '@equitrak/shared'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../../routes.tsx'
 import { account, dashboardHeading, mockApi, requestsTo } from '../../test/api.ts'
 import { simularTransicionesDeVista } from '../../test/viewTransition.ts'
+import { avisar } from './avisos.ts'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -320,5 +321,19 @@ describe('Layout de la aplicación', () => {
     liberarClientes()
     expect(await screen.findByRole('heading', { level: 1, name: 'Clientes' })).toBeInTheDocument()
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  })
+
+  it('APP-15: el aviso de una acción sigue a la vista al cambiar de sección, y cerrarlo lleva el foco al contenido', async () => {
+    const { user } = await renderWithSession()
+    act(() => avisar({ mensaje: 'Pago registrado.' }))
+
+    await user.click(screen.getByRole('link', { name: 'Clientes' }))
+    await screen.findByRole('heading', { level: 1, name: 'Clientes' })
+    const avisos = screen.getByRole('status', { name: 'Avisos' })
+    expect(avisos).toHaveTextContent('Pago registrado.')
+
+    await user.click(within(avisos).getByRole('button', { name: 'Cerrar el aviso' }))
+    expect(avisos).toBeEmptyDOMElement()
+    expect(screen.getByRole('main')).toHaveFocus()
   })
 })

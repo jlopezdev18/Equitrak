@@ -15,8 +15,8 @@ interface EntregasProps {
  * Las líneas reservadas del alquiler, cada una con «Registrar entrega» desde su
  * día de inicio y, antes, el aviso de cuándo se puede entregar. Fuera de la tabla
  * de líneas, para que el botón no quede oculto al desplazarla en pantallas
- * estrechas. La sección tiene el fetcher y la región viva, así que el aviso de
- * la entrega se anuncia aunque su línea deje de estar en la lista.
+ * estrechas. La sección tiene el fetcher, así que el error de una línea se ve
+ * junto a ella; la entrega registrada la confirma un aviso del layout.
  */
 export default function Entregas({ alquilerId, lineas }: EntregasProps) {
   const fetcher = useFetcher<EntregaActionResult>()
@@ -75,9 +75,6 @@ export default function Entregas({ alquilerId, lineas }: EntregasProps) {
       ) : (
         <p className="alquileres-hint">No quedan líneas por entregar.</p>
       )}
-      <p className="alquileres-status" role="status">
-        {resultado?.type === 'success' ? resultado.message : null}
-      </p>
     </section>
   )
 }

@@ -243,13 +243,6 @@
   color: #604421;
 }
 
-/* Región viva del aviso de cierre: siempre presente, aunque esté vacía, para que se anuncie. */
-.mantenimiento .mantenimiento-status {
-  margin: var(--space-2) 0 0;
-  color: var(--color-primary-dark);
-  font-weight: 600;
-}
-
 /*
  * Fundido de la lista al cambiar de pestaña: React pone esta clase en el
  * <ViewTransition> de OrdenesPage; el deslizamiento de la pestaña es de

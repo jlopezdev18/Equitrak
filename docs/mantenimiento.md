@@ -187,15 +187,18 @@ abren y cierran con actions (ADR 0007).
     lista.
   - Los errores, locales o de la API, aparecen junto a su campo y el foco pasa
     al primero; el aviso general va en un `alert`.
-  - Al abrir la orden, se muestra su detalle.
+  - Al abrir la orden, el aviso «Orden n.º 3 abierta: … queda en
+    mantenimiento hasta cerrarla.» lo confirma y se muestra su detalle
+    (ver [layout.md](layout.md)).
 - `/mantenimiento/:id`: la ficha de la orden, con el equipo enlazado a su
   detalle y el coste en lempiras.
   - Si está abierta y su equipo tiene reservas próximas, la sección «Reservas
     próximas afectadas» las lista, cada una con su alquiler (enlace), su obra y
     sus fechas.
   - Si está abierta, la sección «Cerrar orden» pide el coste final. Al
-    cerrarla, el aviso «Orden cerrada: el equipo vuelve a estar disponible.»
-    aparece en una región `status` y la ficha se vuelve a cargar cerrada.
+    cerrarla, el aviso emergente «Orden cerrada: el equipo vuelve a estar
+    disponible.», con el enlace «Ver» al equipo, lo confirma y la ficha se
+    vuelve a cargar cerrada.
   - Una orden que no existe muestra «Orden no encontrada» dentro del layout.
 - **Detalle del equipo** (`/equipos/:id`): la tarjeta «Órdenes de
   mantenimiento» las muestra en una lista compacta (hasta 100, de la más
@@ -230,7 +233,7 @@ y, los de la API, en
 | MAN-10 | Abrir el formulario sin equipos que puedan recibir una orden.            | Un aviso lo explica.                                                                                                       |
 | MAN-11 | Abrir el detalle de una orden abierta.                                   | Ficha con el equipo enlazado, tipo, «Abierta», apertura y descripción, y el formulario «Cerrar orden».                     |
 | MAN-12 | Abrir una orden cuyo equipo tiene dos reservas próximas.                 | «Reservas próximas afectadas» lista cada alquiler (enlace), su obra y sus fechas.                                          |
-| MAN-13 | Cerrar la orden con el coste `2,500`.                                    | Se envía `2500.00`, aviso en la región `status` y la ficha muestra «Cerrada» y `L 2,500.00`, sin formulario.               |
+| MAN-13 | Cerrar la orden con el coste `2,500`.                                    | Se envía `2500.00`, un aviso emergente con «Ver» al equipo y la ficha muestra «Cerrada» y `L 2,500.00`, sin formulario.    |
 | MAN-14 | Cerrar sin coste.                                                        | «Por favor, ingrese el coste final.» junto al campo, con el foco, y no se llama a la API.                                  |
 | MAN-15 | La API responde 409 `ORDEN_CERRADA`.                                     | El mensaje aparece en un `alert`.                                                                                          |
 | MAN-16 | Abrir el detalle de una orden cerrada.                                   | Fechas, quién la abrió y la cerró, y el coste final en lempiras; sin formulario ni aviso.                                  |

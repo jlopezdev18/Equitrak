@@ -1,9 +1,7 @@
 import { formatearLempiras, type DetalleFactura, type MetodoPago } from '@equitrak/shared'
 import { ArrowLeftRight, Banknote, type LucideIcon } from 'lucide-react'
 import { useId } from 'react'
-import { useFetcher } from 'react-router'
 import { formatearDia } from '../alquileres/formato.ts'
-import type { ClientActionResult } from '../clientes/types.ts'
 import BarraDeCobro from './BarraDeCobro.tsx'
 import { cobroDe } from './formato.ts'
 import { etiquetasDelMetodo } from './pago.ts'
@@ -31,11 +29,10 @@ function sinPagosNuevos({ anulada, pagada }: PagosDeLaFacturaProps['factura']): 
  * Columna de cobro del detalle. El panel «Cobro» muestra el total, lo pagado
  * (el total menos el saldo) con su barra y el saldo pendiente y, mientras quede
  * saldo en una factura vigente, el formulario para registrar un pago. Debajo, la
- * lista de pagos. El panel tiene el fetcher y la región viva, así que el aviso
- * se anuncia aunque el formulario desaparezca al quedar pagada la factura.
+ * lista de pagos. El pago registrado lo confirma un aviso del layout, que se ve
+ * aunque el formulario desaparezca al quedar pagada la factura.
  */
 export default function PagosDeLaFactura({ factura }: PagosDeLaFacturaProps) {
-  const fetcher = useFetcher<ClientActionResult>()
   const cobroId = useId()
   const pagosId = useId()
   const { pagos } = factura
@@ -68,16 +65,8 @@ export default function PagosDeLaFactura({ factura }: PagosDeLaFacturaProps) {
         </div>
         {motivo ? null : (
           // Cada pago nuevo cambia la clave: el formulario vuelve a empezar vacío.
-          <RegistrarPago
-            key={pagos.length}
-            fetcher={fetcher}
-            facturaId={factura.id}
-            saldo={factura.saldo}
-          />
+          <RegistrarPago key={pagos.length} facturaId={factura.id} saldo={factura.saldo} />
         )}
-        <p className="facturas-status" role="status">
-          {fetcher.data?.type === 'success' ? fetcher.data.message : null}
-        </p>
       </section>
       <section className="facturas-tarjeta facturas-pagos" aria-labelledby={pagosId}>
         <h2 id={pagosId}>Pagos</h2>
