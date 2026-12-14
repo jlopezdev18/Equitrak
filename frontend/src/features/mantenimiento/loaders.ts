@@ -2,19 +2,29 @@ import type { DetalleOrden, EstadoOrden, OpcionesOrden, PaginaOrdenes } from '@e
 import type { LoaderFunctionArgs } from 'react-router'
 import { loadJson } from '../clientes/api.ts'
 
-/** El estado de la lista que pide la URL: las abiertas, salvo `?estado=cerrada`. */
-export function estadoDeLaLista(search: URLSearchParams): EstadoOrden {
-  return search.get('estado') === 'cerrada' ? 'cerrada' : 'abierta'
+/** Pestaña de la lista: las órdenes de un estado, o todas. */
+export type EstadoDeLaLista = EstadoOrden | 'todas'
+
+/** La pestaña que pide la URL: las abiertas, salvo `?estado=cerrada` o `?estado=todas`. */
+export function estadoDeLaLista(search: URLSearchParams): EstadoDeLaLista {
+  const estado = search.get('estado')
+  return estado === 'cerrada' || estado === 'todas' ? estado : 'abierta'
 }
 
-/** Órdenes abiertas o cerradas, según la URL, en la página que pide. */
+/**
+ * Órdenes abiertas, cerradas o todas, según la URL, en la página que pide.
+ * Para «todas» no envía `estado`: sin él, la API las devuelve todas.
+ */
 export async function ordenesLoader({ request }: LoaderFunctionArgs) {
   const search = new URL(request.url).searchParams
   const estado = estadoDeLaLista(search)
-  const query = new URLSearchParams({ estado })
+  const query = new URLSearchParams()
+  if (estado !== 'todas') query.set('estado', estado)
   const pagina = search.get('pagina')?.trim()
   if (pagina) query.set('pagina', pagina)
-  return { estado, ordenes: await loadJson<PaginaOrdenes>(`/api/ordenes-mantenimiento?${query}`) }
+  const consulta = query.toString()
+  const url = consulta ? `/api/ordenes-mantenimiento?${consulta}` : '/api/ordenes-mantenimiento'
+  return { estado, ordenes: await loadJson<PaginaOrdenes>(url) }
 }
 
 /** Equipos que pueden recibir una orden, y el que llega elegido en `?equipo=`. */
