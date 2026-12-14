@@ -1,10 +1,11 @@
 import { formatearLempiras, type IngresosDelMes } from '@equitrak/shared'
 import { useLoaderData } from 'react-router'
 import FiltrosPorMeses from './FiltrosPorMeses.tsx'
-import { contar, formatearMes } from './formato.ts'
-import GraficoDeBarras from './GraficoDeBarras.tsx'
+import { contar, formatearMes, formatearMesCorto } from './formato.ts'
+import GraficoDeColumnas from './GraficoDeColumnas.tsx'
 import type { ingresosLoader } from './loaders.ts'
 import TablaOrdenable, { type Columna } from './TablaOrdenable.tsx'
+import TotalesDeIngresos from './TotalesDeIngresos.tsx'
 
 type Importe = 'facturado' | 'isv' | 'cobrado' | 'saldo'
 
@@ -31,8 +32,9 @@ const columnas: Columna<IngresosDelMes>[] = [
 const ordenInicial = { clave: 'mes', direccion: 'ascending' } as const
 
 /**
- * Ingresos de cada mes del rango, de las facturas que siguen vigentes: los
- * totales, el gráfico de lo facturado y la tabla ordenable con todos los importes.
+ * Ingresos de cada mes del rango, de las facturas que siguen vigentes: las
+ * tarjetas de totales, el gráfico de lo facturado y lo cobrado, y la tabla
+ * ordenable con todos los importes y su fila de totales.
  */
 export default function IngresosPage() {
   const { consulta, reporte } = useLoaderData<typeof ingresosLoader>()
@@ -56,21 +58,17 @@ export default function IngresosPage() {
       </p>
       {vacio ? null : (
         <>
-          <ul className="reportes-totales" aria-label="Totales del rango">
-            <Total titulo="Facturado" importe={totales.facturado} />
-            <Total titulo="ISV" importe={totales.isv} />
-            <Total titulo="Cobrado" importe={totales.cobrado} />
-            <Total titulo="Saldo pendiente" importe={totales.saldo} />
-          </ul>
-          <GraficoDeBarras
-            titulo="Facturado por mes"
-            maximo={Math.max(...meses.map(({ facturado }) => Number(facturado)))}
-            barras={meses.map(({ mes, facturado, cobrado }) => ({
+          <TotalesDeIngresos totales={totales} />
+          <GraficoDeColumnas
+            titulo="Facturado y cobrado por mes"
+            series={['Facturado', 'Cobrado']}
+            grupos={meses.map(({ mes, facturado, cobrado }, indice) => ({
               id: mes,
-              etiqueta: formatearMes(mes),
-              valor: Number(facturado),
-              cifra: formatearLempiras(facturado),
-              detalle: `cobrado ${formatearLempiras(cobrado)}`,
+              etiqueta: formatearMesCorto(mes),
+              // El año va bajo el primer mes y bajo cada enero.
+              subetiqueta: indice === 0 || mes.endsWith('-01') ? mes.slice(0, 4) : undefined,
+              valores: [Number(facturado), Number(cobrado)],
+              detalle: `${formatearMes(mes)}: facturado ${formatearLempiras(facturado)}, cobrado ${formatearLempiras(cobrado)}`,
             }))}
           />
           <TablaOrdenable
@@ -79,18 +77,10 @@ export default function IngresosPage() {
             filas={meses}
             claveDeFila={({ mes }) => mes}
             ordenInicial={ordenInicial}
+            pie={{ etiqueta: 'Total', fila: { mes: reporte.hasta, ...totales } }}
           />
         </>
       )}
     </>
-  )
-}
-
-function Total({ titulo, importe }: { titulo: string; importe: string }) {
-  return (
-    <li>
-      <span className="reportes-total-titulo">{titulo}</span>
-      <span className="reportes-total-cifra">{formatearLempiras(importe)}</span>
-    </li>
   )
 }

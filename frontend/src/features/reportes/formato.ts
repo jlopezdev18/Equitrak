@@ -32,6 +32,13 @@ export function formatearMes(mes: string): string {
   return formatoMes.format(new Date(`${mes}-01T00:00:00Z`))
 }
 
+const formatoMesCorto = new Intl.DateTimeFormat('es-HN', { month: 'short', timeZone: 'UTC' })
+
+/** Mes abreviado, sin el año, como «nov» o «sept». */
+export function formatearMesCorto(mes: string): string {
+  return formatoMesCorto.format(new Date(`${mes}-01T00:00:00Z`))
+}
+
 /** «1 factura vigente» o «2 facturas vigentes», según la cantidad. */
 export function contar(total: number, singular: string, plural: string): string {
   return `${total} ${total === 1 ? singular : plural}`
