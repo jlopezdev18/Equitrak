@@ -163,10 +163,11 @@ pasar a admin: hay que crearle una cuenta de admin aparte.
 
 ### Aprobar cuentas pendientes
 
-Las cuentas creadas desde el registro son de admin. En **Personal**, filtre por
-**Cuentas pendientes** y pulse **Aprobar** o **Rechazar** en cada fila. En
-**Todo el personal**, **Desactivar** impide que un miembro inicie sesión y cierra
-sus sesiones abiertas, y **Reactivar** lo deshace.
+Las cuentas creadas desde el registro son de admin. En **Personal**, las que
+esperan aprobación aparecen arriba, en un recuadro aparte: pulse **Aprobar** o
+**Rechazar** en cada una. La pestaña **Pendientes** las lista todas. En
+**Todos**, **Desactivar** impide que un miembro inicie sesión y cierra sus
+sesiones abiertas, y **Reactivar** lo deshace.
 
 ### Restablecer una contraseña
 
