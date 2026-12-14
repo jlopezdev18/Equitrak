@@ -131,13 +131,15 @@ el …».
 ### Registrar un pago
 
 1. Abra la factura desde **Facturas** o desde el detalle del alquiler.
-2. En **Pagos**, escriba el **monto** (como máximo, el saldo pendiente) y elija
-   el **método de pago**: efectivo o transferencia.
+2. En **Cobro**, escriba el **monto** (como máximo, el saldo pendiente) o pulse
+   **Usar el saldo completo**, y elija el **método de pago**: efectivo o
+   transferencia.
 3. Pulse **Registrar pago**. El aviso indica el saldo que queda o que la factura
    quedó pagada.
 
-En **Facturas**, el filtro **Pago** muestra las pagadas o las que tienen saldo
-pendiente. **Imprimir** saca el comprobante sin la navegación.
+En **Facturas**, las pestañas **Todas**, **Pendientes** y **Pagadas** filtran la
+lista, y la columna **Cobro** muestra cuánto se ha cobrado de cada factura.
+**Imprimir** saca solo el comprobante, sin la navegación ni el cobro.
 
 ### Gestionar órdenes de mantenimiento
 
