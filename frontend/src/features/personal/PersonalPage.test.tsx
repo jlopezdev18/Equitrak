@@ -58,11 +58,23 @@ function bodiesSent(fetchSpy: ReturnType<typeof mockApi>, method: string, url: s
     .map((init) => (init?.body ? JSON.parse(String(init.body)) : undefined))
 }
 
+/**
+ * Nombre accesible de la cabecera de la fila de un miembro: empieza por su nombre,
+ * seguido de «Su cuenta» si es la propia y de su correo o «Sin correo».
+ */
+function memberNamed(name: string) {
+  return (accessibleName: string) => accessibleName.startsWith(`${name} `)
+}
+
 function rowOf(name: string) {
-  const cell = screen.getByRole('cell', { name })
-  const row = cell.closest('tr')
+  const header = screen.getByRole('rowheader', { name: memberNamed(name) })
+  const row = header.closest('tr')
   if (!row) throw new Error(`No hay una fila para ${name}.`)
   return within(row)
+}
+
+function pendingBlock() {
+  return screen.getByRole('region', { name: /esperan? su aprobación$/ })
 }
 
 describe('Vista «Personal»', () => {
@@ -73,14 +85,13 @@ describe('Vista «Personal»', () => {
     const table = screen.getByRole('table', { name: 'Personal' })
     const headers = within(table).getAllByRole('columnheader')
     expect(headers.map((header) => header.textContent)).toEqual([
-      'Nombre',
-      'Correo electrónico',
+      'Miembro',
       'Teléfono',
       'Rol',
       'Estado',
       'Acciones',
     ])
-    expect(rowOf('Carla Mejía').getByRole('cell', { name: 'carla@gmail.com' })).toBeInTheDocument()
+    expect(rowOf('Carla Mejía').getByText('carla@gmail.com')).toBeInTheDocument()
     expect(rowOf('Carla Mejía').getByText('Pendiente')).toBeInTheDocument()
     expect(rowOf('Beto Rivera').getByText('Empleado')).toBeInTheDocument()
     expect(rowOf('Beto Rivera').getByText('Activa')).toBeInTheDocument()
@@ -88,25 +99,26 @@ describe('Vista «Personal»', () => {
     expect(screen.getByText('3 miembros del personal')).toBeInTheDocument()
   })
 
-  it('PER-02: el filtro «Cuentas pendientes» pide solo las pendientes y queda marcado', async () => {
+  it('PER-02: la pestaña «Pendientes» pide solo las pendientes y queda marcada', async () => {
     const { user, router, fetchSpy } = await renderPersonal('/personal', {
       'GET /api/personal?estado=pendiente': page([carla]),
     })
 
-    await user.click(screen.getByRole('link', { name: 'Cuentas pendientes' }))
+    await user.click(screen.getByRole('link', { name: 'Pendientes' }))
 
     expect(await screen.findByText('1 cuenta pendiente')).toBeInTheDocument()
     expect(router.state.location.search).toBe('?estado=pendiente')
     expect(requestsTo(fetchSpy, '/api/personal?estado=pendiente')).toHaveLength(1)
     const filter = screen.getByRole('navigation', { name: 'Filtrar personal' })
-    expect(within(filter).getByRole('link', { name: 'Cuentas pendientes' })).toHaveAttribute(
+    expect(within(filter).getByRole('link', { name: 'Pendientes' })).toHaveAttribute(
       'aria-current',
       'page',
     )
-    expect(within(filter).getByRole('link', { name: 'Todo el personal' })).not.toHaveAttribute(
-      'aria-current',
-    )
-    expect(screen.queryByRole('cell', { name: 'Beto Rivera' })).not.toBeInTheDocument()
+    expect(within(filter).getByRole('link', { name: 'Todos' })).not.toHaveAttribute('aria-current')
+    expect(
+      screen.queryByRole('rowheader', { name: memberNamed('Beto Rivera') }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: memberNamed('Carla Mejía') })).toBeInTheDocument()
   })
 
   it('PER-03: sin cuentas pendientes muestra un aviso en lugar de la tabla', async () => {
@@ -435,6 +447,141 @@ describe('Vista «Personal»', () => {
   })
 })
 
+describe('Cuentas pendientes y tabla del personal', () => {
+  const rechazada = {
+    ...beto,
+    id: 6,
+    nombreCompleto: 'Rosa Díaz',
+    estadoCuenta: 'pendiente',
+    activo: false,
+  }
+
+  it('PER-25: un bloque destaca arriba las cuentas pendientes con Aprobar y Rechazar', async () => {
+    const roberto = { ...carla, id: 7, nombreCompleto: 'Roberto Flores', correo: null }
+    await renderPersonal('/personal', {
+      'GET /api/personal': page([yo, beto, carla, roberto, rechazada]),
+    })
+
+    const block = within(screen.getByRole('region', { name: '2 cuentas esperan su aprobación' }))
+    expect(block.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect.stringContaining('Carla Mejía'),
+      expect.stringContaining('Roberto Flores'),
+    ])
+    expect(block.getByText('carla@gmail.com')).toBeInTheDocument()
+    expect(block.getByText('Sin correo')).toBeInTheDocument()
+    expect(block.getByRole('button', { name: 'Aprobar a Carla Mejía' })).toBeVisible()
+    expect(block.getByRole('button', { name: 'Rechazar a Carla Mejía' })).toBeVisible()
+    expect(block.getByRole('button', { name: 'Aprobar a Roberto Flores' })).toBeVisible()
+    expect(block.queryByText('Rosa Díaz')).not.toBeInTheDocument()
+    expect(block.queryByText('Beto Rivera')).not.toBeInTheDocument()
+  })
+
+  it('PER-26: con una sola cuenta pendiente, el título lo dice en singular', async () => {
+    await renderPersonal()
+
+    expect(pendingBlock()).toHaveAccessibleName('1 cuenta espera su aprobación')
+  })
+
+  it.each([
+    ['sin cuentas pendientes', '/personal', page([yo, beto, rechazada])],
+    [
+      'en la pestaña «Pendientes», que ya solo las lista',
+      '/personal?estado=pendiente',
+      page([carla]),
+    ],
+  ])('PER-27: el bloque de pendientes no aparece %s', async (_caso, path, response) => {
+    await renderPersonal(path, {
+      'GET /api/personal': response,
+      'GET /api/personal?estado=pendiente': response,
+    })
+
+    expect(screen.getByRole('table', { name: 'Personal' })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('region', { name: /esperan? su aprobación$/ }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('PER-28: aprobar desde el bloque avisa, lo quita al recargar y pasa el foco al aviso', async () => {
+    const aprobada = { ...carla, estadoCuenta: 'aprobada' }
+    const { user, fetchSpy } = await renderPersonal('/personal', {
+      'GET /api/personal': [page([yo, beto, carla]), page([yo, beto, aprobada])],
+      'POST /api/personal/2/aprobacion': { status: 200, body: aprobada },
+    })
+
+    await user.click(within(pendingBlock()).getByRole('button', { name: 'Aprobar a Carla Mejía' }))
+
+    const notice = await screen.findByText(
+      'Se aprobó la cuenta de Carla Mejía. Ya puede iniciar sesión.',
+    )
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('region', { name: /esperan? su aprobación$/ }),
+      ).not.toBeInTheDocument(),
+    )
+    expect(bodiesSent(fetchSpy, 'POST', '/api/personal/2/aprobacion')).toEqual([
+      { decision: 'aprobar' },
+    ])
+    expect(rowOf('Carla Mejía').getByText('Activa')).toBeInTheDocument()
+    expect(notice).toHaveFocus()
+  })
+
+  it('PER-29: con más de una página, el bloque enlaza a todas las cuentas pendientes', async () => {
+    await renderPersonal('/personal', {
+      'GET /api/personal': page([yo, beto, carla], { total: 45 }),
+    })
+
+    expect(
+      within(pendingBlock()).getByRole('link', { name: 'Ver todas las cuentas pendientes' }),
+    ).toHaveAttribute('href', '/personal?estado=pendiente')
+  })
+
+  it('PER-30: sin más páginas, el bloque no ofrece ver todas las pendientes', async () => {
+    await renderPersonal()
+
+    expect(
+      within(pendingBlock()).queryByRole('link', { name: 'Ver todas las cuentas pendientes' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('PER-31: cada fila lleva el correo bajo el nombre y la propia, «Su cuenta» sin acciones', async () => {
+    const luis = { ...beto, id: 4, nombreCompleto: 'Luis Paz', correo: null }
+    await renderPersonal('/personal', { 'GET /api/personal': page([yo, beto, luis]) })
+
+    expect(
+      screen.getByRole('rowheader', { name: memberNamed('Beto Rivera') }),
+    ).toHaveAccessibleName('Beto Rivera beto@gmail.com')
+    expect(screen.getByRole('rowheader', { name: memberNamed('Luis Paz') })).toHaveAccessibleName(
+      'Luis Paz Sin correo',
+    )
+    expect(screen.getByRole('rowheader', { name: memberNamed('Ana López') })).toHaveAccessibleName(
+      'Ana López Su cuenta ana@gmail.com',
+    )
+    expect(rowOf('Ana López').getByText('Sin acciones')).toBeInTheDocument()
+  })
+
+  it('PER-32: las acciones de cada fila están a la vista, con la principal al final', async () => {
+    const inactivo = { ...beto, id: 4, nombreCompleto: 'Dora Paz', activo: false }
+    await renderPersonal('/personal', {
+      'GET /api/personal': page([yo, beto, carla, inactivo, rechazada]),
+    })
+
+    const buttonsOf = (name: string) =>
+      rowOf(name)
+        .getAllByRole('button')
+        .map((button) => {
+          expect(button).toBeVisible()
+          return button.textContent
+        })
+    expect(buttonsOf('Beto Rivera')).toEqual([
+      'Contraseña temporal para Beto Rivera',
+      'Desactivar a Beto Rivera',
+    ])
+    expect(buttonsOf('Carla Mejía')).toEqual(['Rechazar a Carla Mejía', 'Aprobar a Carla Mejía'])
+    expect(buttonsOf('Dora Paz')).toEqual(['Reactivar a Dora Paz'])
+    expect(buttonsOf('Rosa Díaz')).toEqual(['Aprobar a Rosa Díaz'])
+  })
+})
+
 describe('Crear empleado', () => {
   const luis = {
     id: 4,
@@ -511,7 +658,9 @@ describe('Crear empleado', () => {
       },
     ])
     expect(screen.queryByRole('form', { name: 'Crear empleado' })).not.toBeInTheDocument()
-    expect(await screen.findByRole('cell', { name: 'Luis Mejía' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('rowheader', { name: memberNamed('Luis Mejía') }),
+    ).toBeInTheDocument()
   })
 
   it('PER-21: valida los campos sin enviar nada y enfoca el primero con error', async () => {
