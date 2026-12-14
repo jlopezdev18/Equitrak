@@ -1,50 +1,9 @@
 import type { MiembroPersonal } from '@equitrak/shared'
-import { useState, type ReactNode } from 'react'
+import { Check, KeyRound } from 'lucide-react'
+import { useState } from 'react'
+import BotonDeAccion from './BotonDeAccion.tsx'
 import type { PersonalSubmission } from './personal.ts'
-import Button from '../../components/ui/Button.tsx'
 import VisuallyHidden from '../../components/ui/VisuallyHidden.tsx'
-
-interface ActionButtonProps {
-  /** Nombre del miembro: completa el nombre accesible, como «Aprobar a Carla Mejía». */
-  name: string
-  /** Lo que une la acción con el nombre: «Aprobar a…», «Contraseña temporal para…». */
-  preposition?: 'a' | 'para'
-  busy: boolean
-  /** `primary` para la acción que se espera (Aprobar, Generar); `secondary` para el resto. */
-  variant?: 'primary' | 'secondary'
-  autoFocus?: boolean
-  onClick: () => void
-  children: ReactNode
-}
-
-/**
- * Botón de una acción sobre un miembro. Mientras otra acción está en curso no se
- * desactiva, para no perder el foco, pero lo indica con `aria-disabled`.
- */
-function ActionButton({
-  name,
-  preposition = 'a',
-  busy,
-  variant = 'secondary',
-  autoFocus = false,
-  onClick,
-  children,
-}: ActionButtonProps) {
-  return (
-    <Button
-      variant={variant}
-      type="button"
-      aria-disabled={busy || undefined}
-      autoFocus={autoFocus}
-      onClick={onClick}
-    >
-      {children}{' '}
-      <VisuallyHidden>
-        {preposition} {name}
-      </VisuallyHidden>
-    </Button>
-  )
-}
 
 interface TemporaryPasswordActionProps {
   name: string
@@ -64,7 +23,7 @@ function TemporaryPasswordAction({ name, busy, onConfirm }: TemporaryPasswordAct
     return (
       <span className="personal-confirm">
         <span>¿Generar una contraseña temporal? Se cerrarán sus sesiones.</span>
-        <ActionButton
+        <BotonDeAccion
           name={name}
           preposition="para"
           busy={busy}
@@ -77,21 +36,21 @@ function TemporaryPasswordAction({ name, busy, onConfirm }: TemporaryPasswordAct
           }}
         >
           Generar <VisuallyHidden>contraseña temporal</VisuallyHidden>
-        </ActionButton>
-        <ActionButton
+        </BotonDeAccion>
+        <BotonDeAccion
           name={name}
           preposition="para"
           busy={false}
           onClick={() => setStage('closed')}
         >
           Cancelar <VisuallyHidden>contraseña temporal</VisuallyHidden>
-        </ActionButton>
+        </BotonDeAccion>
       </span>
     )
   }
 
   return (
-    <ActionButton
+    <BotonDeAccion
       name={name}
       preposition="para"
       busy={busy}
@@ -100,8 +59,9 @@ function TemporaryPasswordAction({ name, busy, onConfirm }: TemporaryPasswordAct
         if (!busy) setStage('confirming')
       }}
     >
+      <KeyRound aria-hidden="true" />
       Contraseña temporal
-    </ActionButton>
+    </BotonDeAccion>
   )
 }
 
@@ -112,11 +72,11 @@ interface MiembroAccionesProps {
 }
 
 /**
- * Acciones del admin sobre otro miembro. Una cuenta pendiente se aprueba o se
- * rechaza; una rechazada solo se puede aprobar. Una aprobada se desactiva o
- * reactiva, y si está activa recibe una contraseña temporal. El rol no se cambia:
- * admins y empleados son cuentas distintas (JOS-73). Las acciones nuevas se
- * añaden aquí.
+ * Acciones del admin sobre otro miembro, a la vista en su fila y con la que se
+ * espera al final. Una cuenta pendiente se rechaza o se aprueba; una rechazada
+ * solo se puede aprobar. Una aprobada y activa recibe una contraseña temporal o se
+ * desactiva, y una inactiva se reactiva. El rol no se cambia: admins y empleados
+ * son cuentas distintas (JOS-73). Las acciones nuevas se añaden aquí.
  */
 export default function MiembroAcciones({ miembro, busy, onAction }: MiembroAccionesProps) {
   const { id, nombreCompleto: name, estadoCuenta, activo } = miembro
@@ -124,43 +84,58 @@ export default function MiembroAcciones({ miembro, busy, onAction }: MiembroAcci
   if (estadoCuenta === 'pendiente') {
     return (
       <div className="personal-actions">
-        <ActionButton
+        {activo ? (
+          <BotonDeAccion
+            name={name}
+            busy={busy}
+            danger
+            onClick={() => onAction({ intent: 'rechazar', id })}
+          >
+            Rechazar
+          </BotonDeAccion>
+        ) : null}
+        <BotonDeAccion
           name={name}
           busy={busy}
           variant="primary"
           onClick={() => onAction({ intent: 'aprobar', id })}
         >
+          <Check aria-hidden="true" />
           Aprobar
-        </ActionButton>
-        {activo ? (
-          <ActionButton
-            name={name}
-            busy={busy}
-            onClick={() => onAction({ intent: 'rechazar', id })}
-          >
-            Rechazar
-          </ActionButton>
-        ) : null}
+        </BotonDeAccion>
+      </div>
+    )
+  }
+
+  if (!activo) {
+    return (
+      <div className="personal-actions">
+        <BotonDeAccion
+          name={name}
+          busy={busy}
+          onClick={() => onAction({ intent: 'reactivar', id })}
+        >
+          Reactivar
+        </BotonDeAccion>
       </div>
     )
   }
 
   return (
     <div className="personal-actions">
-      <ActionButton
+      <TemporaryPasswordAction
         name={name}
         busy={busy}
-        onClick={() => onAction({ intent: activo ? 'desactivar' : 'reactivar', id })}
+        onConfirm={() => onAction({ intent: 'contrasenaTemporal', id })}
+      />
+      <BotonDeAccion
+        name={name}
+        busy={busy}
+        danger
+        onClick={() => onAction({ intent: 'desactivar', id })}
       >
-        {activo ? 'Desactivar' : 'Reactivar'}
-      </ActionButton>
-      {activo ? (
-        <TemporaryPasswordAction
-          name={name}
-          busy={busy}
-          onConfirm={() => onAction({ intent: 'contrasenaTemporal', id })}
-        />
-      ) : null}
+        Desactivar
+      </BotonDeAccion>
     </div>
   )
 }
