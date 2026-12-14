@@ -6,6 +6,7 @@ import {
   type PaginaPersonal,
 } from '@equitrak/shared'
 import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router'
+import { avisar } from '../layout/avisos.ts'
 
 /**
  * Lo que la vista envía a la action: la acción sobre un miembro y su id, o el
@@ -120,7 +121,8 @@ async function errorResult(response: Response): Promise<PersonalActionResult> {
 /**
  * Crea un empleado, o aprueba, rechaza, desactiva o reactiva a un miembro del
  * personal, o le genera una contraseña temporal. Esta solo vive en el resultado de la
- * action: no se guarda en ningún otro sitio.
+ * action: no se guarda en ningún otro sitio. El empleado creado lo confirma un
+ * aviso del layout; las demás acciones, el aviso de la vista.
  */
 export async function personalAction({
   request,
@@ -147,5 +149,7 @@ export async function personalAction({
     }
   }
   const miembro = (await response.json()) as MiembroPersonal
-  return { type: 'success', message: successMessage(submission, miembro) }
+  const message = successMessage(submission, miembro)
+  if (submission.intent === 'crearEmpleado') avisar({ mensaje: message })
+  return { type: 'success', message }
 }

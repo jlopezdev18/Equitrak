@@ -92,18 +92,12 @@
   background: var(--color-primary-dark);
 }
 
-/* Alta de un empleado. */
-/* Botón o formulario, y debajo el aviso de la cuenta creada. */
+/* Alta de un empleado: el botón o el formulario. */
 .personal-page .personal-nuevo {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   margin-block-end: var(--space-4);
-}
-
-/* Sin display: none, para que la región siga anunciando el aviso cuando llegue. */
-.personal-page .personal-nuevo .personal-notice:not(:empty) {
-  margin-block-start: var(--space-2);
 }
 
 .personal-page .personal-form {

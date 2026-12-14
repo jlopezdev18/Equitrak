@@ -8,12 +8,12 @@ import Button from '../../components/ui/Button.tsx'
 /**
  * «Crear empleado» abre el formulario y lo cierra al guardar o cancelar (JOS-73).
  * Los empleados no se registran: los crea un admin. El foco vuelve al botón,
- * salvo al cargar la vista.
+ * salvo al cargar la vista, y un aviso del layout confirma la cuenta creada.
  */
 export default function NuevoEmpleado() {
   const fetcher = useFetcher<PersonalActionResult>()
   const [stage, setStage] = useState<'initial' | 'open' | 'closed'>('initial')
-  const created = fetcher.data?.type === 'success' ? fetcher.data.message : undefined
+  const created = fetcher.data?.type === 'success'
   const formOpen = stage === 'open' && !created
 
   function openForm() {
@@ -35,9 +35,6 @@ export default function NuevoEmpleado() {
           Crear empleado
         </Button>
       )}
-      <p className="personal-notice" role="status">
-        {created ?? null}
-      </p>
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom'
 import { describe, expect, it } from 'vitest'
 import { routes } from '../../routes.tsx'
 import { account, mockApi, requestsTo, type MockResponse } from '../../test/api.ts'
+import { esperarAviso } from '../../test/avisos.ts'
 
 const admin = { ...account, rol: 'admin' }
 
@@ -496,11 +497,7 @@ describe('Crear empleado', () => {
     await fillForm(user, form)
     await user.click(form.getByRole('button', { name: 'Crear empleado' }))
 
-    expect(
-      await screen.findByText(
-        'Se creó la cuenta de Luis Mejía. Ya puede iniciar sesión con su teléfono.',
-      ),
-    ).toHaveAttribute('role', 'status')
+    await esperarAviso('Se creó la cuenta de Luis Mejía. Ya puede iniciar sesión con su teléfono.')
     expect(bodiesSent(fetchSpy, 'POST', '/api/personal')).toEqual([
       {
         name: 'Luis Mejía',
@@ -510,7 +507,10 @@ describe('Crear empleado', () => {
         passwordConfirm: 'clave123',
       },
     ])
-    expect(screen.queryByRole('form', { name: 'Crear empleado' })).not.toBeInTheDocument()
+    // El aviso llega con la action; el formulario se cierra al volver a cargar la lista.
+    await waitFor(() =>
+      expect(screen.queryByRole('form', { name: 'Crear empleado' })).not.toBeInTheDocument(),
+    )
     expect(await screen.findByRole('cell', { name: 'Luis Mejía' })).toBeInTheDocument()
   })
 
