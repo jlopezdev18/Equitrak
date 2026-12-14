@@ -11,6 +11,9 @@ import { expect, test, type Browser, type Locator, type Page } from '@playwright
 /** Tiempo máximo de la primera petición a la API, con la función en frío. */
 const LIMITE_PRIMERA_PETICION_MS = 5_000
 
+/** Título del dashboard: el saludo según la hora, con el nombre de la cuenta (JOS-76). */
+const saludoDelDashboard = /^(Buenos días|Buenas tardes|Buenas noches), /
+
 const sufijo = Date.now().toString(36).toUpperCase()
 
 // El empleado no tiene correo: entra con su teléfono (JOS-73).
@@ -134,7 +137,7 @@ async function iniciarSesion(
   if (recordarme) await page.getByRole('checkbox', { name: 'Recordarme' }).check()
   await page.getByRole('button', { name: 'Iniciar sesión' }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
-  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: saludoDelDashboard })).toBeVisible()
 }
 
 async function registrarEquipo(page: Page, equipo: typeof equipoA): Promise<number> {
@@ -413,8 +416,8 @@ test('guion de la demo de punta a punta', async ({ page, browser, request }) => 
 
   await test.step('10. Revisar el dashboard y los reportes como admin', async () => {
     await admin.goto('/dashboard')
-    await expect(admin.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
-    await expect(admin.getByRole('heading', { name: 'Equipos por estado' })).toBeVisible()
+    await expect(admin.getByRole('heading', { level: 1, name: saludoDelDashboard })).toBeVisible()
+    await expect(admin.getByRole('heading', { name: 'Inventario' })).toBeVisible()
     await capturar(admin, '10-dashboard')
 
     await admin

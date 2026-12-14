@@ -1,10 +1,13 @@
 import { formatearLempiras, type EstadoOrden } from '@equitrak/shared'
+import { Cog } from 'lucide-react'
 import { ViewTransition } from 'react'
-import { Link, useLoaderData, useSearchParams } from 'react-router'
+import { Link, useLoaderData } from 'react-router'
 import { formatearDia } from '../alquileres/formato.ts'
 import { equipoDeLaOrden, tipoLabels } from './formato.ts'
 import type { ordenesLoader } from './loaders.ts'
 import ButtonLink from '../../components/ui/ButtonLink.tsx'
+import EmptyState from '../../components/ui/EmptyState.tsx'
+import Paginacion from '../../components/ui/Paginacion.tsx'
 
 /** «1 orden abierta» o «3 órdenes cerradas». */
 function countLabel(total: number, estado: EstadoOrden): string {
@@ -24,18 +27,8 @@ const pestanas = [
 export default function OrdenesPage() {
   const { estado, ordenes } = useLoaderData<typeof ordenesLoader>()
   const { datos, pagina, limite, total } = ordenes
-  const [searchParams] = useSearchParams()
-  const totalPages = Math.max(1, Math.ceil(total / limite))
   const cerradas = estado === 'cerrada'
   const caption = cerradas ? 'Órdenes cerradas' : 'Órdenes abiertas'
-
-  /** Enlace a otra página que conserva el estado elegido. */
-  function pageLink(page: number) {
-    const params = new URLSearchParams(searchParams)
-    if (page === 1) params.delete('pagina')
-    else params.set('pagina', String(page))
-    return { search: params.size > 0 ? `?${params}` : '' }
-  }
 
   return (
     <div className="mantenimiento">
@@ -66,9 +59,11 @@ export default function OrdenesPage() {
         exit="mantenimiento-fundido"
         update="none"
       >
-        <p role="status">
+        {/* Sin órdenes, el aviso visible es el de EmptyState; el estado se sigue anunciando. */}
+        <p role="status" className={total === 0 ? 'visually-hidden' : undefined}>
           {total === 0 ? `No hay órdenes ${estado}s.` : countLabel(total, estado)}
         </p>
+        {total === 0 ? <SinOrdenes cerradas={cerradas} /> : null}
         {datos.length > 0 ? (
           <div className="mantenimiento-table" role="region" aria-label={caption} tabIndex={0}>
             <table>
@@ -120,22 +115,24 @@ export default function OrdenesPage() {
             </table>
           </div>
         ) : null}
-        {totalPages > 1 ? (
-          <nav className="mantenimiento-pagination" aria-label="Paginación">
-            {pagina > 1 ? (
-              <Link to={pageLink(pagina - 1)} rel="prev">
-                Anterior
-              </Link>
-            ) : null}
-            <span>{`Página ${pagina} de ${totalPages}`}</span>
-            {pagina < totalPages ? (
-              <Link to={pageLink(pagina + 1)} rel="next">
-                Siguiente
-              </Link>
-            ) : null}
-          </nav>
-        ) : null}
+        <Paginacion pagina={pagina} limite={limite} total={total} />
       </ViewTransition>
     </div>
+  )
+}
+
+function SinOrdenes({ cerradas }: { cerradas: boolean }) {
+  return cerradas ? (
+    <EmptyState title="Sin órdenes cerradas" icon={<Cog />}>
+      <p>Las órdenes aparecen aquí al cerrarlas con su coste.</p>
+      <ButtonLink variant="secondary" to="/mantenimiento">
+        Ver órdenes abiertas
+      </ButtonLink>
+    </EmptyState>
+  ) : (
+    <EmptyState title="Sin órdenes abiertas" icon={<Cog />}>
+      <p>Abra una orden cuando un equipo necesite mantenimiento preventivo o correctivo.</p>
+      <ButtonLink to="/mantenimiento/nueva">Abrir una orden</ButtonLink>
+    </EmptyState>
   )
 }

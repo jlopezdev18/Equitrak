@@ -56,13 +56,22 @@ con lector de pantalla.
 
 ### Consultar el estado de los equipos
 
-- El **Dashboard** muestra cuántos equipos hay en cada estado (Disponible,
-  Reservado, Alquilado, En mantenimiento y Fuera de servicio), los alquileres
-  vencidos y las entregas y devoluciones previstas para **hoy** y **mañana**.
-  Cada total enlaza a la lista de equipos filtrada.
+- El **Dashboard** le saluda con la fecha de hoy y muestra, en **Inventario**,
+  cuántos equipos hay en cada estado (Disponible, Reservado, Alquilado, En
+  mantenimiento y Fuera de servicio) y qué porcentaje son del total. Cada
+  estado enlaza a la lista de equipos filtrada. Si hay alquileres vencidos,
+  aparecen arriba en un aviso rojo. La **Agenda** muestra en dos pestañas,
+  **Hoy** y **Mañana**, las entregas y devoluciones previstas; cambie de día con
+  un clic o con las flechas del teclado. Los **Accesos rápidos** llevan a Nueva
+  reserva, Registrar equipo, Nuevo cliente y Registrar pago; el admin ve además
+  Crear empleado.
 - En **Equipos**, busque por código, nombre o serie, y filtre por categoría o
   estado. «Reservado» indica un equipo con una reserva activa en sus fechas
-  próximas, aunque siga en la bodega.
+  próximas, aunque siga en la bodega. Los filtros aplicados aparecen como
+  etiquetas debajo de la búsqueda: pulse la **×** de una para quitarla, o
+  **Limpiar filtros** para quitarlas todas. Lo mismo vale en **Clientes** y
+  **Alquileres**. En el teléfono, la lista de equipos (y la de facturas) se
+  muestra como tarjetas.
 - El detalle de un equipo resume arriba su estado, su tarifa y su **ubicación
   declarada**. Debajo están el **historial de estado**, una línea de tiempo con
   quién cambió qué y cuándo, y sus órdenes de mantenimiento.

@@ -75,10 +75,44 @@ rutas.post('/', requiereRol('admin'), async (req, res) => {
   contenido aparecen pasados 120 ms, para no parpadear si la API responde
   enseguida. Con `prefers-reduced-motion`, la barra se muestra quieta.
 - Las vistas de detalle de equipos, clientes, alquileres, facturas y
-  mantenimiento usan migas de pan («Equipos › Mezcladora…») en lugar del enlace
-  «Volver». En móvil queda solo el nivel anterior («‹ Equipos»). Al imprimir,
-  `PageHeader` oculta las migas y sus acciones. Los formularios de equipo,
-  cliente, reserva y apertura de orden también las llevan.
+  mantenimiento usan `PageHeader` con migas de pan («Equipos › Mezcladora…») en
+  lugar del enlace «Volver». En móvil queda solo el nivel anterior («‹
+  Equipos»). Al imprimir, `PageHeader` oculta las migas y sus acciones. Los
+  formularios de equipo, cliente, reserva y apertura de orden también las
+  llevan.
+- Las listas (Equipos, Clientes, Alquileres, Facturas, Mantenimiento y
+  Personal) comparten los componentes de `frontend/src/components/ui/` (JOS-77):
+  - `Tabla` (`etiqueta`, `titulo` y el `thead`/`tbody` como hijos): una región
+    enfocable con su propio desplazamiento horizontal, así la página no se
+    desborda en móvil. Desde 48rem limita su alto para que la cabecera quede
+    fija. La fila se resalta al pasar el puntero y los badges llevan un punto de
+    su color. `CeldaPrincipal` (`marca`, `codigo` y el enlace como hijo) es la
+    cabecera de la fila con las iniciales (`iniciales(nombre)`) o un icono, el
+    nombre y el código debajo. Las clases `ui-table-number` (importes a la
+    derecha) y `ui-table-nowrap` sirven para las demás celdas.
+  - `BarraDeFiltros` (`activos` y las props del formulario; los campos como
+    hijos): el formulario `role="search"` con los campos en una fila que se
+    ajusta y, debajo, los filtros aplicados como chips (`FiltrosActivos`). Cada
+    filtro es `{ param, etiqueta }`, como `{ param: 'estado', etiqueta: 'Estado:
+Disponible' }`. Cada chip es un enlace «Quitar filtro Estado: Disponible» a
+    la misma URL sin ese parámetro ni `pagina`; «Limpiar filtros» quita todos y
+    conserva los demás parámetros, como una pestaña.
+  - `Paginacion` (`pagina`, `limite`, `total`): «Mostrando 21–40 de 45»,
+    «Anterior», los números de página con huecos («1 2 3 … 7»), la actual con
+    `aria-current="page"`, y «Siguiente». Los enlaces conservan los parámetros
+    de la URL y la primera página no lleva `pagina`. En móvil quedan las
+    flechas y «Página 2 de 3». No aparece si todo cabe en una página.
+  - `ListaDeTarjetas` y `TarjetaDeLista` (`to`, `titulo`, `marca`, `detalle`,
+    `estado`, `monto`): la lista como tarjetas para el teléfono. Toda la tarjeta
+    abre el detalle, pero el enlace es el título, así su nombre accesible es el
+    mismo que en la tabla. `usePantallaEstrecha()` dice si la pantalla mide
+    menos de 40rem (con `matchMedia`) para elegir entre tarjetas y tabla; hoy
+    lo usan Equipos y Facturas.
+  - `EmptyState` muestra la lista vacía con un icono, un texto y la acción que
+    la llena (o «Ver todos…» si hay filtros). La región `status` sigue
+    anunciando el recuento o el aviso, oculta a la vista.
+  - Las pruebas simulan el teléfono con `simularAnchoDePantalla(375)` o
+    `simularTelefono()` (`frontend/src/test/pantalla.ts`).
 - Piezas compartidas de las vistas de detalle y los formularios (JOS-78), en
   `frontend/src/components/ui/`:
   - `SummaryHeader` y `SummaryFact`: cabecera de resumen con el nombre (`h1`),
@@ -133,11 +167,12 @@ del middleware, en
 
 ### Revisión visual
 
-| ID     | Comprobación                                                                        | Resultado esperado                                                                                                                              |
-| ------ | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| VIS-02 | Revisar el layout en escritorio y a 320px de ancho.                                 | Paleta y tipografía de las plantillas de login, navegación en una fila en escritorio y plegada en móvil, foco visible y sin desbordamiento.     |
-| VIS-03 | Cambiar de sección desde el menú, también rápido y entre secciones largas y cortas. | El enlace elegido y el contenido atenuado muestran la carga; se abre la última sección elegida, sin perder clics, y la página no salta de lado. |
-| VIS-04 | Revisar la barra lateral a 1440 px y el panel del menú a 375 y 320 px.              | Grupos con iconos y la cuenta al pie; el panel cubre el contenido oscurecido sin desbordarse; las migas de pan se ven en los detalles.          |
+| ID     | Comprobación                                                                        | Resultado esperado                                                                                                                                         |
+| ------ | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| VIS-02 | Revisar el layout en escritorio y a 320px de ancho.                                 | Paleta y tipografía de las plantillas de login, navegación en una fila en escritorio y plegada en móvil, foco visible y sin desbordamiento.                |
+| VIS-03 | Cambiar de sección desde el menú, también rápido y entre secciones largas y cortas. | El enlace elegido y el contenido atenuado muestran la carga; se abre la última sección elegida, sin perder clics, y la página no salta de lado.            |
+| VIS-04 | Revisar la barra lateral a 1440 px y el panel del menú a 375 y 320 px.              | Grupos con iconos y la cuenta al pie; el panel cubre el contenido oscurecido sin desbordarse; las migas de pan se ven en los detalles.                     |
+| VIS-15 | Revisar las listas con filtros, vacías y con varias páginas a 1440 y 375 px.        | Barra de filtros en una fila con chips, cabecera fija, paginación numerada, estados vacíos; a 375 px, tarjetas en Equipos y Facturas y sin desbordamiento. |
 
 **Estado de VIS-02:** completado (JOS-64), en Chrome a 1440, 375 y 320 px. Sin
 desbordamiento; «Saltar al contenido» aparece al recibir el foco y lo lleva al
@@ -158,3 +193,10 @@ dos grupos con sus iconos, la sección actual resaltada y la cuenta al pie, cuya
 tarjeta se abre hacia arriba sin salirse de la barra. A 375 y 320 px, el panel
 ocupa hasta el 85 % del ancho bajo la franja, con el contenido oscurecido
 detrás, y las migas de pan quedan en «‹ Equipos».
+
+**Estado de VIS-15:** completado (JOS-77), con Playwright en Chromium y la API
+simulada, sobre las seis listas. A 1440 y 375 px ninguna desborda la página. A
+1440 px, la cabecera de la tabla de equipos queda fija al desplazarla y los
+chips y la paginación se ven en una fila. A 375 px, Equipos y Facturas muestran
+tarjetas con el estado y el monto sin deslizar, el foco rodea la tarjeta entera
+y las demás tablas se desplazan dentro de su región.

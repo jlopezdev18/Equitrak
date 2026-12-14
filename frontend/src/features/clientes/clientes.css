@@ -5,23 +5,11 @@
  */
 
 /* Layout. */
-.clientes .clientes-header,
 .clientes .clientes-actions,
-.clientes .clientes-search,
 .clientes .clientes-form,
-.clientes .clientes-table,
-.clientes .clientes-pagination,
 .clientes .clientes-note,
 .clientes .clientes-message:not(:empty) {
   margin-block: 0 var(--space-4);
-}
-
-.clientes .clientes-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
 }
 
 .clientes .clientes-actions {
@@ -49,79 +37,6 @@
 .clientes .clientes-form-secciones {
   gap: var(--space-5);
   max-inline-size: 56rem;
-}
-
-.clientes .clientes-search {
-  display: grid;
-  grid-template-columns: 1fr;
-  align-items: end;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: #fff;
-}
-
-/* Tabla y paginación. */
-.clientes .clientes-table {
-  overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: #fff;
-}
-
-.clientes .clientes-table table {
-  inline-size: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-.clientes .clientes-table th,
-.clientes .clientes-table td {
-  padding: var(--space-3) var(--space-4);
-  border-block-end: 1px solid var(--color-border);
-  text-align: start;
-  vertical-align: middle;
-}
-
-.clientes .clientes-table th {
-  color: var(--color-muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
-  background: var(--color-background);
-}
-
-.clientes .clientes-table tbody tr:last-child td {
-  border-block-end: 0;
-}
-
-.clientes .clientes-table a {
-  color: var(--color-primary);
-  font-weight: 600;
-  text-underline-offset: 0.2em;
-}
-
-.clientes .clientes-nowrap {
-  white-space: nowrap;
-}
-
-.clientes .clientes-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
-  font-variant-numeric: tabular-nums;
-}
-
-.clientes .clientes-pagination a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--target-size);
-  padding: 0 var(--space-3);
-  color: var(--color-primary);
-  font-weight: 600;
 }
 
 /* Campos. */
@@ -225,13 +140,6 @@
   border-color: #99cfb8;
   color: #135939;
   background: #ebf7f1;
-}
-
-/* Breakpoints. */
-@media (min-width: 40rem) {
-  .clientes .clientes-search {
-    grid-template-columns: minmax(0, 1fr) 10rem auto;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

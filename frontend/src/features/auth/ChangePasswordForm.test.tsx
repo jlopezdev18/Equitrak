@@ -4,7 +4,14 @@ import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { describe, expect, it } from 'vitest'
 import { routes } from '../../routes.tsx'
-import { account, mockApi, noSession, requestsTo, type MockResponse } from '../../test/api.ts'
+import {
+  account,
+  dashboardHeading,
+  mockApi,
+  noSession,
+  requestsTo,
+  type MockResponse,
+} from '../../test/api.ts'
 
 /** Cuenta que entró con una contraseña temporal generada por un admin (ADR 0006). */
 const temporaryAccount = { ...account, debeCambiarContrasena: true }
@@ -121,7 +128,9 @@ describe('Cambio obligatorio de la contraseña temporal', () => {
 
     await submitChange(user, ' nueva1234 ')
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: dashboardHeading }),
+    ).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/dashboard')
     const [init] = requestsTo(fetchSpy, '/api/auth/contrasena')
     expect(init?.method).toBe('POST')

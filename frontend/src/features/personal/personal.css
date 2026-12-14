@@ -5,7 +5,6 @@
 
 /* Layout. */
 .personal-page .personal-filter,
-.personal-page .personal-pagination,
 .personal-page .personal-actions {
   display: flex;
   flex-wrap: wrap;
@@ -15,14 +14,6 @@
 
 .personal-page .personal-filter {
   margin-block-end: var(--space-4);
-}
-
-.personal-page .personal-pagination {
-  justify-content: center;
-  gap: var(--space-4);
-  margin-block-start: var(--space-4);
-  color: var(--color-text-soft);
-  font-variant-numeric: tabular-nums;
 }
 
 /* relative: los textos ocultos de los botones se quedan dentro del desplazamiento. */
@@ -69,8 +60,7 @@
 }
 
 /* Controles. */
-.personal-page .personal-filter a,
-.personal-page .personal-pagination a {
+.personal-page .personal-filter a {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--target-size);
@@ -86,8 +76,7 @@
     border-color var(--personal-motion-duration) ease;
 }
 
-.personal-page .personal-filter a:hover,
-.personal-page .personal-pagination a:hover {
+.personal-page .personal-filter a:hover {
   border-color: var(--color-primary);
   background: var(--color-background);
 }
@@ -268,7 +257,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .personal-page .personal-filter a,
-  .personal-page .personal-pagination a,
   .personal-page .personal-field input {
     transition: none;
   }

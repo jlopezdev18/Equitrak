@@ -1,8 +1,9 @@
-import { estadosMostrados, type Categoria } from '@equitrak/shared'
+import { estadosMostrados, type Categoria, type EstadoMostrado } from '@equitrak/shared'
 import { useId } from 'react'
 import { useForm } from 'react-hook-form'
 import { useSearchParams } from 'react-router'
 import { estadoLabels } from './formato.ts'
+import BarraDeFiltros, { type FiltroActivo } from '../../../components/ui/BarraDeFiltros.tsx'
 import Button from '../../../components/ui/Button.tsx'
 
 /** Valores del formulario, como los parámetros de la URL; '' es «todos». */
@@ -12,9 +13,32 @@ interface SearchValues {
   estado: string
 }
 
+function esEstadoMostrado(valor: string): valor is EstadoMostrado {
+  return (estadosMostrados as readonly string[]).includes(valor)
+}
+
+/** Los filtros de la URL como chips, con el nombre de la categoría y del estado. */
+function filtrosActivos(
+  { busqueda, categoria, estado }: SearchValues,
+  categorias: Categoria[],
+): FiltroActivo[] {
+  const activos: FiltroActivo[] = []
+  if (busqueda) activos.push({ param: 'busqueda', etiqueta: `Búsqueda: ${busqueda}` })
+  if (categoria) {
+    const nombre = categorias.find(({ id }) => String(id) === categoria)?.nombre ?? categoria
+    activos.push({ param: 'categoria', etiqueta: `Categoría: ${nombre}` })
+  }
+  if (estado) {
+    const nombre = esEstadoMostrado(estado) ? estadoLabels[estado] : estado
+    activos.push({ param: 'estado', etiqueta: `Estado: ${nombre}` })
+  }
+  return activos
+}
+
 /**
- * Búsqueda y filtros de la lista. Los valores viven en la URL: buscar vuelve a la
- * primera página y omite los parámetros vacíos.
+ * Búsqueda y filtros de la lista, con los filtros aplicados como chips. Los
+ * valores viven en la URL: buscar vuelve a la primera página y omite los
+ * parámetros vacíos.
  */
 export default function EquiposBusqueda({ categorias }: { categorias: Categoria[] }) {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -38,7 +62,11 @@ export default function EquiposBusqueda({ categorias }: { categorias: Categoria[
   }
 
   return (
-    <form className="equipos-search" role="search" onSubmit={handleSubmit(search)}>
+    <BarraDeFiltros
+      aria-label="Buscar equipos"
+      activos={filtrosActivos(values, categorias)}
+      onSubmit={handleSubmit(search)}
+    >
       <div className="equipos-field">
         <label htmlFor={searchId}>Buscar por código, serie o nombre</label>
         <input
@@ -73,6 +101,6 @@ export default function EquiposBusqueda({ categorias }: { categorias: Categoria[
         </select>
       </div>
       <Button type="submit">Buscar</Button>
-    </form>
+    </BarraDeFiltros>
   )
 }

@@ -64,6 +64,9 @@ export const account = {
   debeCambiarContrasena: false,
 }
 
+/** Título del dashboard con la sesión de `account`: el saludo de la hora, como «Buenos días, Ana» (JOS-76). */
+export const dashboardHeading = /^(Buenos días|Buenas tardes|Buenas noches), Ana$/
+
 /** Opciones de cada llamada a fetch con esa URL, en orden. */
 export function requestsTo(fetchSpy: MockInstance<typeof fetch>, url: string) {
   return fetchSpy.mock.calls.filter(([input]) => String(input) === url).map(([, init]) => init)

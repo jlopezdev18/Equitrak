@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { requestsTo } from '../../test/api.ts'
 import { client, clientPage, renderClientRoute } from './testing.tsx'
@@ -14,21 +14,30 @@ const inactiveClient = {
 } as const
 
 describe('Lista de clientes', () => {
-  it('CLI-01: muestra cada cliente con su tipo, documento, teléfono y estado', async () => {
+  it('CLI-01: muestra cada cliente con su documento, tipo, teléfono y estado', async () => {
     renderClientRoute('/clientes', { 'GET /api/clientes': clientPage([client, inactiveClient]) })
 
     const table = await screen.findByRole('table', { name: 'Clientes' })
-    const [, first, second] = within(table).getAllByRole('row')
+    const [header, first, second] = within(table).getAllByRole('row')
+    expect(
+      within(header)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Cliente', 'Tipo', 'Teléfono', 'Estado'])
+    expect(within(first).getByRole('rowheader')).toHaveAccessibleName(
+      'Constructora Lempira 0801-1990-12345',
+    )
     expect(
       within(first)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Constructora Lempira', 'Empresa', '0801-1990-12345', '+504 9999-0000', 'Activo'])
+    ).toEqual(['Empresa', '+504 9999-0000', 'Activo'])
+    expect(within(second).getByRole('rowheader')).toHaveAccessibleName('Ana Reyes 0501-1985-00001')
     expect(
       within(second)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Ana Reyes', 'Persona', '0501-1985-00001', '+15551234567', 'Inactivo'])
+    ).toEqual(['Persona', '+15551234567', 'Inactivo'])
     expect(screen.getByRole('heading', { level: 1, name: 'Clientes' })).toBeInTheDocument()
     expect(screen.getByText('2 clientes')).toBeInTheDocument()
   })
@@ -47,11 +56,19 @@ describe('Lista de clientes', () => {
     expect(router.state.location.pathname).toBe('/clientes/7')
   })
 
-  it('CLI-02: avisa si no hay clientes registrados', async () => {
+  it('CLI-02: avisa si no hay clientes registrados y ofrece registrar el primero', async () => {
     renderClientRoute('/clientes', { 'GET /api/clientes': clientPage([]) })
 
-    expect(await screen.findByText('Aún no hay clientes registrados.')).toBeInTheDocument()
+    expect(await screen.findByText('Aún no hay clientes registrados.')).toHaveAttribute(
+      'role',
+      'status',
+    )
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByText('Sin clientes todavía')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Registrar el primer cliente' })).toHaveAttribute(
+      'href',
+      '/clientes/nuevo',
+    )
   })
 
   it('CLI-03: busca por nombre, documento o teléfono', async () => {
@@ -72,12 +89,17 @@ describe('Lista de clientes', () => {
     expect(screen.getByRole('searchbox')).toHaveValue('9999-0000')
   })
 
-  it('CLI-03: avisa si la búsqueda no encuentra clientes', async () => {
+  it('CLI-03: avisa si la búsqueda no encuentra clientes y ofrece ver todos', async () => {
     renderClientRoute('/clientes?busqueda=xyz', {
       'GET /api/clientes?busqueda=xyz': clientPage([]),
     })
 
     expect(await screen.findByText('Ningún cliente coincide con la búsqueda.')).toBeInTheDocument()
+    expect(screen.getByText('Sin resultados')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver todos los clientes' })).toHaveAttribute(
+      'href',
+      '/clientes',
+    )
   })
 
   it('CLI-04: filtra los clientes activos o inactivos', async () => {
@@ -104,6 +126,7 @@ describe('Lista de clientes', () => {
     })
 
     const pagination = await screen.findByRole('navigation', { name: 'Paginación' })
+    expect(within(pagination).getByText(/^Mostrando/)).toHaveTextContent('Mostrando 1–20 de 45')
     expect(within(pagination).getByText('Página 1 de 3')).toBeInTheDocument()
     expect(within(pagination).queryByRole('link', { name: 'Anterior' })).not.toBeInTheDocument()
     await user.click(within(pagination).getByRole('link', { name: 'Siguiente' }))
@@ -125,5 +148,37 @@ describe('Lista de clientes', () => {
       await screen.findByRole('heading', { level: 1, name: 'Nuevo cliente' }),
     ).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/clientes/nuevo')
+  })
+
+  it('CLI-14: muestra la búsqueda y el estado como chips; quitar uno lo quita de la URL', async () => {
+    const { user, router } = renderClientRoute('/clientes?busqueda=lempira&activo=false', {
+      'GET /api/clientes?busqueda=lempira&activo=false': clientPage([]),
+      'GET /api/clientes?busqueda=lempira': clientPage([client]),
+    })
+
+    const chips = await screen.findByRole('list', { name: 'Filtros activos:' })
+    expect(
+      within(chips)
+        .getAllByRole('link')
+        .map((chip) => chip.textContent),
+    ).toEqual(['Búsqueda: lempira', 'Estado: Inactivos'])
+    await user.click(screen.getByRole('link', { name: 'Quitar filtro Estado: Inactivos' }))
+
+    expect(await screen.findByText('1 cliente')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?busqueda=lempira')
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Estado' })).toHaveValue(''))
+  })
+
+  it('CLI-15: «Limpiar filtros» vuelve a la lista sin filtros', async () => {
+    const { user, router } = renderClientRoute('/clientes?busqueda=lempira&activo=true', {
+      'GET /api/clientes?busqueda=lempira&activo=true': clientPage([client]),
+      'GET /api/clientes': clientPage([client, inactiveClient]),
+    })
+
+    await user.click(await screen.findByRole('link', { name: 'Limpiar filtros' }))
+
+    expect(await screen.findByText('2 clientes')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('')
+    await waitFor(() => expect(screen.getByRole('searchbox')).toHaveValue(''))
   })
 })

@@ -10,7 +10,6 @@
 .facturas .facturas-details,
 .facturas .facturas-table,
 .facturas .facturas-form,
-.facturas .facturas-pagination,
 .facturas .facturas-message:not(:empty) {
   margin-block: 0 var(--space-4);
 }
@@ -182,25 +181,6 @@
   white-space: nowrap;
 }
 
-.facturas .facturas-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
-  font-variant-numeric: tabular-nums;
-}
-
-.facturas .facturas-pagination a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--target-size);
-  padding: 0 var(--space-3);
-  color: var(--color-primary);
-  font-weight: 600;
-  text-underline-offset: 0.2em;
-}
-
 /* Filtro de la lista por pago: el campo y su botón en una fila que se ajusta al ancho. */
 .facturas .facturas-filtros {
   display: flex;
@@ -248,10 +228,6 @@
 
 .facturas .facturas-field input[aria-invalid='true'] {
   border-color: var(--color-error);
-}
-
-.facturas .facturas-pagination a:hover {
-  color: var(--color-primary-dark);
 }
 
 .facturas .facturas-message:not(:empty) {

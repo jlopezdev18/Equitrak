@@ -69,9 +69,13 @@ personal las usa. Los errores siguen el formato común (ADR 0011).
 Viven en `frontend/src/features/clientes/` y sustituyen la página provisional
 de Clientes. Los datos llegan con loaders y se guardan con actions (ADR 0007).
 
-- `/clientes`: tabla con nombre, tipo, documento, teléfono y estado. La
-  búsqueda, el filtro de estado y la página están en la URL, así que se pueden
-  compartir y el botón Atrás los recupera.
+- `/clientes`: tabla con el cliente (sus iniciales, el nombre y el documento
+  debajo), el tipo, el teléfono y el estado. La búsqueda, el filtro de estado y
+  la página están en la URL, así que se pueden compartir y el botón Atrás los
+  recupera. Los filtros aplicados se ven como chips que se quitan uno a uno o
+  con «Limpiar filtros». Sin clientes, un estado vacío ofrece registrar el
+  primero o ver todos. Usa los componentes de listas de `components/ui`
+  ([layout.md](layout.md), sección 3).
 - `/clientes/nuevo` y `/clientes/:id/editar`: formulario con react-hook-form y
   `clienteSchema`, en dos secciones numeradas («Datos del cliente» y
   «Contacto») con la barra de acciones fija al pie (JOS-78). El teléfono se
@@ -97,25 +101,27 @@ en [routes.test.ts](../backend/src/modules/clientes/routes.test.ts),
 [index.test.ts](../backend/src/modules/clientes/index.test.ts) y
 [clientes.test.ts](../shared/src/clientes.test.ts).
 
-| ID     | Acción o condición                                        | Resultado observable                                                                                          |
-| ------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| CLI-01 | Abrir `/clientes`.                                        | Tabla con nombre, tipo, documento, teléfono `+504 9999-0000` y estado; el nombre abre el detalle.             |
-| CLI-02 | Abrir la lista sin clientes.                              | «Aún no hay clientes registrados.» sin tabla.                                                                 |
-| CLI-03 | Buscar `9999-0000`.                                       | La URL pasa a `?busqueda=9999-0000` y la lista muestra las coincidencias o un aviso.                          |
-| CLI-04 | Elegir «Inactivos» y buscar.                              | Solo aparecen los clientes inactivos.                                                                         |
-| CLI-05 | Pulsar «Siguiente» con más de 20 resultados.              | Se muestra la página 2 de N y se conserva la búsqueda.                                                        |
-| CLI-06 | Pulsar «Nuevo cliente».                                   | Se abre el formulario vacío, con «Persona» marcado.                                                           |
-| CLI-07 | Registrar un cliente con el teléfono `9999-0000`.         | Se envía `+50499990000` y se abre el detalle del cliente.                                                     |
-| CLI-08 | Enviar el formulario vacío.                               | Cada campo muestra su error, asociado con `aria-describedby`; el foco pasa a Nombre.                          |
-| CLI-09 | Registrar un documento que ya existe, o sin conexión.     | «Ya existe un cliente con este documento.» junto al campo, con el foco en él; o el aviso de conexión.         |
-| CLI-10 | Editar el teléfono de un cliente, o pulsar «Cancelar».    | El formulario trae los datos actuales; al guardar vuelve al detalle con el cambio.                            |
-| CLI-11 | Abrir el detalle de un cliente.                           | Tipo, documento, teléfono, dirección, estado y fecha de registro, con «Editar».                               |
-| CLI-12 | Pulsar «Marcar como inactivo» y luego «Reactivar».        | El estado cambia, aparece el aviso de cliente inactivo y se anuncia el resultado.                             |
-| CLI-13 | Abrir un cliente que no existe, o con la sesión caducada. | «Cliente no encontrado» dentro del layout; o la vista pasa a `/login`.                                        |
-| DET-01 | Abrir el detalle de un cliente con alquileres.            | La lista «Alquileres», del más reciente al más antiguo, con su número enlazado, obra, fechas, estado y total. |
-| DET-02 | Abrir un cliente con más alquileres de los que caben.     | «Se muestran los N más recientes de T.» y «Ver todos sus alquileres» lleva a `/alquileres?cliente=:id`.       |
-| DET-03 | Abrir un cliente sin alquileres.                          | «Este cliente aún no tiene alquileres.» sin lista.                                                            |
-| FRM-02 | Abrir «Nuevo cliente».                                    | Secciones «Datos del cliente» y «Contacto» (`fieldset`) y «Registrar cliente» y «Cancelar» en la barra fija.  |
+| ID     | Acción o condición                                                  | Resultado observable                                                                                                       |
+| ------ | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| CLI-01 | Abrir `/clientes`.                                                  | Tabla con el cliente (nombre y documento), tipo, teléfono `+504 9999-0000` y estado; el nombre abre el detalle.            |
+| CLI-02 | Abrir la lista sin clientes.                                        | «Aún no hay clientes registrados.» en la región `status`, sin tabla, y «Registrar el primer cliente».                      |
+| CLI-03 | Buscar `9999-0000`.                                                 | La URL pasa a `?busqueda=9999-0000` y la lista muestra las coincidencias, o «Sin resultados» con «Ver todos los clientes». |
+| CLI-04 | Elegir «Inactivos» y buscar.                                        | Solo aparecen los clientes inactivos.                                                                                      |
+| CLI-05 | Pulsar «Siguiente» con más de 20 resultados.                        | «Mostrando 1–20 de 45»; se muestra la página 2 de N y se conserva la búsqueda.                                             |
+| CLI-06 | Pulsar «Nuevo cliente».                                             | Se abre el formulario vacío, con «Persona» marcado.                                                                        |
+| CLI-07 | Registrar un cliente con el teléfono `9999-0000`.                   | Se envía `+50499990000` y se abre el detalle del cliente.                                                                  |
+| CLI-08 | Enviar el formulario vacío.                                         | Cada campo muestra su error, asociado con `aria-describedby`; el foco pasa a Nombre.                                       |
+| CLI-09 | Registrar un documento que ya existe, o sin conexión.               | «Ya existe un cliente con este documento.» junto al campo, con el foco en él; o el aviso de conexión.                      |
+| CLI-10 | Editar el teléfono de un cliente, o pulsar «Cancelar».              | El formulario trae los datos actuales; al guardar vuelve al detalle con el cambio.                                         |
+| CLI-11 | Abrir el detalle de un cliente.                                     | Tipo, documento, teléfono, dirección, estado y fecha de registro, con «Editar».                                            |
+| CLI-12 | Pulsar «Marcar como inactivo» y luego «Reactivar».                  | El estado cambia, aparece el aviso de cliente inactivo y se anuncia el resultado.                                          |
+| CLI-13 | Abrir un cliente que no existe, o con la sesión caducada.           | «Cliente no encontrado» dentro del layout; o la vista pasa a `/login`.                                                     |
+| CLI-14 | Abrir `?busqueda=lempira&activo=false` y quitar el chip del estado. | Chips «Búsqueda: lempira» y «Estado: Inactivos»; quitar uno lo quita de la URL y actualiza la lista.                       |
+| CLI-15 | Pulsar «Limpiar filtros».                                           | La URL queda sin filtros y la lista completa.                                                                              |
+| DET-01 | Abrir el detalle de un cliente con alquileres.                      | La lista «Alquileres», del más reciente al más antiguo, con su número enlazado, obra, fechas, estado y total.              |
+| DET-02 | Abrir un cliente con más alquileres de los que caben.               | «Se muestran los N más recientes de T.» y «Ver todos sus alquileres» lleva a `/alquileres?cliente=:id`.                    |
+| DET-03 | Abrir un cliente sin alquileres.                                    | «Este cliente aún no tiene alquileres.» sin lista.                                                                         |
+| FRM-02 | Abrir «Nuevo cliente».                                              | Secciones «Datos del cliente» y «Contacto» (`fieldset`) y «Registrar cliente» y «Cancelar» en la barra fija.               |
 
 ### Revisión visual
 

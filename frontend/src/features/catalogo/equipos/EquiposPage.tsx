@@ -1,9 +1,17 @@
-import { formatearLempiras } from '@equitrak/shared'
+import { formatearLempiras, type Equipo } from '@equitrak/shared'
+import { Wrench } from 'lucide-react'
 import { Link, useLoaderData, useSearchParams } from 'react-router'
 import EquiposBusqueda from './EquiposBusqueda.tsx'
 import EstadoBadge from './EstadoBadge.tsx'
 import type { equiposLoader } from './loaders.ts'
 import ButtonLink from '../../../components/ui/ButtonLink.tsx'
+import EmptyState from '../../../components/ui/EmptyState.tsx'
+import { iniciales } from '../../../components/ui/iniciales.ts'
+import ListaDeTarjetas, { TarjetaDeLista } from '../../../components/ui/ListaDeTarjetas.tsx'
+import PageHeader from '../../../components/ui/PageHeader.tsx'
+import Paginacion from '../../../components/ui/Paginacion.tsx'
+import Tabla, { CeldaPrincipal } from '../../../components/ui/Tabla.tsx'
+import { usePantallaEstrecha } from '../../../components/ui/usePantallaEstrecha.ts'
 
 function countLabel(total: number): string {
   return total === 1 ? '1 equipo' : `${total} equipos`
@@ -12,20 +20,16 @@ function countLabel(total: number): string {
 /** Parámetros de la URL que filtran la lista. */
 const filterParams = ['busqueda', 'categoria', 'estado']
 
+/**
+ * Lista de equipos con su búsqueda y sus filtros en la URL: una tabla en
+ * pantallas anchas y tarjetas en el teléfono, con el mismo enlace al detalle.
+ */
 export default function EquiposPage() {
   const { equipos, categorias } = useLoaderData<typeof equiposLoader>()
   const { datos, pagina, limite, total } = equipos
   const [searchParams] = useSearchParams()
   const filtered = filterParams.some((name) => searchParams.has(name))
-  const totalPages = Math.max(1, Math.ceil(total / limite))
-
-  /** Enlace a otra página que conserva la búsqueda y los filtros. */
-  function pageLink(page: number) {
-    const params = new URLSearchParams(searchParams)
-    if (page === 1) params.delete('pagina')
-    else params.set('pagina', String(page))
-    return { search: params.size > 0 ? `?${params}` : '' }
-  }
+  const telefono = usePantallaEstrecha()
 
   let summary = countLabel(total)
   if (total === 0) {
@@ -37,79 +41,90 @@ export default function EquiposPage() {
   return (
     <div className="equipos">
       <title>Equipos — Equitrak</title>
-      <div className="equipos-header">
-        <h1>Equipos</h1>
-        <div className="equipos-actions">
-          <ButtonLink variant="secondary" to="/equipos/categorias">
-            Categorías
-          </ButtonLink>
-          <ButtonLink to="/equipos/nuevo">Nuevo equipo</ButtonLink>
-        </div>
-      </div>
+      <PageHeader title="Equipos">
+        <ButtonLink variant="secondary" to="/equipos/categorias">
+          Categorías
+        </ButtonLink>
+        <ButtonLink to="/equipos/nuevo">Nuevo equipo</ButtonLink>
+      </PageHeader>
       <EquiposBusqueda categorias={categorias} />
-      <p role="status">{summary}</p>
-      {datos.length > 0 ? (
-        <div className="equipos-table" role="region" aria-label="Lista de equipos" tabIndex={0}>
-          <table>
-            <caption className="visually-hidden">Equipos</caption>
-            <thead>
-              <tr>
-                <th scope="col">Código</th>
-                <th scope="col">Nombre</th>
-                <th scope="col">Categoría</th>
-                <th scope="col">Número de serie</th>
-                <th scope="col" className="equipos-amount">
-                  Tarifa diaria
-                </th>
-                <th scope="col">Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {datos.map(
-                ({
-                  id,
-                  codigoInterno,
-                  nombre,
-                  categoria,
-                  numeroSerie,
-                  tarifaDiaria,
-                  estadoMostrado,
-                }) => (
-                  <tr key={id}>
-                    <td className="equipos-nowrap">{codigoInterno}</td>
-                    <td>
-                      <Link to={`/equipos/${id}`}>{nombre}</Link>
-                    </td>
-                    <td>{categoria}</td>
-                    <td className="equipos-nowrap">{numeroSerie}</td>
-                    <td className="equipos-amount equipos-nowrap">
-                      {formatearLempiras(tarifaDiaria)}
-                    </td>
-                    <td>
-                      <EstadoBadge estado={estadoMostrado} />
-                    </td>
-                  </tr>
-                ),
-              )}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
-      {totalPages > 1 ? (
-        <nav className="equipos-pagination" aria-label="Paginación">
-          {pagina > 1 ? (
-            <Link to={pageLink(pagina - 1)} rel="prev">
-              Anterior
-            </Link>
-          ) : null}
-          <span>{`Página ${pagina} de ${totalPages}`}</span>
-          {pagina < totalPages ? (
-            <Link to={pageLink(pagina + 1)} rel="next">
-              Siguiente
-            </Link>
-          ) : null}
-        </nav>
-      ) : null}
+      {/* Sin equipos, el aviso visible es el de EmptyState; el estado se sigue anunciando. */}
+      <p role="status" className={total === 0 ? 'visually-hidden' : undefined}>
+        {summary}
+      </p>
+      {total === 0 ? <SinEquipos filtrada={filtered} /> : null}
+      {datos.length > 0 && telefono ? <TarjetasDeEquipos equipos={datos} /> : null}
+      {datos.length > 0 && !telefono ? <TablaDeEquipos equipos={datos} /> : null}
+      <Paginacion pagina={pagina} limite={limite} total={total} />
     </div>
+  )
+}
+
+function SinEquipos({ filtrada }: { filtrada: boolean }) {
+  return filtrada ? (
+    <EmptyState title="Sin resultados" icon={<Wrench />}>
+      <p>Pruebe con otra búsqueda o quite algún filtro.</p>
+      <ButtonLink variant="secondary" to="/equipos">
+        Ver todos los equipos
+      </ButtonLink>
+    </EmptyState>
+  ) : (
+    <EmptyState title="Sin equipos todavía" icon={<Wrench />}>
+      <p>Registre el primero para poder reservarlo y alquilarlo.</p>
+      <ButtonLink to="/equipos/nuevo">Registrar el primer equipo</ButtonLink>
+    </EmptyState>
+  )
+}
+
+function TablaDeEquipos({ equipos }: { equipos: Equipo[] }) {
+  return (
+    <Tabla etiqueta="Lista de equipos" titulo="Equipos">
+      <thead>
+        <tr>
+          <th scope="col">Equipo</th>
+          <th scope="col">Categoría</th>
+          <th scope="col">Número de serie</th>
+          <th scope="col" className="ui-table-number">
+            Tarifa diaria
+          </th>
+          <th scope="col">Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {equipos.map(
+          ({ id, codigoInterno, nombre, categoria, numeroSerie, tarifaDiaria, estadoMostrado }) => (
+            <tr key={id}>
+              <CeldaPrincipal marca={iniciales(nombre)} codigo={codigoInterno}>
+                <Link to={`/equipos/${id}`}>{nombre}</Link>
+              </CeldaPrincipal>
+              <td>{categoria}</td>
+              <td className="ui-table-nowrap">{numeroSerie}</td>
+              <td className="ui-table-number">{formatearLempiras(tarifaDiaria)}</td>
+              <td>
+                <EstadoBadge estado={estadoMostrado} />
+              </td>
+            </tr>
+          ),
+        )}
+      </tbody>
+    </Tabla>
+  )
+}
+
+function TarjetasDeEquipos({ equipos }: { equipos: Equipo[] }) {
+  return (
+    <ListaDeTarjetas etiqueta="Equipos">
+      {equipos.map(({ id, codigoInterno, nombre, categoria, tarifaDiaria, estadoMostrado }) => (
+        <TarjetaDeLista
+          key={id}
+          to={`/equipos/${id}`}
+          titulo={nombre}
+          marca={iniciales(nombre)}
+          detalle={`${codigoInterno} · ${categoria}`}
+          estado={<EstadoBadge estado={estadoMostrado} />}
+          monto={`${formatearLempiras(tarifaDiaria)} / día`}
+        />
+      ))}
+    </ListaDeTarjetas>
   )
 }
