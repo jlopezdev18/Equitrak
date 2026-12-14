@@ -2,9 +2,11 @@ import type { ResumenFactura } from '@equitrak/shared'
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { requestsTo } from '../../test/api.ts'
+import { simularTelefono } from '../../test/pantalla.ts'
 import {
   admin,
   anuladaEnLista,
+  factura,
   paginaDeFacturas,
   renderFacturacionRoute,
   vigenteEnLista,
@@ -53,6 +55,11 @@ describe('Lista de facturas', () => {
       ),
     ).toHaveAttribute('role', 'status')
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByText('Sin facturas todavía')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver alquileres' })).toHaveAttribute(
+      'href',
+      '/alquileres',
+    )
   })
 
   it('FAC-03: pagina la lista y conserva la página en la URL', async () => {
@@ -61,9 +68,12 @@ describe('Lista de facturas', () => {
       'GET /api/facturas?pagina=2': paginaDeFacturas([anuladaEnLista], { pagina: 2, total: 21 }),
     })
 
-    await user.click(await screen.findByRole('link', { name: 'Siguiente' }))
+    const paginacion = await screen.findByRole('navigation', { name: 'Paginación' })
+    expect(within(paginacion).getByText(/^Mostrando/)).toHaveTextContent('Mostrando 1–20 de 21')
+    await user.click(within(paginacion).getByRole('link', { name: 'Siguiente' }))
 
     expect(await screen.findByText('Página 2 de 2')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Página 2' })).toHaveAttribute('aria-current', 'page')
     expect(router.state.location.search).toBe('?pagina=2')
     expect(requestsTo(fetchSpy, '/api/facturas?pagina=2')).toHaveLength(1)
   })
@@ -88,6 +98,26 @@ describe('Lista de facturas', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Facturas' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Tasa de ISV' })).not.toBeInTheDocument()
+  })
+
+  it('FAC-26: en el teléfono muestra tarjetas con el número, el estado y el total, con el mismo enlace que la tabla', async () => {
+    simularTelefono()
+    const { user, router } = renderFacturacionRoute('/facturas', {
+      'GET /api/facturas': paginaDeFacturas([vigenteEnLista, anuladaEnLista]),
+      'GET /api/facturas/4': { status: 200, body: factura },
+    })
+
+    const lista = await screen.findByRole('list', { name: 'Facturas emitidas' })
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    const [vigente, anulada] = within(lista).getAllByRole('listitem')
+    expect(vigente).toHaveTextContent('Constructora Lempira · 7 dic 2026')
+    expect(within(vigente).getByText('Vigente')).toBeInTheDocument()
+    expect(within(vigente).getByText('L 23,634.23')).toBeInTheDocument()
+    expect(within(anulada).getByText('Anulada')).toBeInTheDocument()
+    await user.click(within(vigente).getByRole('link', { name: 'EQ-000123' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: /EQ-000123/ })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/facturas/4')
   })
 })
 
@@ -154,6 +184,10 @@ describe('Lista de facturas: saldo y filtro por pago', () => {
       await screen.findByText('Ninguna factura vigente tiene saldo pendiente.'),
     ).toHaveAttribute('role', 'status')
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver todas las facturas' })).toHaveAttribute(
+      'href',
+      '/facturas',
+    )
 
     await user.selectOptions(screen.getByLabelText('Pago'), 'Todas')
     await user.click(screen.getByRole('button', { name: 'Filtrar' }))
