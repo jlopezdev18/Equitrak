@@ -1,6 +1,7 @@
 # Layout de la aplicación y rutas protegidas
 
-**Cards:** JOS-39 y JOS-75 (barra lateral y migas de pan). **Estado:**
+**Cards:** JOS-39, JOS-75 (barra lateral y migas de pan) y JOS-78 (detalles y
+formularios). **Estado:**
 implementado con pruebas automatizadas; revisión visual completada (VIS-02,
 JOS-64, VIS-03 y VIS-04).
 
@@ -76,7 +77,9 @@ rutas.post('/', requiereRol('admin'), async (req, res) => {
 - Las vistas de detalle de equipos, clientes, alquileres, facturas y
   mantenimiento usan `PageHeader` con migas de pan («Equipos › Mezcladora…») en
   lugar del enlace «Volver». En móvil queda solo el nivel anterior («‹
-  Equipos»). Al imprimir, `PageHeader` oculta las migas y sus acciones.
+  Equipos»). Al imprimir, `PageHeader` oculta las migas y sus acciones. Los
+  formularios de equipo, cliente, reserva y apertura de orden también las
+  llevan.
 - Las listas (Equipos, Clientes, Alquileres, Facturas, Mantenimiento y
   Personal) comparten los componentes de `frontend/src/components/ui/` (JOS-77):
   - `Tabla` (`etiqueta`, `titulo` y el `thead`/`tbody` como hijos): una región
@@ -110,6 +113,25 @@ Disponible' }`. Cada chip es un enlace «Quitar filtro Estado: Disponible» a
     anunciando el recuento o el aviso, oculta a la vista.
   - Las pruebas simulan el teléfono con `simularAnchoDePantalla(375)` o
     `simularTelefono()` (`frontend/src/test/pantalla.ts`).
+- Piezas compartidas de las vistas de detalle y los formularios (JOS-78), en
+  `frontend/src/components/ui/`:
+  - `SummaryHeader` y `SummaryFact`: cabecera de resumen con el nombre (`h1`),
+    el estado, un subtítulo, las acciones y de 3 a 4 datos clave. El estado y
+    los datos son una ficha `dl`; el término «Estado» solo lo leen los lectores
+    de pantalla.
+  - `Timeline` y `TimelineItem`: línea de tiempo en un `ol`, con un punto del
+    tono del estado, los detalles, la fecha (`<time>`) y el autor.
+  - `CompactList` y `CompactListItem`: lista compacta de registros
+    relacionados, con un enlace, sus detalles y, a la derecha, su estado.
+  - `FormSection` y `FormSectionFull`: sección numerada de un formulario, un
+    `fieldset` con su `legend` (el número es decorativo). Dos columnas desde
+    48rem y una en móvil; `FormSectionFull` ocupa el ancho.
+  - `AmountInput`: campo de importe con el prefijo «L» decorativo; la etiqueta
+    nombra la moneda.
+  - `ActionBar`: barra de acciones `sticky` al pie del formulario, en una sola
+    fila. Con ella en pantalla, `scroll-padding-block-end` deja libre su alto
+    para que no tape el campo enfocado (WCAG 2.4.11), y al llegar al final queda
+    debajo del último campo.
 - La impresión oculta la barra lateral, la franja, el panel y la barra de
   carga: queda solo el contenido.
 - `html` reserva siempre el hueco de la barra de desplazamiento

@@ -66,6 +66,16 @@
   max-inline-size: 40rem;
 }
 
+/* Formulario para abrir una orden: secciones numeradas en tarjetas y la barra de acciones al pie. */
+.mantenimiento .mantenimiento-form-secciones {
+  gap: var(--space-5);
+  max-inline-size: 56rem;
+}
+
+.mantenimiento .mantenimiento-form-secciones .mantenimiento-hint {
+  margin: 0;
+}
+
 .mantenimiento .mantenimiento-details {
   display: grid;
   grid-template-columns: 1fr;

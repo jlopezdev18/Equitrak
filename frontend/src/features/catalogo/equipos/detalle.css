@@ -1,0 +1,44 @@
+/*
+ * Detalle del equipo: la cabecera de resumen y, debajo, el historial de estado
+ * junto a una columna con las órdenes, la ubicación y la baja. En móvil todo va
+ * en una columna, con el historial primero.
+ */
+
+/* Layout. */
+.equipos .equipos-detalle,
+.equipos .equipos-detalle-lateral {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.equipos .equipos-detalle-lateral {
+  min-inline-size: 0;
+}
+
+/* Tarjetas de las secciones del detalle. */
+.equipos .equipos-card {
+  min-inline-size: 0;
+}
+
+.equipos .equipos-card h2 {
+  margin-block: 0 var(--space-4);
+  color: var(--color-primary-dark);
+  font-size: var(--font-size-lg);
+  text-wrap: balance;
+}
+
+.equipos .equipos-card .equipos-form {
+  max-inline-size: none;
+}
+
+.equipos .equipos-card .equipos-pagination {
+  margin-block: var(--space-4) 0;
+}
+
+/* Breakpoints: el historial a la izquierda y la columna lateral a la derecha. */
+@media (min-width: 64rem) {
+  .equipos .equipos-detalle {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}

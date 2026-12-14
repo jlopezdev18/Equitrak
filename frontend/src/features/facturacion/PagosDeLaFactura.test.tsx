@@ -42,34 +42,45 @@ const conUnPago: DetalleFactura = {
   ],
 }
 
-/** Texto de cada celda de cada fila, encabezados incluidos. */
-function filas(tabla: HTMLElement) {
-  return within(tabla)
-    .getAllByRole('row')
-    .map((fila) => Array.from(fila.querySelectorAll('th, td'), (celda) => celda.textContent))
+/** Textos de cada pago de la lista: el método, la fecha y quién lo registró, y el monto. */
+function pagosDeLaLista(seccion: HTMLElement) {
+  return within(within(seccion).getByRole('list', { name: 'Pagos' }))
+    .getAllByRole('listitem')
+    .map((pago) =>
+      within(pago)
+        .getAllByText(/.+/)
+        .map((texto) => texto.textContent),
+    )
 }
 
-/** Pares término-definición del resumen de pagos de la sección. */
-function resumenDePagos(seccion: HTMLElement) {
-  return within(seccion)
+/** Pares término-definición del resumen del panel de cobro. */
+function resumenDePagos(panel: HTMLElement) {
+  return within(panel)
     .getAllByRole('term')
     .map((termino) => [termino.textContent, termino.nextElementSibling?.textContent])
 }
 
+/** Panel «Cobro»: lo pagado, el saldo y el formulario para registrar un pago. */
+function panelDeCobro() {
+  return screen.findByRole('region', { name: 'Cobro' })
+}
+
+/** Sección «Pagos»: la lista de los pagos registrados. */
 function seccionDePagos() {
   return screen.findByRole('region', { name: 'Pagos' })
 }
 
 describe('Pagos de una factura', () => {
-  it('FAC-25: la tabla de pagos es una región que se desplaza con el teclado en pantallas estrechas', async () => {
+  it('FAC-25: cada pago es un elemento de la lista «Pagos», que se ajusta al ancho sin región desplazable', async () => {
     renderFacturacionRoute('/facturas/4', {
       'GET /api/facturas/4': { status: 200, body: conDosPagos },
     })
 
-    expect(await screen.findByRole('region', { name: 'Tabla de pagos' })).toHaveAttribute(
-      'tabindex',
-      '0',
-    )
+    const seccion = await seccionDePagos()
+    expect(
+      within(within(seccion).getByRole('list', { name: 'Pagos' })).getAllByRole('listitem'),
+    ).toHaveLength(2)
+    expect(screen.queryByRole('region', { name: 'Tabla de pagos' })).not.toBeInTheDocument()
   })
 
   it('FAC-17: muestra cada pago con su fecha, su método, quién lo registró y su monto, y el saldo', async () => {
@@ -77,16 +88,14 @@ describe('Pagos de una factura', () => {
       'GET /api/facturas/4': { status: 200, body: conDosPagos },
     })
 
-    const seccion = await seccionDePagos()
-    expect(resumenDePagos(seccion)).toEqual([
+    expect(resumenDePagos(await panelDeCobro())).toEqual([
       ['Total', 'L 23,634.23'],
       ['Pagado', 'L 10,634.23'],
       ['Saldo pendiente', 'L 13,000.00'],
     ])
-    expect(filas(within(seccion).getByRole('table', { name: 'Pagos' }))).toEqual([
-      ['Fecha', 'Método', 'Registrado por', 'Monto'],
-      ['8 dic 2026', 'Transferencia', 'Ana López', 'L 10,000.00'],
-      ['9 dic 2026', 'Efectivo', 'Luis Mejía', 'L 634.23'],
+    expect(pagosDeLaLista(await seccionDePagos())).toEqual([
+      ['Transferencia', '8 dic 2026 · Ana López', 'L 10,000.00'],
+      ['Efectivo', '9 dic 2026 · Luis Mejía', 'L 634.23'],
     ])
   })
 
@@ -99,24 +108,25 @@ describe('Pagos de una factura', () => {
       [`POST ${pagosUrl}`]: { status: 201, body: conUnPago },
     })
     const seccion = await seccionDePagos()
+    const cobro = await panelDeCobro()
     expect(within(seccion).getByText('Aún no hay pagos.')).toBeInTheDocument()
-    const formulario = within(seccion).getByRole('form', { name: 'Registrar un pago' })
+    const formulario = within(cobro).getByRole('form', { name: 'Registrar un pago' })
 
     await user.type(within(formulario).getByLabelText('Monto (L)'), '1,000')
     await user.click(within(formulario).getByRole('radio', { name: 'Efectivo' }))
     await user.click(within(formulario).getByRole('button', { name: 'Registrar pago' }))
 
     expect(
-      await within(seccion).findByText(
+      await within(cobro).findByText(
         'Pago registrado: L 1,000.00 en efectivo. Saldo pendiente: L 22,634.23.',
       ),
     ).toHaveAttribute('role', 'status')
     expect(bodiesSentTo(fetchSpy, pagosUrl)).toEqual([{ monto: '1000.00', metodo: 'efectivo' }])
     await waitFor(() =>
-      expect(resumenDePagos(seccion)).toContainEqual(['Saldo pendiente', 'L 22,634.23']),
+      expect(resumenDePagos(cobro)).toContainEqual(['Saldo pendiente', 'L 22,634.23']),
     )
-    expect(within(seccion).getByRole('table', { name: 'Pagos' })).toHaveTextContent('L 1,000.00')
-    expect(within(seccion).getByLabelText('Monto (L)')).toHaveValue('')
+    expect(within(seccion).getByRole('list', { name: 'Pagos' })).toHaveTextContent('L 1,000.00')
+    expect(within(cobro).getByLabelText('Monto (L)')).toHaveValue('')
   })
 
   it('FAC-19: valida el monto y el método junto a sus campos antes de enviarlos', async () => {
@@ -181,9 +191,9 @@ describe('Pagos de una factura', () => {
       },
     })
 
-    const seccion = await seccionDePagos()
-    expect(resumenDePagos(seccion)).toContainEqual(['Saldo pendiente', 'L 0.00'])
-    expect(within(seccion).getByText('La factura está pagada.')).toBeInTheDocument()
+    const cobro = await panelDeCobro()
+    expect(resumenDePagos(cobro)).toContainEqual(['Saldo pendiente', 'L 0.00'])
+    expect(within(cobro).getByText('La factura está pagada.')).toBeInTheDocument()
     expect(screen.queryByRole('form', { name: 'Registrar un pago' })).not.toBeInTheDocument()
     const estado = screen.getAllByRole('term').find((termino) => termino.textContent === 'Estado')
     expect(estado?.nextElementSibling).toHaveTextContent('Pagada')
@@ -197,8 +207,61 @@ describe('Pagos de una factura', () => {
       },
     })
 
-    const seccion = await seccionDePagos()
-    expect(within(seccion).getByText('Una factura anulada no admite pagos.')).toBeInTheDocument()
+    const cobro = await panelDeCobro()
+    expect(within(cobro).getByText('Una factura anulada no admite pagos.')).toBeInTheDocument()
     expect(screen.queryByRole('form', { name: 'Registrar un pago' })).not.toBeInTheDocument()
+  })
+
+  it('FAC-32: la barra del panel de cobro marca lo pagado, el total menos el saldo', async () => {
+    renderFacturacionRoute('/facturas/4', {
+      'GET /api/facturas/4': { status: 200, body: conDosPagos },
+    })
+
+    const barra = within(await panelDeCobro()).getByRole('meter', { name: 'Cobrado' })
+    expect(barra).toHaveAttribute('value', '10634.23')
+    expect(barra).toHaveAttribute('max', '23634.23')
+  })
+
+  it('FAC-33: «Usar el saldo completo» llena el monto con el saldo pendiente, que se puede registrar', async () => {
+    const { user, fetchSpy } = renderFacturacionRoute('/facturas/4', {
+      'GET /api/facturas/4': { status: 200, body: conDosPagos },
+      [`POST ${pagosUrl}`]: {
+        status: 201,
+        body: { ...conDosPagos, saldo: '0.00', pagada: true },
+      },
+    })
+    const formulario = await screen.findByRole('form', { name: 'Registrar un pago' })
+    const monto = within(formulario).getByLabelText('Monto (L)')
+    await user.type(monto, '50')
+
+    await user.click(within(formulario).getByRole('button', { name: 'Usar el saldo completo' }))
+
+    expect(monto).toHaveValue('13,000.00')
+    await user.click(within(formulario).getByRole('radio', { name: 'Transferencia' }))
+    await user.click(within(formulario).getByRole('button', { name: 'Registrar pago' }))
+
+    expect(
+      await screen.findByText(
+        'Pago registrado: L 13,000.00 por transferencia. La factura quedó pagada.',
+      ),
+    ).toHaveAttribute('role', 'status')
+    expect(bodiesSentTo(fetchSpy, pagosUrl)).toEqual([
+      { monto: '13000.00', metodo: 'transferencia' },
+    ])
+  })
+
+  it('FAC-34: el método de pago es un grupo de radios con su leyenda, uno por método', async () => {
+    renderFacturacionRoute('/facturas/4', {
+      'GET /api/facturas/4': { status: 200, body: factura },
+    })
+
+    const grupo = await screen.findByRole('radiogroup', { name: 'Método de pago' })
+    expect(grupo.tagName).toBe('FIELDSET')
+    expect(within(grupo).getByText('Método de pago').tagName).toBe('LEGEND')
+    expect(
+      within(grupo)
+        .getAllByRole('radio')
+        .map((radio) => radio.closest('label')?.textContent),
+    ).toEqual(['Efectivo', 'Transferencia'])
   })
 })

@@ -5,6 +5,37 @@ import { bodiesSentTo, opciones, ordenAbierta, renderMantenimientoRoute } from '
 const conOpciones = { 'GET /api/ordenes-mantenimiento/opciones': { status: 200, body: opciones } }
 
 describe('Abrir una orden de mantenimiento', () => {
+  it('FRM-04: agrupa los campos en secciones numeradas, con las acciones al pie', async () => {
+    renderMantenimientoRoute('/mantenimiento/nueva', conOpciones)
+
+    const equipoYTipo = await screen.findByRole('group', { name: 'Equipo y tipo de orden' })
+    expect(within(equipoYTipo).getByLabelText('Equipo')).toBeInTheDocument()
+    expect(within(equipoYTipo).getByLabelText('Tipo')).toBeInTheDocument()
+    const trabajo = screen.getByRole('group', { name: 'Trabajo a realizar' })
+    expect(within(trabajo).getByLabelText('Descripción')).toBeInTheDocument()
+    const acciones = screen.getByRole('group', { name: 'Acciones del formulario' })
+    expect(within(acciones).getByRole('button', { name: 'Abrir orden' })).toBeInTheDocument()
+    expect(within(acciones).getByRole('link', { name: 'Cancelar' })).toHaveAttribute(
+      'href',
+      '/mantenimiento',
+    )
+    const migas = screen.getByRole('navigation', { name: 'Migas de pan' })
+    expect(within(migas).getByRole('link', { name: 'Mantenimiento' })).toHaveAttribute(
+      'href',
+      '/mantenimiento',
+    )
+  })
+
+  it('FRM-04: desde el detalle de un equipo, «Cancelar» vuelve a él', async () => {
+    renderMantenimientoRoute('/mantenimiento/nueva?equipo=6', conOpciones)
+
+    const acciones = await screen.findByRole('group', { name: 'Acciones del formulario' })
+    expect(within(acciones).getByRole('link', { name: 'Cancelar' })).toHaveAttribute(
+      'href',
+      '/equipos/6',
+    )
+  })
+
   it('MAN-05: ofrece los equipos que pueden recibir una orden y los dos tipos', async () => {
     renderMantenimientoRoute('/mantenimiento/nueva', conOpciones)
 

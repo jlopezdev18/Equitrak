@@ -63,6 +63,43 @@ describe('Alquileres', () => {
 })
 
 describe('Formulario de reserva', () => {
+  it('FRM-03: agrupa los campos en secciones numeradas y resume el total al lado, con las acciones al pie', async () => {
+    const { user } = renderAlquileresRoute('/alquileres/nuevo')
+
+    const clienteYObra = await screen.findByRole('group', { name: 'Cliente y obra' })
+    expect(within(clienteYObra).getByLabelText('Cliente')).toBeInTheDocument()
+    expect(within(clienteYObra).getByLabelText('Obra')).toBeInTheDocument()
+    const equipos = screen.getByRole('group', { name: 'Equipos y fechas' })
+    expect(within(equipos).getByRole('group', { name: 'Línea 1' })).toBeInTheDocument()
+    expect(within(equipos).getByRole('button', { name: 'Añadir equipo' })).toBeInTheDocument()
+
+    const resumen = screen.getByRole('complementary', { name: 'Resumen' })
+    expect(
+      within(resumen).getByText('Elija el equipo y las fechas para estimar el total.'),
+    ).toBeInTheDocument()
+    await llenarLinea(user, 1, { equipo: excavadora, inicio: dia(3), fin: dia(5) })
+    expect(
+      within(resumen)
+        .getAllByRole('listitem')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['EXC-001 · Excavadora CAT 3203 díasL 13,500.00'])
+    expect(within(resumen).getByRole('status', { name: 'Total estimado' })).toHaveTextContent(
+      'L 13,500.00',
+    )
+
+    const acciones = screen.getByRole('group', { name: 'Acciones del formulario' })
+    expect(within(acciones).getByRole('button', { name: 'Reservar' })).toBeInTheDocument()
+    expect(within(acciones).getByRole('link', { name: 'Cancelar' })).toHaveAttribute(
+      'href',
+      '/alquileres',
+    )
+    const migas = screen.getByRole('navigation', { name: 'Migas de pan' })
+    expect(within(migas).getByRole('link', { name: 'Alquileres' })).toHaveAttribute(
+      'href',
+      '/alquileres',
+    )
+  })
+
   it('ALQ-02: ofrece los clientes activos y los equipos reservables con su tarifa', async () => {
     renderAlquileresRoute('/alquileres/nuevo')
 

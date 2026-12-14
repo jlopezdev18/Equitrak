@@ -1,4 +1,6 @@
 import { useId, type ComponentPropsWithRef } from 'react'
+import AmountInput from '../../../components/ui/AmountInput.tsx'
+import VisuallyHidden from '../../../components/ui/VisuallyHidden.tsx'
 
 interface CampoProps {
   label: string
@@ -70,6 +72,29 @@ export function CampoSeleccion({
       <select {...selectProps} id={id} {...a11y}>
         {children}
       </select>
+      {mensajes}
+    </div>
+  )
+}
+
+/**
+ * Importe en lempiras con el prefijo «L» dentro del campo. La etiqueta visible
+ * no repite la moneda; su nombre accesible sí: «Tarifa diaria (L)».
+ */
+export function CampoImporte({
+  label,
+  error,
+  nota,
+  ...inputProps
+}: CampoProps & ComponentPropsWithRef<'input'>) {
+  const { id, a11y, mensajes } = useCampo({ error, nota })
+  return (
+    <div className="equipos-field">
+      <label htmlFor={id}>
+        {label}
+        <VisuallyHidden> (L)</VisuallyHidden>
+      </label>
+      <AmountInput {...inputProps} id={id} {...a11y} />
       {mensajes}
     </div>
   )

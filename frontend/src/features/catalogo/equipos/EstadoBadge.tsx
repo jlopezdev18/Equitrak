@@ -1,14 +1,6 @@
 import type { EstadoMostrado } from '@equitrak/shared'
-import Badge, { type BadgeTone } from '../../../components/ui/Badge.tsx'
-import { estadoLabels } from './formato.ts'
-
-const tonos: Record<EstadoMostrado, BadgeTone> = {
-  disponible: 'success',
-  reservado: 'reserved',
-  alquilado: 'info',
-  en_mantenimiento: 'warning',
-  fuera_de_servicio: 'neutral',
-}
+import Badge from '../../../components/ui/Badge.tsx'
+import { estadoLabels, estadoTonos } from './formato.ts'
 
 /**
  * Estado del equipo con texto, no solo con color. Recibe el estado mostrado en la
@@ -16,5 +8,5 @@ const tonos: Record<EstadoMostrado, BadgeTone> = {
  * también un estado mostrado.
  */
 export default function EstadoBadge({ estado }: { estado: EstadoMostrado }) {
-  return <Badge tone={tonos[estado]}>{estadoLabels[estado]}</Badge>
+  return <Badge tone={estadoTonos[estado]}>{estadoLabels[estado]}</Badge>
 }
