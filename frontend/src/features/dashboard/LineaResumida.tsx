@@ -4,34 +4,40 @@ import { Link } from 'react-router'
 
 interface LineaResumidaProps {
   linea: LineaDelDashboard
-  /** Lo que se añade debajo de los datos, como los días de atraso. */
-  children?: ReactNode
+  /** La etiqueta de la línea, como los días de atraso o «Entrega». */
+  children: ReactNode
 }
 
-/** Línea de alquiler en una lista del dashboard, enlazada al detalle de su alquiler. */
+/**
+ * Línea de alquiler en una lista compacta del dashboard, enlazada al detalle de
+ * su alquiler, con su etiqueta a la derecha. Los nombres de los datos solo los
+ * leen los lectores de pantalla.
+ */
 export default function LineaResumida({ linea, children }: LineaResumidaProps) {
   const { alquilerId, cliente, codigoInterno, equipo, obra } = linea
 
   return (
-    <li className="dashboard-item">
-      <Link className="dashboard-item-link" to={`/alquileres/${alquilerId}`}>
-        {`Alquiler n.º ${alquilerId}`}
-      </Link>
-      <dl className="dashboard-item-datos">
-        <div>
-          <dt>Cliente</dt>
-          <dd>{cliente}</dd>
-        </div>
-        <div>
-          <dt>Equipo</dt>
-          <dd>{`${codigoInterno} · ${equipo}`}</dd>
-        </div>
-        <div>
-          <dt>Obra</dt>
-          <dd>{obra}</dd>
-        </div>
-      </dl>
-      {children}
+    <li className="dashboard-linea">
+      <div className="dashboard-linea-texto">
+        <Link className="dashboard-linea-link" to={`/alquileres/${alquilerId}`}>
+          {`Alquiler n.º ${alquilerId}`}
+        </Link>
+        <dl className="dashboard-linea-datos">
+          <div>
+            <dt className="visually-hidden">Cliente</dt>
+            <dd>{cliente}</dd>
+          </div>
+          <div>
+            <dt className="visually-hidden">Equipo</dt>
+            <dd>{`${codigoInterno} · ${equipo}`}</dd>
+          </div>
+          <div>
+            <dt className="visually-hidden">Obra</dt>
+            <dd>{obra}</dd>
+          </div>
+        </dl>
+      </div>
+      <div className="dashboard-linea-etiqueta">{children}</div>
     </li>
   )
 }
