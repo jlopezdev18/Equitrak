@@ -1,16 +1,16 @@
 /*
- * Vistas de mantenimiento: la lista de órdenes, el formulario para abrir una y
- * el detalle con su cierre, con la paleta del layout. El foco visible lo da
+ * Vistas de mantenimiento: la lista de órdenes como tarjetas (las de cada orden
+ * están en TarjetaDeOrden.css), el formulario para abrir una y el detalle con
+ * su cierre, con la paleta del layout. El foco visible lo da
  * `.app-layout :focus-visible` (layout.css). Cada bloque propio deja el mismo
  * espacio debajo.
  */
 
 /* Layout. */
 .mantenimiento .mantenimiento-header,
-.mantenimiento .mantenimiento-tabs,
 .mantenimiento .mantenimiento-form,
 .mantenimiento .mantenimiento-details,
-.mantenimiento .mantenimiento-table,
+.mantenimiento .mantenimiento-ordenes,
 .mantenimiento .mantenimiento-aviso,
 .mantenimiento .mantenimiento-message:not(:empty) {
   margin-block: 0 var(--space-4);
@@ -93,39 +93,53 @@
 }
 
 .mantenimiento .mantenimiento-details a,
-.mantenimiento .mantenimiento-table a,
 .mantenimiento .mantenimiento-aviso a {
   color: var(--color-primary);
   font-weight: 600;
   text-underline-offset: 0.2em;
 }
 
-/* Pestañas de abiertas y cerradas. */
-.mantenimiento .mantenimiento-tabs {
+/*
+ * Las pestañas (PestanasDeFiltro) solo ocupan su contenido: su `align-self`
+ * no actúa aquí porque la vista no es flex.
+ */
+.mantenimiento .ui-tabs {
+  inline-size: fit-content;
+}
+
+/* Lista de órdenes: una rejilla de tarjetas, de una columna en el teléfono. */
+.mantenimiento .mantenimiento-ordenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+/* Tarjeta punteada al final de la lista para abrir una orden nueva. */
+.mantenimiento .mantenimiento-orden-nueva {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  border-block-end: 1px solid var(--color-border);
-}
-
-.mantenimiento .mantenimiento-tabs a {
-  position: relative;
-  display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  min-block-size: var(--target-size);
-  padding: 0 var(--space-4);
-  color: var(--color-text-soft);
+  justify-content: center;
+  gap: var(--space-2);
+  block-size: 100%;
+  min-block-size: 7rem;
+  padding: var(--space-4);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-primary);
   font-weight: 600;
+  text-align: center;
   text-decoration: none;
-  transition: color var(--motion-duration) ease;
+  transition:
+    background-color var(--motion-duration) ease,
+    border-color var(--motion-duration) ease;
 }
 
-/* Subrayado de la pestaña actual: un elemento propio para que se deslice al cambiar. */
-.mantenimiento .mantenimiento-tabs-indicador {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  border-block-end: 3px solid var(--color-primary);
+.mantenimiento .mantenimiento-orden-nueva svg {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
 }
 
 /* Campos. */
@@ -185,62 +199,14 @@
   color: var(--color-text-soft);
 }
 
-/* Tabla de órdenes. */
-.mantenimiento .mantenimiento-table {
-  overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: #fff;
-}
-
-.mantenimiento .mantenimiento-table table {
-  inline-size: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-.mantenimiento .mantenimiento-table th,
-.mantenimiento .mantenimiento-table td {
-  padding: var(--space-3) var(--space-4);
-  border-block-end: 1px solid var(--color-border);
-  text-align: start;
-  vertical-align: middle;
-}
-
-.mantenimiento .mantenimiento-table thead th {
-  color: var(--color-muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
-  background: var(--color-background);
-}
-
-.mantenimiento .mantenimiento-table .mantenimiento-number {
-  text-align: end;
-  white-space: nowrap;
-}
-
-.mantenimiento .mantenimiento-nowrap {
-  white-space: nowrap;
-}
-
-/* La descripción se parte en varias líneas sin ensanchar la tabla. */
-.mantenimiento .mantenimiento-wrap {
-  min-inline-size: 12rem;
-  overflow-wrap: anywhere;
-}
-
 .mantenimiento .mantenimiento-amount {
   font-variant-numeric: tabular-nums;
 }
 
 /* Estados. */
-.mantenimiento .mantenimiento-tabs a:hover {
-  color: var(--color-primary);
-}
-
-.mantenimiento .mantenimiento-tabs a[aria-current='page'] {
-  color: var(--color-primary-dark);
+.mantenimiento .mantenimiento-orden-nueva:hover {
+  border-color: var(--color-primary);
+  background: var(--color-surface-highlight);
 }
 
 .mantenimiento .mantenimiento-field input[aria-invalid='true'],
@@ -283,15 +249,11 @@
 }
 
 /*
- * Transiciones entre pestañas: React pone estas clases en los <ViewTransition> de
- * OrdenesPage. Los pseudoelementos cuelgan de la raíz del documento y no heredan
- * las variables de `.mantenimiento`, así que la duración va escrita aquí.
+ * Fundido de la lista al cambiar de pestaña: React pone esta clase en el
+ * <ViewTransition> de OrdenesPage; el deslizamiento de la pestaña es de
+ * PestanasDeFiltro. Los pseudoelementos cuelgan de la raíz del documento y no
+ * heredan las variables de `.mantenimiento`, así que la duración va escrita aquí.
  */
-::view-transition-group(.mantenimiento-deslizar) {
-  animation-duration: 200ms;
-  animation-timing-function: ease-out;
-}
-
 ::view-transition-old(.mantenimiento-fundido),
 ::view-transition-new(.mantenimiento-fundido) {
   animation-duration: 200ms;
@@ -303,6 +265,10 @@
 }
 
 @media (min-width: 40rem) {
+  .mantenimiento .mantenimiento-orden-nueva {
+    min-block-size: 12.5rem;
+  }
+
   .mantenimiento .mantenimiento-details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -313,16 +279,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mantenimiento .mantenimiento-tabs a,
+  .mantenimiento .mantenimiento-orden-nueva,
   .mantenimiento .mantenimiento-field input,
   .mantenimiento .mantenimiento-field select,
   .mantenimiento .mantenimiento-field textarea {
     transition: none;
   }
 
-  ::view-transition-group(.mantenimiento-deslizar),
-  ::view-transition-old(.mantenimiento-deslizar),
-  ::view-transition-new(.mantenimiento-deslizar),
   ::view-transition-old(.mantenimiento-fundido),
   ::view-transition-new(.mantenimiento-fundido) {
     animation: none;
