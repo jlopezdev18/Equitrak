@@ -14,7 +14,11 @@
   background: var(--color-surface);
 }
 
-.ui-empty-state p {
+/*
+ * Clases repetidas: ganan a `.app-layout .app-content p` (layout.css), que da
+ * margen y color a todos los párrafos del contenido, sin depender del orden.
+ */
+.ui-empty-state.ui-empty-state.ui-empty-state p {
   margin: 0;
   max-inline-size: 40ch;
 }
@@ -34,7 +38,7 @@
   block-size: 1.5rem;
 }
 
-.ui-empty-state .ui-empty-state-title {
+.ui-empty-state.ui-empty-state.ui-empty-state .ui-empty-state-title {
   color: var(--color-text);
   font-size: var(--font-size-lg);
   font-weight: 600;

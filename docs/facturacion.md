@@ -135,10 +135,14 @@ provisional de Facturas (ADR 0007).
 
 - `/facturas`: la lista.
   - Una región `status` cuenta las facturas o explica que se emiten al devolver
-    la última línea de un alquiler.
+    la última línea de un alquiler. Sin facturas, un estado vacío lleva a
+    «Ver alquileres» (o a «Ver todas las facturas» con un filtro de pago).
   - La tabla muestra el número (enlace al detalle), la emisión, el cliente, el
-    alquiler (enlace), el total y «Vigente» o «Anulada».
-  - Paginación con la página en la URL (`?pagina=2`).
+    alquiler (enlace), el total y «Vigente» o «Anulada». En el teléfono (menos
+    de 40rem), tarjetas con el número (el mismo enlace), el cliente y la
+    emisión, el estado y el total.
+  - Paginación compartida (`Paginacion`) con la página en la URL
+    (`?pagina=2`).
   - El admin ve el enlace «Tasa de ISV».
 - `/facturas/:id`: el comprobante.
   - Ficha con el cliente, su documento y su dirección, la fecha de emisión, el
@@ -174,21 +178,22 @@ Automatizados en `frontend/src/features/facturacion/*.test.tsx` y
 cálculo, en [importes.test.ts](../backend/src/modules/facturacion/importes.test.ts)
 y [facturas.test.ts](../shared/src/facturas.test.ts).
 
-| ID     | Acción o condición                                       | Resultado observable                                                                                         |
-| ------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| FAC-01 | Abrir `/facturas` con una factura vigente y una anulada. | «2 facturas»; cada fila con su número (enlace), emisión, cliente, alquiler (enlace), total y estado.         |
-| FAC-02 | Abrir `/facturas` sin facturas.                          | Explica que se emiten al devolver la última línea de un alquiler, sin tabla.                                 |
-| FAC-03 | Pulsar «Siguiente».                                      | «Página 2 de 2» y `?pagina=2` en la URL.                                                                     |
-| FAC-04 | Abrir `/facturas` como admin y como empleado.            | El admin ve «Tasa de ISV»; el empleado no.                                                                   |
-| FAC-05 | Abrir el detalle de una factura.                         | Ficha del cliente y del alquiler; cada línea con días, tarifa, cargo e importe; subtotal, ISV (15 %), total. |
-| FAC-06 | Pulsar «Imprimir».                                       | Se abre el diálogo de impresión del navegador.                                                               |
-| FAC-07 | Abrir una factura anulada.                               | Estado «Anulada» y el motivo.                                                                                |
-| FAC-08 | Abrir una factura que no existe.                         | «Factura no encontrada» con «Volver a facturas».                                                             |
-| FAC-09 | Como admin, cambiar la tasa de 15 a 18.                  | Se envía `{ porcentaje: '18' }`, el aviso va en `status` y la tasa vigente pasa a 18 %.                      |
-| FAC-10 | Escribir 120 y guardar.                                  | El error describe el campo, marcado como inválido, y no se llama a la API.                                   |
-| FAC-11 | La API rechaza la tasa.                                  | El aviso va en un `alert` y el error de la API, junto al campo.                                              |
-| FAC-12 | Un empleado abre `/facturas/tasa-isv`.                   | «Acceso denegado».                                                                                           |
-| DEV-10 | Devolver la última línea de un alquiler.                 | El aviso termina en «Se emitió la factura EQ-000001.» y la ficha del alquiler enlaza la factura.             |
+| ID     | Acción o condición                                       | Resultado observable                                                                                          |
+| ------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| FAC-01 | Abrir `/facturas` con una factura vigente y una anulada. | «2 facturas»; cada fila con su número (enlace), emisión, cliente, alquiler (enlace), total y estado.          |
+| FAC-02 | Abrir `/facturas` sin facturas.                          | Explica que se emiten al devolver la última línea de un alquiler, sin tabla, y ofrece «Ver alquileres».       |
+| FAC-03 | Pulsar «Siguiente».                                      | «Mostrando 1–20 de 21»; «Página 2 de 2» con `aria-current` y `?pagina=2` en la URL.                           |
+| FAC-04 | Abrir `/facturas` como admin y como empleado.            | El admin ve «Tasa de ISV»; el empleado no.                                                                    |
+| FAC-26 | Abrir `/facturas` en un teléfono (375 px).               | Tarjetas con el número, «Constructora Lempira · 7 dic 2026», el estado y el total; el número abre el detalle. |
+| FAC-05 | Abrir el detalle de una factura.                         | Ficha del cliente y del alquiler; cada línea con días, tarifa, cargo e importe; subtotal, ISV (15 %), total.  |
+| FAC-06 | Pulsar «Imprimir».                                       | Se abre el diálogo de impresión del navegador.                                                                |
+| FAC-07 | Abrir una factura anulada.                               | Estado «Anulada» y el motivo.                                                                                 |
+| FAC-08 | Abrir una factura que no existe.                         | «Factura no encontrada» con «Volver a facturas».                                                              |
+| FAC-09 | Como admin, cambiar la tasa de 15 a 18.                  | Se envía `{ porcentaje: '18' }`, el aviso va en `status` y la tasa vigente pasa a 18 %.                       |
+| FAC-10 | Escribir 120 y guardar.                                  | El error describe el campo, marcado como inválido, y no se llama a la API.                                    |
+| FAC-11 | La API rechaza la tasa.                                  | El aviso va en un `alert` y el error de la API, junto al campo.                                               |
+| FAC-12 | Un empleado abre `/facturas/tasa-isv`.                   | «Acceso denegado».                                                                                            |
+| DEV-10 | Devolver la última línea de un alquiler.                 | El aviso termina en «Se emitió la factura EQ-000001.» y la ficha del alquiler enlaza la factura.              |
 
 La API y el cálculo se prueban contra PostgreSQL real, con el rol de la API:
 

@@ -67,7 +67,11 @@ con lector de pantalla.
   Crear empleado.
 - En **Equipos**, busque por código, nombre o serie, y filtre por categoría o
   estado. «Reservado» indica un equipo con una reserva activa en sus fechas
-  próximas, aunque siga en la bodega.
+  próximas, aunque siga en la bodega. Los filtros aplicados aparecen como
+  etiquetas debajo de la búsqueda: pulse la **×** de una para quitarla, o
+  **Limpiar filtros** para quitarlas todas. Lo mismo vale en **Clientes** y
+  **Alquileres**. En el teléfono, la lista de equipos (y la de facturas) se
+  muestra como tarjetas.
 - El detalle de un equipo muestra su estado, su **ubicación declarada**, sus
   órdenes de mantenimiento y el **historial de estado**: quién cambió qué y
   cuándo.

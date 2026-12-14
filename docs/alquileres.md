@@ -184,11 +184,17 @@ action (ADR 0007).
     Desde, Hasta y «Solo vencidos». Viven en la URL: filtrar vuelve a la
     primera página, y la paginación los conserva. Una fecha «Hasta» anterior a
     «Desde» muestra el error junto a ella, con el foco, sin llamar a la API.
+    Los filtros aplicados se ven como chips («Cliente: Ana Reyes», «Desde: 1
+    dic 2026», «Solo vencidos») que se quitan uno a uno o con «Limpiar
+    filtros».
   - Una región `status` cuenta los alquileres, o avisa si aún no hay o si
-    ninguno coincide con los filtros.
+    ninguno coincide con los filtros. Sin alquileres, un estado vacío ofrece
+    «Crear la primera reserva» o «Ver todos los alquileres».
   - La tabla muestra el número (enlace al detalle), el cliente, la obra, las
     fechas, el estado y el total estimado. Un alquiler vencido lleva la marca
     «Vencido» junto a su estado, con texto además del color.
+  - La barra de filtros, la tabla y la paginación son los componentes de listas
+    de `components/ui` ([layout.md](layout.md), sección 3).
 - `/alquileres/nuevo`: formulario con react-hook-form y `reservaSchema`.
   - Cliente y obra, y las líneas con `useFieldArray`: cada una es un grupo
     «Línea N» con su equipo y sus fechas (`<input type="date">`), y muestra sus
@@ -236,15 +242,17 @@ en [routes.test.ts](../backend/src/modules/alquileres/routes.test.ts),
 
 Lista de alquileres (JOS-49):
 
-| ID     | Acción o condición                                            | Resultado observable                                                                                              |
-| ------ | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| LIS-01 | Abrir `/alquileres` con un alquiler reservado y otro vencido. | Número, cliente, obra, fechas, estado y total de cada uno; el vencido lleva «Vencido». El número abre el detalle. |
-| LIS-02 | Abrir `/alquileres` sin alquileres.                           | «Aún no hay alquileres registrados.», sin tabla, y «Nueva reserva».                                               |
-| LIS-03 | Filtrar por estado, cliente y rango de fechas.                | La URL y la petición llevan los filtros, y los campos los conservan.                                              |
-| LIS-04 | Marcar «Solo vencidos» y filtrar.                             | Se pide `?vencidos=true` y solo aparecen los vencidos; sin resultados, «Ningún alquiler coincide…».               |
-| LIS-05 | Poner «Hasta» antes de «Desde».                               | El error aparece junto a «Hasta», con el foco en él, y no se llama a la API.                                      |
-| LIS-06 | Pasar a la página siguiente con un filtro.                    | «Página 2 de 3», y la URL conserva el filtro.                                                                     |
-| LIS-07 | Abrir el detalle de un alquiler vencido.                      | «Vencido» junto al estado, y «Vencida · 3 días de atraso» en la línea vencida.                                    |
+| ID     | Acción o condición                                                 | Resultado observable                                                                                                                  |
+| ------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| LIS-01 | Abrir `/alquileres` con un alquiler reservado y otro vencido.      | Número, cliente, obra, fechas, estado y total de cada uno; el vencido lleva «Vencido». El número abre el detalle.                     |
+| LIS-02 | Abrir `/alquileres` sin alquileres.                                | «Aún no hay alquileres registrados.», sin tabla, con «Nueva reserva» y «Crear la primera reserva».                                    |
+| LIS-03 | Filtrar por estado, cliente y rango de fechas.                     | La URL y la petición llevan los filtros, y los campos los conservan.                                                                  |
+| LIS-04 | Marcar «Solo vencidos» y filtrar.                                  | Se pide `?vencidos=true` y solo aparecen los vencidos; sin resultados, «Ningún alquiler coincide…» y «Ver todos los alquileres».      |
+| LIS-05 | Poner «Hasta» antes de «Desde».                                    | El error aparece junto a «Hasta», con el foco en él, y no se llama a la API.                                                          |
+| LIS-06 | Pasar a la página siguiente con un filtro.                         | «Mostrando 1–20 de 45»; «Página 2 de 3», y la URL conserva el filtro.                                                                 |
+| LIS-07 | Abrir el detalle de un alquiler vencido.                           | «Vencido» junto al estado, y «Vencida · 3 días de atraso» en la línea vencida.                                                        |
+| LIS-08 | Abrir la lista con los cinco filtros y quitar el chip del cliente. | Un chip por filtro, con el nombre del estado y del cliente y las fechas legibles; quitar uno lo quita de la URL y actualiza la lista. |
+| LIS-09 | Pulsar «Limpiar filtros».                                          | La URL queda sin filtros y «Solo vencidos» sin marcar.                                                                                |
 
 La API se prueba contra PostgreSQL real:
 
