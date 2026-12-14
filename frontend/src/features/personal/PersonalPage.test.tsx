@@ -719,6 +719,22 @@ describe('Crear empleado', () => {
     expect(form.getByLabelText('Nombre y apellido')).toHaveValue('Luis Mejía')
   })
 
+  it('PER-33: agrupa los datos del empleado y su acceso, con el mínimo de la contraseña', async () => {
+    const { form } = await openForm()
+
+    const datos = within(form.getByRole('group', { name: 'Datos del empleado' }))
+    expect(datos.getAllByRole('textbox').map((input) => input.getAttribute('name'))).toEqual([
+      'name',
+      'phone',
+      'email',
+    ])
+    const acceso = within(form.getByRole('group', { name: 'Acceso' }))
+    expect(acceso.getByLabelText('Contraseña', { exact: true })).toHaveAccessibleDescription(
+      'Mínimo 8 caracteres.',
+    )
+    expect(acceso.getByLabelText('Confirmar contraseña')).toBeInTheDocument()
+  })
+
   it('PER-24: la fila de un miembro sin correo lo indica', async () => {
     await renderPersonal('/personal', { 'GET /api/personal': page([yo, luis]) })
 

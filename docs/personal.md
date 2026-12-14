@@ -114,7 +114,10 @@ en un empleado sin correo. `limite` va de 1 a
   (`Paginacion`, compartida) conserva el filtro. Sin miembros, un estado vacío
   lo explica; sin cuentas pendientes, ofrece «Ver todo el personal».
 - **Crear empleado** abre un formulario sobre la lista, con el foco en «Nombre y
-  apellido» (`NuevoEmpleado.tsx` y `EmpleadoForm.tsx`). Valida con
+  apellido» (`NuevoEmpleado.tsx` y `EmpleadoForm.tsx`). Es una tarjeta a todo el
+  ancho titulada «Nuevo empleado», con dos grupos: «Datos del empleado» (nombre,
+  teléfono y correo) y «Acceso» (la contraseña, con su mínimo de 8 caracteres, y
+  su confirmación). En escritorio los campos van en dos columnas. Valida con
   `nuevoEmpleadoSchema`, muestra junto a cada campo los errores locales y los de
   la API, y avisa de un error de conexión en un `role="alert"` del formulario.
   Al guardar, se cierra, un aviso emergente anuncia la cuenta creada
@@ -195,6 +198,7 @@ Automatizados en
 | PER-30 | El bloque con una lista de una sola página.                            | Sin ese enlace.                                                                                                     |
 | PER-31 | Ver las cabeceras de fila.                                             | «Beto Rivera beto@gmail.com», «Luis Paz Sin correo» y «Ana López Su cuenta ana@gmail.com», esta «Sin acciones».     |
 | PER-32 | Ver las acciones de filas activas, pendientes, inactivas y rechazadas. | A la vista y en orden: «Contraseña temporal» y «Desactivar», «Rechazar» y «Aprobar», «Reactivar», y «Aprobar».      |
+| PER-33 | Abrir el formulario de «Crear empleado».                               | Grupo «Datos del empleado» con nombre, teléfono y correo; grupo «Acceso» con la contraseña y «Mínimo 8 caracteres». |
 
 La API se prueba contra PostgreSQL real, incluidos los criterios de aceptación
 de la card:
