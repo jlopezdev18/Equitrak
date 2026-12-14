@@ -1,6 +1,7 @@
 import type { DetalleFactura } from '@equitrak/shared'
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { esperarAviso } from '../../test/avisos.ts'
 import { admin, bodiesSentTo, factura, renderFacturacionRoute } from './testing.tsx'
 
 const anulada: DetalleFactura = {
@@ -106,7 +107,7 @@ describe('Anular una factura', () => {
     await user.type(screen.getByLabelText('Motivo de la anulación'), '  Cliente equivocado ')
     await user.click(screen.getByRole('button', { name: 'Confirmar anulación' }))
 
-    expect(await screen.findByText('Factura EQ-000123 anulada.')).toHaveAttribute('role', 'status')
+    await esperarAviso('Factura EQ-000123 anulada.')
     expect(bodiesSentTo(fetchSpy, '/api/facturas/4/anulacion')).toEqual([
       { motivo: 'Cliente equivocado' },
     ])

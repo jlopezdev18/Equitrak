@@ -8,15 +8,13 @@ import {
 } from '@equitrak/shared'
 import { useId, useMemo } from 'react'
 import { useForm, type DefaultValues } from 'react-hook-form'
-import type { FetcherWithComponents } from 'react-router'
+import { useFetcher } from 'react-router'
 import { toFieldErrors } from '../catalogo/equipos/errores-del-servidor.ts'
 import type { ClientActionResult } from '../clientes/types.ts'
 import { etiquetasDelMetodo } from './pago.ts'
 import Button from '../../components/ui/Button.tsx'
 
 interface RegistrarPagoProps {
-  /** Fetcher de la sección: su aviso se anuncia en la región viva de la sección. */
-  fetcher: FetcherWithComponents<ClientActionResult>
   facturaId: number
   /** Saldo pendiente, que el pago no puede superar. */
   saldo: string
@@ -31,7 +29,8 @@ const sinValores: DefaultValues<ValoresPago> = { monto: '' }
  * normalizado (`1,000` → `1000.00`). Que no supere el saldo lo comprueba la API,
  * cuyo error aparece junto al monto.
  */
-export default function RegistrarPago({ fetcher, facturaId, saldo }: RegistrarPagoProps) {
+export default function RegistrarPago({ facturaId, saldo }: RegistrarPagoProps) {
+  const fetcher = useFetcher<ClientActionResult>()
   const result = fetcher.data
   const fieldErrors = result?.fieldErrors
   // react-hook-form aplica `errors` y enfoca su campo cada vez que cambia su referencia.

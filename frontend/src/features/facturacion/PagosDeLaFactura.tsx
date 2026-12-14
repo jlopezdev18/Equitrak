@@ -1,8 +1,6 @@
 import { formatearLempiras, sumarImportes, type DetalleFactura } from '@equitrak/shared'
 import { useId } from 'react'
-import { useFetcher } from 'react-router'
 import { formatearDia } from '../alquileres/formato.ts'
-import type { ClientActionResult } from '../clientes/types.ts'
 import { etiquetasDelMetodo } from './pago.ts'
 import RegistrarPago from './RegistrarPago.tsx'
 import './pagos.css'
@@ -21,11 +19,10 @@ function sinPagosNuevos({ anulada, pagada }: PagosDeLaFacturaProps['factura']): 
 /**
  * Sección «Pagos» del detalle: el total, lo pagado y el saldo pendiente, cada
  * pago registrado y, mientras quede saldo en una factura vigente, el formulario
- * para registrar otro. Tiene el fetcher y la región viva, así que el aviso se
- * anuncia aunque el formulario desaparezca al quedar pagada la factura.
+ * para registrar otro. El pago registrado lo confirma un aviso del layout, que
+ * se ve aunque el formulario desaparezca al quedar pagada la factura.
  */
 export default function PagosDeLaFactura({ factura }: PagosDeLaFacturaProps) {
-  const fetcher = useFetcher<ClientActionResult>()
   const headingId = useId()
   const { pagos } = factura
   const pagado = sumarImportes(pagos.map(({ monto }) => monto))
@@ -80,16 +77,8 @@ export default function PagosDeLaFactura({ factura }: PagosDeLaFacturaProps) {
         <p className="facturas-hint">{motivo}</p>
       ) : (
         // Cada pago nuevo cambia la clave: el formulario vuelve a empezar vacío.
-        <RegistrarPago
-          key={pagos.length}
-          fetcher={fetcher}
-          facturaId={factura.id}
-          saldo={factura.saldo}
-        />
+        <RegistrarPago key={pagos.length} facturaId={factura.id} saldo={factura.saldo} />
       )}
-      <p className="facturas-status" role="status">
-        {fetcher.data?.type === 'success' ? fetcher.data.message : null}
-      </p>
     </section>
   )
 }

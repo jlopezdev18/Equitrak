@@ -1,6 +1,7 @@
 import type { DetalleFactura } from '@equitrak/shared'
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { esperarAviso } from '../../test/avisos.ts'
 import { bodiesSentTo, factura, renderFacturacionRoute } from './testing.tsx'
 
 const pagosUrl = '/api/facturas/4/pagos'
@@ -106,11 +107,7 @@ describe('Pagos de una factura', () => {
     await user.click(within(formulario).getByRole('radio', { name: 'Efectivo' }))
     await user.click(within(formulario).getByRole('button', { name: 'Registrar pago' }))
 
-    expect(
-      await within(seccion).findByText(
-        'Pago registrado: L 1,000.00 en efectivo. Saldo pendiente: L 22,634.23.',
-      ),
-    ).toHaveAttribute('role', 'status')
+    await esperarAviso('Pago registrado: L 1,000.00 en efectivo. Saldo pendiente: L 22,634.23.')
     expect(bodiesSentTo(fetchSpy, pagosUrl)).toEqual([{ monto: '1000.00', metodo: 'efectivo' }])
     await waitFor(() =>
       expect(resumenDePagos(seccion)).toContainEqual(['Saldo pendiente', 'L 22,634.23']),
