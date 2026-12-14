@@ -1,0 +1,36 @@
+/*
+ * Lista de facturas: la columna «Cobro» de la tabla, las facturas anuladas
+ * atenuadas y la frase del cobro en las tarjetas del teléfono. La tabla, las
+ * tarjetas y las pestañas son las compartidas de components/ui.
+ */
+
+/* Layout: la frase del cobro sobre su barra, con un ancho mínimo para leerla. */
+.facturas .facturas-cobro {
+  min-inline-size: 11rem;
+}
+
+.facturas .facturas-cobro .facturas-barra-de-cobro {
+  margin-block-start: var(--space-2);
+}
+
+/* En la tarjeta, el estado y la frase del cobro en una fila que se ajusta. */
+.facturas .facturas-tarjeta-estado {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+/* Estados: una factura anulada no se cobra; su fila se atenúa y su total se tacha. */
+.facturas .facturas-fila-anulada > * {
+  color: var(--color-muted);
+}
+
+.facturas .facturas-fila-anulada a {
+  color: var(--color-muted);
+}
+
+.facturas s {
+  color: var(--color-muted);
+  font-weight: 400;
+}
