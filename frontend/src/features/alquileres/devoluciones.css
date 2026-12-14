@@ -152,13 +152,6 @@
   border-color: var(--color-error);
 }
 
-/* Región viva del aviso: siempre presente, aunque esté vacía, para que se anuncie. */
-.alquileres .alquileres-devoluciones .alquileres-status {
-  margin: var(--space-2) 0 0;
-  color: var(--color-primary-dark);
-  font-weight: 600;
-}
-
 /* Cargo por retraso de una línea devuelta, en la tabla de líneas. */
 .alquileres .alquileres-cargo {
   color: var(--color-text-soft);

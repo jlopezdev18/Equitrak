@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { requestsTo } from '../../test/api.ts'
+import { esperarAviso } from '../../test/avisos.ts'
 import {
   alquiler,
   bodiesSentTo,
@@ -115,6 +116,21 @@ describe('Formulario de reserva', () => {
       'EXC-001 · Excavadora CAT 320 (L 4,500.00 por día)',
       'COM-001 · Rodo compactador (L 1,800.50 por día)',
     ])
+  })
+
+  it('AVI-01: confirma la reserva creada con un aviso', async () => {
+    const { user } = renderAlquileresRoute('/alquileres/nuevo', {
+      'POST /api/alquileres': { status: 201, body: alquiler },
+      'GET /api/alquileres/12': { status: 200, body: alquiler },
+    })
+    await llenarReserva(user)
+
+    await user.click(screen.getByRole('button', { name: 'Reservar' }))
+
+    await esperarAviso('Reserva creada: alquiler n.º 12 de Constructora Lempira.')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Alquiler n.º 12' }),
+    ).toBeInTheDocument()
   })
 
   it('ALQ-03: reserva dos equipos, muestra el total estimado y abre el detalle', async () => {

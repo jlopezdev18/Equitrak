@@ -13,8 +13,9 @@ interface DevolucionesProps {
 
 /**
  * Las líneas entregadas del alquiler, cada una con «Registrar devolución». Como
- * «Entregas», va fuera de la tabla de líneas y tiene el fetcher y la región viva,
- * así que el aviso se anuncia aunque la línea devuelta deje de estar en la lista.
+ * «Entregas», va fuera de la tabla de líneas y tiene el fetcher; la devolución
+ * registrada la confirma un aviso del layout, que sigue aunque la línea devuelta
+ * deje de estar en la lista.
  */
 export default function Devoluciones({ alquilerId, lineas }: DevolucionesProps) {
   const fetcher = useFetcher<DevolucionActionResult>()
@@ -64,9 +65,6 @@ export default function Devoluciones({ alquilerId, lineas }: DevolucionesProps) 
       ) : (
         <p className="alquileres-hint">No quedan equipos en la obra.</p>
       )}
-      <p className="alquileres-status" role="status">
-        {resultado?.type === 'success' ? resultado.message : null}
-      </p>
     </section>
   )
 }

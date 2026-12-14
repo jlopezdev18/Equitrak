@@ -1,6 +1,7 @@
 import type { Alquiler, LineaDeAlquiler } from '@equitrak/shared'
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { esperarAviso } from '../../test/avisos.ts'
 import { alquiler, bodiesSentTo, dia, renderAlquileresRoute } from './testing.tsx'
 
 const [excavadora, compactadora] = alquiler.lineas
@@ -155,11 +156,9 @@ describe('Registrar la devolución de una línea', () => {
     await user.type(within(formulario).getByLabelText('Nota (opcional)'), 'Llanta ponchada.')
     await user.click(within(formulario).getByRole('button', { name: 'Confirmar devolución' }))
 
-    expect(
-      await screen.findByText(
-        `Devolución registrada: ${nombreExcavadora} quedó en mantenimiento en la bodega. Cargo por retraso: L 13,500.00.`,
-      ),
-    ).toHaveAttribute('role', 'status')
+    await esperarAviso(
+      `Devolución registrada: ${nombreExcavadora} quedó en mantenimiento en la bodega. Cargo por retraso: L 13,500.00.`,
+    )
     expect(bodiesSentTo(fetchSpy, devolucionUrl)).toEqual([
       { condicion: 'con_danos', nota: 'Llanta ponchada.' },
     ])
@@ -206,7 +205,7 @@ describe('Registrar la devolución de una línea', () => {
     expect(await within(linea).findByRole('alert')).toHaveTextContent('La línea ya se devolvió.')
   })
 
-  it('DEV-10: devolver la última línea anuncia la factura emitida y el detalle la enlaza', async () => {
+  it('DEV-10: devolver la última línea anuncia la factura emitida, con su enlace, y el detalle la enlaza', async () => {
     const soloCompactadora = conLineas(entregado.lineas[1])
     const devuelto: Alquiler = {
       ...soloCompactadora,
@@ -235,11 +234,13 @@ describe('Registrar la devolución de una línea', () => {
     await user.click(within(formulario).getByRole('radio', { name: 'En buen estado' }))
     await user.click(within(formulario).getByRole('button', { name: 'Confirmar devolución' }))
 
-    expect(
-      await screen.findByText(
-        'Devolución registrada: COM-001 · Rodo compactador quedó disponible en la bodega. Cargo por retraso: L 0.00. Se emitió la factura EQ-000001.',
-      ),
-    ).toHaveAttribute('role', 'status')
+    const avisos = await esperarAviso(
+      'Devolución registrada: COM-001 · Rodo compactador quedó disponible en la bodega. Cargo por retraso: L 0.00. Se emitió la factura EQ-000001.',
+    )
+    expect(within(avisos).getByRole('link', { name: 'Ver la factura EQ-000001' })).toHaveAttribute(
+      'href',
+      '/facturas/5',
+    )
     expect(await screen.findByRole('link', { name: 'EQ-000001' })).toHaveAttribute(
       'href',
       '/facturas/5',

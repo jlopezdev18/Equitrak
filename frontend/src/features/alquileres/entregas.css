@@ -78,13 +78,6 @@
   margin: 0;
 }
 
-/* Región viva del aviso: siempre presente, aunque esté vacía, para que se anuncie. */
-.alquileres .alquileres-entregas .alquileres-status {
-  margin: var(--space-2) 0 0;
-  color: var(--color-primary-dark);
-  font-weight: 600;
-}
-
 /* Breakpoints: en móvil, el botón y la confirmación ocupan todo el ancho de la fila. */
 .alquileres .alquileres-entrega > .ui-button,
 .alquileres .alquileres-entregas .alquileres-confirm {

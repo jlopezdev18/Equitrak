@@ -1,6 +1,7 @@
 import type { Alquiler, LineaDeAlquiler } from '@equitrak/shared'
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { esperarAviso } from '../../test/avisos.ts'
 import { alquiler, bodiesSentTo, dia, renderAlquileresRoute } from './testing.tsx'
 
 const [excavadora, compactadora] = alquiler.lineas
@@ -111,11 +112,9 @@ describe('Registrar la entrega de una línea', () => {
     expect(bodiesSentTo(fetchSpy, entregaUrl)).toEqual([])
     await user.click(within(confirmacion).getByRole('button', { name: 'Confirmar entrega' }))
 
-    expect(
-      await screen.findByText(
-        'Entrega registrada: EXC-001 · Excavadora CAT 320 está alquilado en la obra.',
-      ),
-    ).toHaveAttribute('role', 'status')
+    await esperarAviso(
+      'Entrega registrada: EXC-001 · Excavadora CAT 320 está alquilado en la obra.',
+    )
     expect(bodiesSentTo(fetchSpy, entregaUrl)).toEqual([{}])
     const tabla = screen.getByRole('table', { name: 'Líneas del alquiler' })
     await waitFor(() =>
