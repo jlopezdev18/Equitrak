@@ -4,92 +4,11 @@
 }
 
 /* Layout. */
-.personal-page .personal-filter,
 .personal-page .personal-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-
-.personal-page .personal-filter {
-  margin-block-end: var(--space-4);
-}
-
-/* relative: los textos ocultos de los botones se quedan dentro del desplazamiento. */
-.personal-page .personal-table {
-  position: relative;
-  overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: #fff;
-}
-
-.personal-page table {
-  inline-size: 100%;
-  border-collapse: collapse;
-}
-
-.personal-page th,
-.personal-page td {
-  padding: var(--space-3) var(--space-4);
-  text-align: start;
-  vertical-align: middle;
-  border-block-end: 1px solid var(--color-border);
-}
-
-.personal-page tbody tr:last-child td {
-  border-block-end: 0;
-}
-
-.personal-page th {
-  color: var(--color-text-soft);
-  font-size: 0.875rem;
-  font-weight: 600;
-  background: var(--color-background);
-}
-
-/* break-word parte solo lo que no cabe: la tabla se desplaza en vez de cortar palabras. */
-.personal-page td {
-  overflow-wrap: break-word;
-}
-
-.personal-page .personal-nowrap {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Controles. */
-.personal-page .personal-filter a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--target-size);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: var(--color-primary-dark);
-  font-weight: 600;
-  text-decoration: none;
-  background: #fff;
-  transition:
-    background-color var(--personal-motion-duration) ease,
-    border-color var(--personal-motion-duration) ease;
-}
-
-.personal-page .personal-filter a:hover {
-  border-color: var(--color-primary);
-  background: var(--color-background);
-}
-
-.personal-page .personal-filter a[aria-current='page'] {
-  border-color: var(--color-primary);
-  color: #fff;
-  background: var(--color-primary);
-}
-
-.personal-page .personal-filter a[aria-current='page']:hover {
-  border-color: var(--color-primary-dark);
-  background: var(--color-primary-dark);
 }
 
 /* Alta de un empleado. */
@@ -157,15 +76,208 @@
   font-size: 0.875rem;
 }
 
-.personal-page .personal-muted {
-  color: var(--color-muted);
+/* Cuentas pendientes: bloque cálido sobre la lista. */
+.personal-page .personal-pending {
+  margin-block-end: var(--space-5);
+  background: var(--tone-warning-bg);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent),
+    var(--shadow-sm);
+}
+
+.personal-page .personal-pending-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-end: var(--space-2);
+}
+
+.personal-page .personal-pending-header h2 {
+  margin: 0;
+  color: var(--color-primary-dark);
+  font-size: var(--font-size-lg);
+}
+
+.personal-page .personal-pending-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--color-accent-dark);
+}
+
+.personal-page .personal-pending-icon svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.personal-page .personal-pending-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.personal-page .personal-pending-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding-block: var(--space-3);
+  border-block-start: 1px solid color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+
+.personal-page .personal-pending-item:last-child {
+  padding-block-end: 0;
+}
+
+.personal-page .personal-pending-mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  color: var(--tone-accent-text);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  background: var(--tone-accent-bg);
+}
+
+.personal-page .personal-pending-text {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.personal-page .personal-pending-name {
+  font-weight: 600;
+}
+
+.personal-page .personal-pending-email {
+  color: var(--color-text-soft);
+  font-size: var(--font-size-sm);
+}
+
+.personal-page .personal-pending-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.personal-page .personal-pending-more {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  margin-block-start: var(--space-2);
+  color: var(--color-primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+/* Tabla del personal (Tabla compartida). */
+/* relative: los textos ocultos de los botones se quedan dentro del desplazamiento. */
+.personal-page .ui-table {
+  position: relative;
+}
+
+/*
+ * Ancho mínimo, como en la maqueta: en pantallas estrechas la tabla se desliza
+ * en su región en lugar de partir los correos y apilar los botones.
+ */
+.personal-page .ui-table table {
+  min-inline-size: 56rem;
+}
+
+/* break-word, como en VIS-05: el correo se parte solo si no cabe ni deslizando. */
+.personal-page .ui-table-main-text {
+  overflow-wrap: break-word;
+}
+
+.personal-page .ui-table-mark {
+  border-radius: 50%;
+}
+
+.personal-page .personal-member-name {
+  font-weight: 600;
+}
+
+.personal-page .personal-actions-cell {
+  text-align: end;
+}
+
+/* Los botones de una fila, en una sola línea: la tabla se desliza si no caben. */
+.personal-page .personal-actions-cell .personal-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+/* Botones de la fila más compactos que los de un formulario; conservan los 44 px de alto. */
+.personal-page .personal-actions-cell .ui-button {
+  padding-inline: var(--space-3);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.personal-page .personal-actions-cell .ui-button svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.personal-page .personal-actions-cell .personal-confirm {
+  justify-content: flex-end;
+}
+
+/* La pregunta de la confirmación va en su línea, sobre «Generar» y «Cancelar». */
+.personal-page .personal-actions-cell .personal-confirm > :first-child {
+  flex-basis: 100%;
+  max-inline-size: 18rem;
+  margin-inline-start: auto;
+}
+
+/* El rol es una etiqueta sin punto: el punto de color es solo para el estado. */
+.personal-page .personal-role .ui-badge::before {
+  content: none;
+}
+
+/* Rechazar y Desactivar quitan el acceso: van en rojo, también al pasar el puntero. */
+.personal-page .ui-button.personal-action-danger,
+.personal-page .ui-button.personal-action-danger:hover {
+  color: var(--color-error);
+}
+
+.personal-page .ui-button.ui-button-secondary.personal-action-danger:hover {
+  border-color: var(--color-error);
+}
+
+.personal-page .ui-button.ui-button-ghost.personal-action-danger:hover {
+  background: var(--tone-danger-bg);
 }
 
 /* Estados. */
 
 .personal-page .personal-self {
+  display: inline-block;
+  margin-inline-start: var(--space-1);
+  padding: 0.0625rem var(--space-2);
+  border-radius: var(--radius-pill);
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  background: var(--color-surface-highlight);
+}
+
+/* Una cuenta inactiva o rechazada se lee atenuada. */
+.personal-page .personal-row-inactive .personal-member-name,
+.personal-page .personal-row-inactive td:first-of-type {
   color: var(--color-muted);
-  font-size: 0.875rem;
+}
+
+.personal-page .personal-pending-more:hover {
+  color: var(--color-primary-dark);
 }
 
 .personal-page .personal-notice,
@@ -242,21 +354,33 @@
   margin: 0;
 }
 
-/* Pantallas estrechas. */
+/* Pantallas estrechas: cada pendiente es una tarjeta con sus dos botones a lo ancho. */
 @media (max-width: 40rem) {
-  .personal-page th,
-  .personal-page td {
-    padding: var(--space-2) var(--space-3);
+  .personal-page .personal-pending-item {
+    margin-block-start: var(--space-3);
+    padding: var(--space-3);
+    border-block-start: 0;
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
   }
 
-  .personal-page .personal-filter a {
-    flex: 1 1 auto;
-    justify-content: center;
+  .personal-page .personal-pending-item:last-child {
+    padding-block-end: var(--space-3);
+  }
+
+  .personal-page .personal-pending-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    inline-size: 100%;
+  }
+
+  .personal-page .personal-pending-actions .ui-button.ui-button-ghost {
+    border-color: var(--color-border);
+    background: var(--color-surface);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .personal-page .personal-filter a,
   .personal-page .personal-field input {
     transition: none;
   }
