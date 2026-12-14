@@ -145,8 +145,12 @@ pendiente. **Imprimir** saca el comprobante sin la navegación.
   equipo, el tipo (correctiva o preventiva) y describa el trabajo. El equipo
   pasa a **en mantenimiento**. Si tiene reservas próximas, la orden las lista
   para avisar al cliente.
-- **Cerrar orden:** en el detalle de la orden, escriba el **coste final** y
-  cierre. El equipo vuelve a estar **disponible**.
+- **Ver las órdenes:** **Mantenimiento** muestra cada orden como una tarjeta,
+  con su tipo, su equipo y los días que lleva abierta. Si pasa de una semana,
+  los días salen **en rojo**. Las pestañas **Abiertas**, **Cerradas** y
+  **Todas** filtran la lista.
+- **Cerrar orden:** pulse **Cerrar orden** en su tarjeta, o abra su detalle.
+  Escriba el **coste final** y cierre. El equipo vuelve a estar **disponible**.
 
 ## 3. Admin
 
