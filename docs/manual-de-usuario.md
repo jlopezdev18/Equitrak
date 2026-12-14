@@ -201,11 +201,17 @@ ordena pulsando su encabezado:
 - **Utilización:** el porcentaje de días alquilados de cada equipo o categoría
   en un rango de fechas (por defecto, los últimos 30 días).
 - **Ingresos:** lo facturado, el ISV, lo cobrado y el saldo pendiente por mes
-  (por defecto, los últimos 6 meses). No cuenta las facturas anuladas.
+  (por defecto, los últimos 6 meses), con tarjetas de totales, un gráfico de lo
+  facturado y lo cobrado, y una fila **Total** al pie de la tabla. No cuenta las
+  facturas anuladas.
 - **Alquileres vencidos:** las líneas que debían haber vuelto, con el teléfono
   del cliente y los días de atraso.
 - **Equipos en mantenimiento:** las órdenes abiertas y el coste de las cerradas
   por mes.
+
+En Ingresos y en el coste de mantenimiento, los botones **3 meses**, **6 meses**
+y **Este año** cambian el rango sin escribir los meses. **Imprimir** imprime el
+reporte abierto sin la navegación, las pestañas ni los filtros.
 
 ## 4. Mensajes automáticos al cliente
 
