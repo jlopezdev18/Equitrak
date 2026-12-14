@@ -1,0 +1,202 @@
+/*
+ * Gráfico de columnas de dos series (GraficoDeColumnas). El marco de tarjeta
+ * lo da `.reportes-grafico` (reportes.css).
+ *
+ * Colores de las series: azul y naranja de la paleta compartida. Superan las
+ * comprobaciones de la skill `dataviz` sobre blanco (croma, separación para
+ * daltonismo y contraste de 3:1); el verde azulado primario queda por debajo del
+ * croma mínimo y se confundiría con un gris.
+ */
+.reportes .reportes-serie-1 {
+  fill: var(--tone-info-dot);
+}
+
+.reportes .reportes-serie-2 {
+  fill: var(--color-accent);
+}
+
+/* Layout. */
+.reportes .reportes-columnas {
+  --alto-grafico: 15rem;
+}
+
+.reportes .reportes-columnas-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-block-end: var(--space-4);
+}
+
+.reportes .reportes-columnas-titulo {
+  font-weight: 600;
+}
+
+.reportes .reportes-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-soft);
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  list-style: none;
+}
+
+.reportes .reportes-leyenda li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.reportes .reportes-muestra {
+  flex-shrink: 0;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+}
+
+.reportes .reportes-columnas-cuerpo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-3);
+}
+
+/* Eje: cinco marcas a la misma distancia, centradas en su línea de guía. */
+.reportes .reportes-columnas-eje {
+  position: relative;
+  block-size: var(--alto-grafico);
+  min-inline-size: 3.5rem;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.reportes .reportes-columnas-eje span {
+  position: absolute;
+  inset-inline-end: 0;
+  translate: 0 -50%;
+  white-space: nowrap;
+}
+
+.reportes .reportes-columnas-eje span:nth-child(1) {
+  inset-block-start: 0;
+}
+
+.reportes .reportes-columnas-eje span:nth-child(2) {
+  inset-block-start: 25%;
+}
+
+.reportes .reportes-columnas-eje span:nth-child(3) {
+  inset-block-start: 50%;
+}
+
+.reportes .reportes-columnas-eje span:nth-child(4) {
+  inset-block-start: 75%;
+}
+
+.reportes .reportes-columnas-eje span:nth-child(5) {
+  inset-block-start: 100%;
+}
+
+/* Área del gráfico: una columna por grupo, sobre las líneas de guía. */
+.reportes .reportes-columnas-plot {
+  container: reportes-columnas / inline-size;
+  position: relative;
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Guías tenues en 25, 50 y 75 %, y la línea de 0 un tono más oscura. */
+.reportes .reportes-columnas-plot::before {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--alto-grafico);
+  background-image:
+    linear-gradient(var(--color-border-soft), var(--color-border-soft)),
+    linear-gradient(var(--color-border-soft), var(--color-border-soft)),
+    linear-gradient(var(--color-border-soft), var(--color-border-soft)),
+    linear-gradient(var(--color-border-soft), var(--color-border-soft)),
+    linear-gradient(var(--color-border), var(--color-border));
+  background-position:
+    0 0,
+    0 25%,
+    0 50%,
+    0 75%,
+    0 100%;
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
+  content: '';
+}
+
+.reportes .reportes-columna {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+/* Dos columnas de hasta 24 px con 2 px entre ellas; el resto del grupo queda libre. */
+.reportes .reportes-columna-barras {
+  display: block;
+  inline-size: min(70%, 3.125rem);
+  block-size: var(--alto-grafico);
+  overflow: visible;
+  transition: opacity var(--motion-duration) ease;
+}
+
+.reportes .reportes-columna-etiqueta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--color-text-soft);
+  font-size: var(--font-size-xs);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.reportes .reportes-columna-subetiqueta {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+/* Estados: el grupo bajo el puntero se aclara un poco. */
+.reportes .reportes-columna:hover .reportes-columna-barras {
+  opacity: 0.8;
+}
+
+/* Breakpoints: con muchos meses en poco ancho, se lee una etiqueta de cada dos. */
+@container reportes-columnas (max-width: 30rem) {
+  .reportes
+    .reportes-columna:first-child:nth-last-child(n + 7)
+    ~ .reportes-columna:nth-child(even)
+    .reportes-columna-etiqueta {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reportes .reportes-columna-barras {
+    transition: none;
+  }
+}
+
+/* Impresión: las columnas conservan sus colores. */
+@media print {
+  .reportes .reportes-columnas {
+    break-inside: avoid;
+  }
+
+  .reportes .reportes-columnas svg {
+    print-color-adjust: exact;
+  }
+}

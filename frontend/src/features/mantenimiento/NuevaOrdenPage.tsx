@@ -1,6 +1,7 @@
-import { Link, useLoaderData } from 'react-router'
+import { useLoaderData } from 'react-router'
 import AperturaForm from './AperturaForm.tsx'
 import type { opcionesOrdenLoader } from './loaders.ts'
+import PageHeader from '../../components/ui/PageHeader.tsx'
 
 /** Apertura de una orden de mantenimiento preventivo o correctivo sobre un equipo. */
 export default function NuevaOrdenPage() {
@@ -9,11 +10,15 @@ export default function NuevaOrdenPage() {
   return (
     <div className="mantenimiento">
       <title>Abrir orden de mantenimiento — Equitrak</title>
-      <Link className="mantenimiento-back" to="/mantenimiento">
-        Volver a mantenimiento
-      </Link>
-      <h1>Abrir orden de mantenimiento</h1>
-      <AperturaForm equipos={equipos} equipoId={equipoId} />
+      <PageHeader
+        title="Abrir orden de mantenimiento"
+        breadcrumbs={[{ label: 'Mantenimiento', to: '/mantenimiento' }, { label: 'Abrir orden' }]}
+      />
+      <AperturaForm
+        equipos={equipos}
+        equipoId={equipoId}
+        cancelTo={equipoId ? `/equipos/${equipoId}` : '/mantenimiento'}
+      />
     </div>
   )
 }

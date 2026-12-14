@@ -3,12 +3,15 @@ import { consultaPorMesesSchema, hoyEnTegucigalpa, type ConsultaPorMeses } from 
 import { useForm } from 'react-hook-form'
 import { useNavigation, useSearchParams } from 'react-router'
 import { CampoTexto } from './campos.tsx'
+import { atajosDeRango } from './rangos.ts'
 import Button from '../../components/ui/Button.tsx'
+import './FiltrosPorMeses.css'
 
 /**
  * Rango de meses de los reportes de ingresos y de mantenimiento. Valida con el
  * esquema de `shared`, el mismo que la API, y deja la consulta en la URL: el
- * loader la vuelve a pedir.
+ * loader la vuelve a pedir. Los atajos ponen un rango habitual sin escribir los
+ * meses; el que coincide con la consulta mostrada queda marcado.
  */
 export default function FiltrosPorMeses({ consulta }: { consulta: ConsultaPorMeses }) {
   const [, setSearchParams] = useSearchParams()
@@ -22,6 +25,7 @@ export default function FiltrosPorMeses({ consulta }: { consulta: ConsultaPorMes
     values: consulta,
   })
   const loading = useNavigation().state === 'loading'
+  const hoy = hoyEnTegucigalpa()
 
   function consultar({ desde, hasta }: ConsultaPorMeses) {
     setSearchParams({ desde, hasta })
@@ -39,13 +43,27 @@ export default function FiltrosPorMeses({ consulta }: { consulta: ConsultaPorMes
       <CampoTexto
         label="Hasta"
         type="month"
-        max={hoyEnTegucigalpa().slice(0, 7)}
+        max={hoy.slice(0, 7)}
         {...register('hasta')}
         error={errors.hasta?.message}
       />
       <Button type="submit" disabled={loading}>
         Consultar
       </Button>
+      <div className="reportes-atajos" role="group" aria-label="Atajos de rango">
+        {atajosDeRango(hoy).map(({ etiqueta, consulta: rango }) => (
+          <Button
+            key={etiqueta}
+            type="button"
+            variant="secondary"
+            className="reportes-atajo"
+            aria-pressed={rango.desde === consulta.desde && rango.hasta === consulta.hasta}
+            onClick={() => consultar(rango)}
+          >
+            {etiqueta}
+          </Button>
+        ))}
+      </div>
     </form>
   )
 }

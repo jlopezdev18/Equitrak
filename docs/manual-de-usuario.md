@@ -72,9 +72,9 @@ con lector de pantalla.
   **Limpiar filtros** para quitarlas todas. Lo mismo vale en **Clientes** y
   **Alquileres**. En el teléfono, la lista de equipos (y la de facturas) se
   muestra como tarjetas.
-- El detalle de un equipo muestra su estado, su **ubicación declarada**, sus
-  órdenes de mantenimiento y el **historial de estado**: quién cambió qué y
-  cuándo.
+- El detalle de un equipo resume arriba su estado, su tarifa y su **ubicación
+  declarada**. Debajo están el **historial de estado**, una línea de tiempo con
+  quién cambió qué y cuándo, y sus órdenes de mantenimiento.
 
 ### Gestionar equipos
 
@@ -90,7 +90,8 @@ con lector de pantalla.
 - En **Clientes**, **Nuevo cliente**: nombre, tipo (persona o empresa),
   documento, teléfono y dirección. El teléfono recibe los mensajes por WhatsApp.
 - Desde el detalle, **Editar** o **Marcar como inactivo**. Un cliente inactivo
-  no recibe alquileres nuevos; **Reactivar** lo devuelve.
+  no recibe alquileres nuevos; **Reactivar** lo devuelve. El detalle también
+  lista sus alquileres más recientes.
 
 ### Crear una reserva
 
@@ -99,8 +100,8 @@ con lector de pantalla.
 3. En cada **línea**, elija las fechas de inicio y de fin y después el equipo:
    la lista solo ofrece los equipos libres en esas fechas. Use **Añadir equipo**
    para más líneas; cada una puede tener sus propias fechas.
-4. Revise los días, el importe de cada línea y el **total estimado**, y pulse
-   **Reservar**. Se abre el detalle del alquiler, en estado **Reservado**.
+4. Revise los días, el importe de cada línea y el **total estimado** en el
+   **Resumen**, y pulse **Reservar** en la barra del pie. Se abre el detalle del alquiler, en estado **Reservado**.
 
 Si otra persona reservó el mismo equipo en esas fechas mientras tanto, el aviso
 aparece junto a esa línea y no se guarda nada.
@@ -212,11 +213,17 @@ ordena pulsando su encabezado:
 - **Utilización:** el porcentaje de días alquilados de cada equipo o categoría
   en un rango de fechas (por defecto, los últimos 30 días).
 - **Ingresos:** lo facturado, el ISV, lo cobrado y el saldo pendiente por mes
-  (por defecto, los últimos 6 meses). No cuenta las facturas anuladas.
+  (por defecto, los últimos 6 meses), con tarjetas de totales, un gráfico de lo
+  facturado y lo cobrado, y una fila **Total** al pie de la tabla. No cuenta las
+  facturas anuladas.
 - **Alquileres vencidos:** las líneas que debían haber vuelto, con el teléfono
   del cliente y los días de atraso.
 - **Equipos en mantenimiento:** las órdenes abiertas y el coste de las cerradas
   por mes.
+
+En Ingresos y en el coste de mantenimiento, los botones **3 meses**, **6 meses**
+y **Este año** cambian el rango sin escribir los meses. **Imprimir** imprime el
+reporte abierto sin la navegación, las pestañas ni los filtros.
 
 ## 4. Mensajes automáticos al cliente
 

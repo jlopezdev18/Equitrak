@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { requestsTo } from '../../../test/api.ts'
@@ -24,6 +24,31 @@ const codigoRepetido = {
 }
 
 describe('Formulario de equipo', () => {
+  it('FRM-01: agrupa los campos en secciones numeradas, con la tarifa en lempiras y las acciones al pie', async () => {
+    renderEquiposRoute('/equipos/nuevo', {})
+
+    const datos = await screen.findByRole('group', { name: 'Datos del equipo' })
+    for (const etiqueta of ['Categoría', 'Código interno', 'Número de serie', 'Nombre']) {
+      expect(within(datos).getByLabelText(etiqueta)).toBeInTheDocument()
+    }
+    const tarifa = within(screen.getByRole('group', { name: 'Tarifa' })).getByLabelText(
+      'Tarifa diaria (L)',
+    )
+    expect(tarifa).toHaveAttribute('inputmode', 'decimal')
+    expect(screen.getByText('L', { selector: '[aria-hidden="true"]' })).toBeVisible()
+    const acciones = screen.getByRole('group', { name: 'Acciones del formulario' })
+    expect(within(acciones).getByRole('button', { name: 'Registrar equipo' })).toHaveAttribute(
+      'type',
+      'submit',
+    )
+    expect(within(acciones).getByRole('link', { name: 'Cancelar' })).toHaveAttribute(
+      'href',
+      '/equipos',
+    )
+    const migas = screen.getByRole('navigation', { name: 'Migas de pan' })
+    expect(within(migas).getByRole('link', { name: 'Equipos' })).toHaveAttribute('href', '/equipos')
+  })
+
   it('EQU-07: un empleado da de alta el equipo con la tarifa normalizada y abre su detalle', async () => {
     const { user, router, fetchSpy } = renderEquiposRoute('/equipos/nuevo', {
       'POST /api/equipos': { status: 201, body: equipo },

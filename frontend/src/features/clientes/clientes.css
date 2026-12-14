@@ -7,7 +7,6 @@
 /* Layout. */
 .clientes .clientes-actions,
 .clientes .clientes-form,
-.clientes .clientes-details,
 .clientes .clientes-note,
 .clientes .clientes-message:not(:empty) {
   margin-block: 0 var(--space-4);
@@ -34,26 +33,10 @@
   max-inline-size: 40rem;
 }
 
-.clientes .clientes-details {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-3);
-  margin: 0;
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: #fff;
-}
-
-.clientes .clientes-details dt {
-  color: var(--color-muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.clientes .clientes-details dd {
-  margin: var(--space-1) 0 0;
-  overflow-wrap: anywhere;
+/* Formulario del cliente: secciones numeradas en tarjetas y la barra de acciones al pie. */
+.clientes .clientes-form-secciones {
+  gap: var(--space-5);
+  max-inline-size: 56rem;
 }
 
 /* Campos. */
@@ -157,13 +140,6 @@
   border-color: #99cfb8;
   color: #135939;
   background: #ebf7f1;
-}
-
-/* Breakpoints. */
-@media (min-width: 40rem) {
-  .clientes .clientes-details {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

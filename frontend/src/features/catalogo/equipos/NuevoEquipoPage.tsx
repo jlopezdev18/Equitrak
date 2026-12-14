@@ -2,6 +2,7 @@ import type { ValoresEquipo } from '@equitrak/shared'
 import { useLoaderData } from 'react-router'
 import EquipoForm from './EquipoForm.tsx'
 import type { nuevoEquipoLoader } from './loaders.ts'
+import PageHeader from '../../../components/ui/PageHeader.tsx'
 
 const emptyEquipo: ValoresEquipo = {
   categoriaId: '',
@@ -18,8 +19,11 @@ export default function NuevoEquipoPage() {
   return (
     <div className="equipos">
       <title>Nuevo equipo — Equitrak</title>
-      <h1>Nuevo equipo</h1>
-      <p>El equipo queda disponible en la bodega.</p>
+      <PageHeader
+        title="Nuevo equipo"
+        description="El equipo queda disponible en la bodega."
+        breadcrumbs={[{ label: 'Equipos', to: '/equipos' }, { label: 'Nuevo equipo' }]}
+      />
       <EquipoForm
         defaultValues={emptyEquipo}
         categorias={categorias}

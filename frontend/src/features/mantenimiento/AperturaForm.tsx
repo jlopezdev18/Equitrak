@@ -13,12 +13,17 @@ import { toFieldErrors } from '../catalogo/equipos/errores-del-servidor.ts'
 import type { ClientActionResult } from '../clientes/types.ts'
 import { CampoAreaDeTexto, CampoSeleccion } from './campos.tsx'
 import { tipoLabels } from './formato.ts'
+import ActionBar from '../../components/ui/ActionBar.tsx'
 import Button from '../../components/ui/Button.tsx'
+import ButtonLink from '../../components/ui/ButtonLink.tsx'
+import FormSection, { FormSectionFull } from '../../components/ui/FormSection.tsx'
 
 interface AperturaFormProps {
   equipos: EquipoParaOrden[]
   /** Equipo elegido al llegar desde su detalle, como texto del `<select>`. */
   equipoId: string
+  /** Adónde lleva «Cancelar»: el detalle del equipo o la lista de órdenes. */
+  cancelTo: string
 }
 
 /** «EXC-001 · Excavadora CAT 320», con «(en mantenimiento)» si ya lo está. */
@@ -28,11 +33,12 @@ function opcionDelEquipo({ codigoInterno, nombre, estadoFisico }: EquipoParaOrde
 }
 
 /**
- * Formulario para abrir una orden, unido a la action de su ruta. Valida con el
+ * Formulario para abrir una orden, unido a la action de su ruta, en dos
+ * secciones: el equipo y el tipo, y el trabajo a realizar. Valida con el
  * esquema de `shared` y muestra junto a cada campo los errores de la API, como
  * el de un equipo alquilado, con el foco en el primero.
  */
-export default function AperturaForm({ equipos, equipoId }: AperturaFormProps) {
+export default function AperturaForm({ equipos, equipoId, cancelTo }: AperturaFormProps) {
   const result = useActionData<ClientActionResult>()
   const fieldErrors = result?.fieldErrors
   // react-hook-form aplica `errors` y enfoca su primer campo cada vez que cambia su referencia.
@@ -51,7 +57,7 @@ export default function AperturaForm({ equipos, equipoId }: AperturaFormProps) {
 
   return (
     <form
-      className="mantenimiento-form"
+      className="mantenimiento-form mantenimiento-form-secciones"
       aria-label="Abrir orden de mantenimiento"
       noValidate
       onSubmit={handleSubmit((values) =>
@@ -63,42 +69,51 @@ export default function AperturaForm({ equipos, equipoId }: AperturaFormProps) {
           No hay equipos disponibles ni en mantenimiento sin orden: no se puede abrir ninguna.
         </p>
       ) : null}
-      <CampoSeleccion label="Equipo" {...register('equipoId')} error={errors.equipoId?.message}>
-        <option value="">Elija un equipo</option>
-        {equipos.map((equipo) => (
-          <option key={equipo.id} value={String(equipo.id)}>
-            {opcionDelEquipo(equipo)}
-          </option>
-        ))}
-      </CampoSeleccion>
-      <CampoSeleccion label="Tipo" {...register('tipo')} error={errors.tipo?.message}>
-        <option value="">Elija el tipo</option>
-        {tiposMantenimiento.map((tipo) => (
-          <option key={tipo} value={tipo}>
-            {tipoLabels[tipo]}
-          </option>
-        ))}
-      </CampoSeleccion>
-      <CampoAreaDeTexto
-        label="Descripción"
-        {...register('descripcion')}
-        rows={4}
-        placeholder="Ej. Cambio de mangueras hidráulicas…"
-        error={errors.descripcion?.message}
-      />
-      <p className="mantenimiento-hint">
-        El equipo pasará a «En mantenimiento» hasta que se cierre la orden.
-      </p>
+      <FormSection number={1} title="Equipo y tipo de orden">
+        <CampoSeleccion label="Equipo" {...register('equipoId')} error={errors.equipoId?.message}>
+          <option value="">Elija un equipo</option>
+          {equipos.map((equipo) => (
+            <option key={equipo.id} value={String(equipo.id)}>
+              {opcionDelEquipo(equipo)}
+            </option>
+          ))}
+        </CampoSeleccion>
+        <CampoSeleccion label="Tipo" {...register('tipo')} error={errors.tipo?.message}>
+          <option value="">Elija el tipo</option>
+          {tiposMantenimiento.map((tipo) => (
+            <option key={tipo} value={tipo}>
+              {tipoLabels[tipo]}
+            </option>
+          ))}
+        </CampoSeleccion>
+      </FormSection>
+      <FormSection number={2} title="Trabajo a realizar" columns={1}>
+        <CampoAreaDeTexto
+          label="Descripción"
+          {...register('descripcion')}
+          rows={4}
+          placeholder="Ej. Cambio de mangueras hidráulicas…"
+          error={errors.descripcion?.message}
+        />
+        <FormSectionFull>
+          <p className="mantenimiento-hint">
+            El equipo pasará a «En mantenimiento» hasta que se cierre la orden.
+          </p>
+        </FormSectionFull>
+      </FormSection>
       {result?.type === 'error' ? (
         <div className="mantenimiento-message" role="alert">
           {result.message}
         </div>
       ) : null}
-      <div className="mantenimiento-actions">
+      <ActionBar>
         <Button type="submit" disabled={submitting}>
           {submitting ? 'Abriendo…' : 'Abrir orden'}
         </Button>
-      </div>
+        <ButtonLink variant="secondary" to={cancelTo}>
+          Cancelar
+        </ButtonLink>
+      </ActionBar>
     </form>
   )
 }

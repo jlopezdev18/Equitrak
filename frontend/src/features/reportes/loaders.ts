@@ -12,6 +12,7 @@ import {
 } from '@equitrak/shared'
 import type { LoaderFunctionArgs } from 'react-router'
 import { loadJson } from '../clientes/api.ts'
+import { ultimosMeses } from './rangos.ts'
 
 /** Sin consulta válida en la URL: los últimos 30 días, hoy incluido, por equipo. */
 function consultaPorDefecto(): ConsultaUtilizacion {
@@ -35,20 +36,10 @@ export async function utilizacionLoader({ request }: LoaderFunctionArgs) {
   }
 }
 
-/** Sin consulta válida en la URL: los últimos 6 meses, el actual incluido. */
-function ultimosSeisMeses(): ConsultaPorMeses {
-  const [anio, mes] = hoyEnTegucigalpa().split('-').map(Number)
-  const mesDe = (fecha: Date) => fecha.toISOString().slice(0, 7)
-  return {
-    desde: mesDe(new Date(Date.UTC(anio, mes - 6, 1))),
-    hasta: mesDe(new Date(Date.UTC(anio, mes - 1, 1))),
-  }
-}
-
-/** El rango de meses que pide la URL, o los últimos 6 meses si falta o no es válido. */
+/** El rango de meses que pide la URL, o los últimos 6 meses, el actual incluido, si falta o no es válido. */
 export function mesesDeLaUrl(search: URLSearchParams): ConsultaPorMeses {
   const resultado = consultaPorMesesSchema.safeParse(Object.fromEntries(search))
-  return resultado.success ? resultado.data : ultimosSeisMeses()
+  return resultado.success ? resultado.data : ultimosMeses(6)
 }
 
 /** Los ingresos por mes del rango de la URL, con la consulta que los produjo. */

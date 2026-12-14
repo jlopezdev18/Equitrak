@@ -1,92 +1,63 @@
-import { formatearLempiras, type EstadoFisico, type PaginaOrdenes } from '@equitrak/shared'
+import { formatearLempiras, type OrdenMantenimiento, type PaginaOrdenes } from '@equitrak/shared'
 import { useId } from 'react'
 import { Link } from 'react-router'
 import { formatearDia } from '../../alquileres/formato.ts'
 import { estadoOrdenLabels, tipoLabels } from '../../mantenimiento/formato.ts'
-import ButtonLink from '../../../components/ui/ButtonLink.tsx'
+import Badge from '../../../components/ui/Badge.tsx'
+import Card from '../../../components/ui/Card.tsx'
+import CompactList, { CompactListItem } from '../../../components/ui/CompactList.tsx'
+import VisuallyHidden from '../../../components/ui/VisuallyHidden.tsx'
 
-interface OrdenesDeMantenimientoProps {
-  equipoId: number
-  estadoFisico: EstadoFisico
-  ordenes: PaginaOrdenes
+/** «Abierta el 7 dic 2026» o «Del 2 nov 2026 al 4 nov 2026». */
+function fechasDeLaOrden({ fechaApertura, fechaCierre }: OrdenMantenimiento): string {
+  return fechaCierre
+    ? `Del ${formatearDia(fechaApertura)} al ${formatearDia(fechaCierre)}`
+    : `Abierta el ${formatearDia(fechaApertura)}`
 }
 
 /**
- * Órdenes de mantenimiento del equipo, de la abierta más recientemente a la más
- * antigua, cada una enlazada a su detalle. Ofrece abrir una con el equipo ya
- * elegido si puede recibirla: disponible, o en mantenimiento sin orden abierta,
- * como uno devuelto con daños.
+ * Órdenes de mantenimiento del equipo como lista compacta, de la abierta más
+ * recientemente a la más antigua, cada una enlazada a su detalle. La acción de
+ * abrir una nueva está en la cabecera del detalle.
  */
-export default function OrdenesDeMantenimiento({
-  equipoId,
-  estadoFisico,
-  ordenes,
-}: OrdenesDeMantenimientoProps) {
+export default function OrdenesDeMantenimiento({ ordenes }: { ordenes: PaginaOrdenes }) {
   const headingId = useId()
   const { datos, total } = ordenes
-  const tieneAbierta = datos.some(({ estado }) => estado === 'abierta')
-  const admiteOrden =
-    estadoFisico === 'disponible' || (estadoFisico === 'en_mantenimiento' && !tieneAbierta)
 
   return (
-    <section className="equipos-section" aria-labelledby={headingId}>
+    <Card className="equipos-card" aria-labelledby={headingId}>
       <h2 id={headingId}>Órdenes de mantenimiento</h2>
       {datos.length === 0 ? (
         <p>Este equipo no tiene órdenes de mantenimiento.</p>
       ) : (
-        <div
-          className="equipos-table"
-          role="region"
-          aria-label="Tabla de órdenes de mantenimiento"
-          tabIndex={0}
-        >
-          <table>
-            <caption className="visually-hidden">Órdenes de mantenimiento</caption>
-            <thead>
-              <tr>
-                <th scope="col">N.º</th>
-                <th scope="col">Tipo</th>
-                <th scope="col">Descripción</th>
-                <th scope="col">Estado</th>
-                <th scope="col">Apertura</th>
-                <th scope="col">Cierre</th>
-                <th scope="col" className="equipos-amount">
-                  Coste
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {datos.map((orden) => (
-                <tr key={orden.id}>
-                  <td className="equipos-nowrap">
-                    <Link to={`/mantenimiento/${orden.id}`}>{`n.º ${orden.id}`}</Link>
-                  </td>
-                  <td>{tipoLabels[orden.tipo]}</td>
-                  <td className="equipos-wrap">{orden.descripcion}</td>
-                  <td>{estadoOrdenLabels[orden.estado]}</td>
-                  <td className="equipos-nowrap">{formatearDia(orden.fechaApertura)}</td>
-                  <td className="equipos-nowrap">
-                    {orden.fechaCierre ? formatearDia(orden.fechaCierre) : '—'}
-                  </td>
-                  <td className="equipos-amount equipos-nowrap">
-                    {orden.costo ? formatearLempiras(orden.costo) : '—'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <CompactList aria-labelledby={headingId}>
+          {datos.map((orden) => (
+            <CompactListItem
+              key={orden.id}
+              title={<Link to={`/mantenimiento/${orden.id}`}>{`Orden n.º ${orden.id}`}</Link>}
+              aside={
+                <>
+                  <Badge tone={orden.estado === 'abierta' ? 'warning' : 'success'}>
+                    {estadoOrdenLabels[orden.estado]}
+                  </Badge>
+                  {orden.costo ? (
+                    <span>
+                      <VisuallyHidden>Coste: </VisuallyHidden>
+                      {formatearLempiras(orden.costo)}
+                    </span>
+                  ) : null}
+                </>
+              }
+            >
+              <span>{`${tipoLabels[orden.tipo]} · ${orden.descripcion}`}</span>
+              <span>{fechasDeLaOrden(orden)}</span>
+            </CompactListItem>
+          ))}
+        </CompactList>
       )}
       {total > datos.length ? (
         <p className="equipos-hint">{`Se muestran las ${datos.length} más recientes de ${total}.`}</p>
       ) : null}
-      {admiteOrden ? (
-        <div className="equipos-actions">
-          <ButtonLink to={`/mantenimiento/nueva?equipo=${equipoId}`}>
-            Abrir orden de mantenimiento
-          </ButtonLink>
-        </div>
-      ) : null}
-    </section>
+    </Card>
   )
 }
