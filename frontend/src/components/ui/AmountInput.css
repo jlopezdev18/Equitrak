@@ -1,0 +1,28 @@
+/*
+ * Campo de importe con el prefijo «L» (AmountInput). El selector del campo lleva
+ * tres clases para ganar al relleno de los campos de cada sección, como
+ * `.equipos .equipos-field input`.
+ */
+
+/* Layout. */
+.ui-amount-input {
+  position: relative;
+  display: block;
+}
+
+.ui-amount-input-prefix {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--space-3);
+  display: flex;
+  align-items: center;
+  color: var(--color-muted);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Campos. */
+.ui-amount-input.ui-amount-input .ui-amount-input-control {
+  padding-inline-start: calc(var(--space-3) + 1.25rem);
+  font-variant-numeric: tabular-nums;
+}
