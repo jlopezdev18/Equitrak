@@ -1,8 +1,7 @@
 import { formatearLempiras } from '@equitrak/shared'
 import { useId } from 'react'
-import { Link, useFetcher, useLoaderData } from 'react-router'
+import { Link, useLoaderData } from 'react-router'
 import { formatearDia } from '../alquileres/formato.ts'
-import type { ClientActionResult } from '../clientes/types.ts'
 import Badge from '../../components/ui/Badge.tsx'
 import PageHeader from '../../components/ui/PageHeader.tsx'
 import CierreForm from './CierreForm.tsx'
@@ -13,12 +12,11 @@ import ReservasAfectadas from './ReservasAfectadas.tsx'
 /**
  * Detalle de una orden de mantenimiento. Mientras está abierta, avisa de las
  * reservas próximas de su equipo y ofrece cerrarla con su coste final. El
- * fetcher del cierre y su región viva son de la página, así que el aviso se
- * anuncia aunque el formulario desaparezca al recargar la orden cerrada.
+ * cierre lo confirma un aviso del layout, que sigue aunque el formulario
+ * desaparezca al recargar la orden cerrada.
  */
 export default function OrdenDetallePage() {
   const orden = useLoaderData<typeof ordenLoader>()
-  const fetcher = useFetcher<ClientActionResult>()
   const cierreId = useId()
   const titulo = `Orden de mantenimiento n.º ${orden.id}`
   const abierta = orden.estado === 'abierta'
@@ -86,12 +84,9 @@ export default function OrdenDetallePage() {
       {abierta ? (
         <section className="mantenimiento-section" aria-labelledby={cierreId}>
           <h2 id={cierreId}>Cerrar orden</h2>
-          <CierreForm fetcher={fetcher} labelledBy={cierreId} />
+          <CierreForm labelledBy={cierreId} />
         </section>
       ) : null}
-      <p className="mantenimiento-status" role="status">
-        {fetcher.data?.type === 'success' ? fetcher.data.message : null}
-      </p>
     </div>
   )
 }

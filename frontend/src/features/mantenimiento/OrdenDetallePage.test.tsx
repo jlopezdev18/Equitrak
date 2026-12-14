@@ -1,6 +1,7 @@
 import type { DetalleOrden } from '@equitrak/shared'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { esperarAviso } from '../../test/avisos.ts'
 import { bodiesSentTo, ordenAbierta, ordenCerrada, renderMantenimientoRoute } from './testing.tsx'
 
 /** Pares término-definición de la ficha de la orden. */
@@ -112,19 +113,23 @@ describe('Detalle de una orden de mantenimiento', () => {
     await user.type(await screen.findByLabelText('Coste final (L)'), '2,500')
     await user.click(screen.getByRole('button', { name: 'Cerrar orden' }))
 
+    const avisos = await esperarAviso('Orden cerrada: el equipo vuelve a estar disponible.')
     expect(
-      await screen.findByText('Orden cerrada: el equipo vuelve a estar disponible.'),
-    ).toHaveAttribute('role', 'status')
+      within(avisos).getByRole('link', { name: 'Ver el equipo EXC-001 · Excavadora CAT 320' }),
+    ).toHaveAttribute('href', `/equipos/${ordenAbierta.equipoId}`)
     expect(bodiesSentTo(fetchSpy, 'POST', '/api/ordenes-mantenimiento/3/cierre')).toEqual([
       { costo: '2500.00' },
     ])
-    expect(ficha()).toEqual(
-      expect.arrayContaining([
-        ['Estado', 'Cerrada'],
-        ['Cerrada el', '9 dic 2026'],
-        ['Cerrada por', 'Ana López'],
-        ['Coste final', 'L 2,500.00'],
-      ]),
+    // El aviso llega con la action; la orden cerrada, al volver a cargar el detalle.
+    await waitFor(() =>
+      expect(ficha()).toEqual(
+        expect.arrayContaining([
+          ['Estado', 'Cerrada'],
+          ['Cerrada el', '9 dic 2026'],
+          ['Cerrada por', 'Ana López'],
+          ['Coste final', 'L 2,500.00'],
+        ]),
+      ),
     )
     expect(screen.queryByRole('form', { name: 'Cerrar orden' })).not.toBeInTheDocument()
   })

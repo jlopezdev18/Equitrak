@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { esperarAviso } from '../../test/avisos.ts'
 import { bodiesSentTo, opciones, ordenAbierta, renderMantenimientoRoute } from './testing.tsx'
 
 const conOpciones = { 'GET /api/ordenes-mantenimiento/opciones': { status: 200, body: opciones } }
@@ -79,6 +80,23 @@ describe('Abrir una orden de mantenimiento', () => {
     expect(bodiesSentTo(fetchSpy, 'POST', '/api/ordenes-mantenimiento')).toEqual([
       { equipoId: 5, tipo: 'correctiva', descripcion: 'Cambio de mangueras hidráulicas' },
     ])
+  })
+
+  it('AVI-02: confirma la orden abierta con un aviso', async () => {
+    const { user } = renderMantenimientoRoute('/mantenimiento/nueva', {
+      ...conOpciones,
+      'POST /api/ordenes-mantenimiento': { status: 201, body: ordenAbierta },
+      'GET /api/ordenes-mantenimiento/3': { status: 200, body: ordenAbierta },
+    })
+
+    await user.selectOptions(await screen.findByLabelText('Equipo'), 'EXC-001 · Excavadora CAT 320')
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'Correctiva')
+    await user.type(screen.getByLabelText('Descripción'), 'Cambio de mangueras hidráulicas')
+    await user.click(screen.getByRole('button', { name: 'Abrir orden' }))
+
+    await esperarAviso(
+      'Orden n.º 3 abierta: EXC-001 · Excavadora CAT 320 queda en mantenimiento hasta cerrarla.',
+    )
   })
 
   it('MAN-07: exige cada campo junto a él, enfoca el primero y no llama a la API', async () => {

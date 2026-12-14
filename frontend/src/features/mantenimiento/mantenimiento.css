@@ -285,13 +285,6 @@
   color: #604421;
 }
 
-/* Región viva del aviso de cierre: siempre presente, aunque esté vacía, para que se anuncie. */
-.mantenimiento .mantenimiento-status {
-  margin: var(--space-2) 0 0;
-  color: var(--color-primary-dark);
-  font-weight: 600;
-}
-
 /*
  * Transiciones entre pestañas: React pone estas clases en los <ViewTransition> de
  * OrdenesPage. Los pseudoelementos cuelgan de la raíz del documento y no heredan

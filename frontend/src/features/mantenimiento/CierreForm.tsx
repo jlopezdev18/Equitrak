@@ -2,15 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { cierreOrdenSchema, type DatosCierre, type ValoresCierre } from '@equitrak/shared'
 import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
-import type { FetcherWithComponents } from 'react-router'
+import { useFetcher } from 'react-router'
 import { toFieldErrors } from '../catalogo/equipos/errores-del-servidor.ts'
 import type { ClientActionResult } from '../clientes/types.ts'
 import { CampoTexto } from './campos.tsx'
 import Button from '../../components/ui/Button.tsx'
 
 interface CierreFormProps {
-  /** Fetcher del detalle: su aviso sobrevive al formulario, que desaparece al cerrar la orden. */
-  fetcher: FetcherWithComponents<ClientActionResult>
   labelledBy: string
 }
 
@@ -18,7 +16,8 @@ interface CierreFormProps {
  * Cierre de la orden con su coste final, enviado a la action del detalle sin
  * navegar. Acepta el coste con comas en los miles y lo envía con 2 decimales.
  */
-export default function CierreForm({ fetcher, labelledBy }: CierreFormProps) {
+export default function CierreForm({ labelledBy }: CierreFormProps) {
+  const fetcher = useFetcher<ClientActionResult>()
   const result = fetcher.data
   const fieldErrors = result?.fieldErrors
   // react-hook-form aplica `errors` y enfoca su primer campo cada vez que cambia su referencia.
