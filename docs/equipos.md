@@ -117,9 +117,15 @@ Viven en `frontend/src/features/catalogo/equipos/` y sustituyen la página
 provisional de Equipos. Los datos llegan con loaders y se guardan con actions
 (ADR 0007).
 
-- `/equipos`: tabla con código, nombre, categoría, número de serie, tarifa
-  diaria en lempiras y estado mostrado. La búsqueda, los filtros de categoría y
-  estado y la página están en la URL. Enlaza a «Categorías» y a «Nuevo equipo».
+- `/equipos`: tabla con el equipo (sus iniciales, el nombre y el código debajo),
+  la categoría, el número de serie, la tarifa diaria en lempiras y el estado
+  mostrado. En el teléfono (menos de 40rem), tarjetas con el nombre, el código y
+  la categoría, el estado y la tarifa por día, con el mismo enlace al detalle.
+  La búsqueda, los filtros de categoría y estado y la página están en la URL;
+  los filtros aplicados se ven como chips que se quitan uno a uno o con
+  «Limpiar filtros». Sin equipos, un estado vacío ofrece registrar el primero o
+  ver todos. Enlaza a «Categorías» y a «Nuevo equipo». Usa los componentes de
+  listas de `components/ui` ([layout.md](layout.md), sección 3).
 - `/equipos/nuevo` y `/equipos/:id/editar`: formulario con react-hook-form y
   `equipoSchema`. Envía los valores ya normalizados. Los errores, locales o de
   la API, aparecen junto a su campo con `aria-describedby` y el foco pasa al
@@ -142,22 +148,25 @@ la API, en
 [seguimiento/index.test.ts](../backend/src/modules/seguimiento/index.test.ts) y
 [equipos.test.ts](../shared/src/equipos.test.ts).
 
-| ID     | Acción o condición                                         | Resultado observable                                                                                      |
-| ------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| EQU-01 | Abrir `/equipos`.                                          | Tabla con código, nombre, categoría, serie, tarifa `L 4,500.00` y estado; el nombre abre el detalle.      |
-| EQU-02 | Abrir la lista sin equipos.                                | «Aún no hay equipos registrados.» sin tabla.                                                              |
-| EQU-03 | Buscar `EXC`.                                              | La URL pasa a `?busqueda=EXC` y la lista muestra las coincidencias o un aviso.                            |
-| EQU-04 | Elegir una categoría y un estado, y buscar.                | La URL y la petición llevan `?categoria=1&estado=en_mantenimiento`; solo aparecen esos equipos.           |
-| EQU-05 | Pulsar «Siguiente» con más de 20 resultados.               | Se muestra la página 2 de N y se conservan los filtros.                                                   |
-| EQU-06 | Pulsar «Nuevo equipo», o seguir «Categorías».              | Se abre el formulario vacío, o la vista de categorías.                                                    |
-| EQU-07 | Un empleado da de alta un equipo con la tarifa `4,500`.    | Se envía `4500.00` y se abre el detalle; sin categorías, el formulario avisa que un admin debe crearlas.  |
-| EQU-08 | Enviar el formulario vacío.                                | Cada campo muestra su error, asociado con `aria-describedby`; el foco pasa a Categoría.                   |
-| EQU-09 | Registrar un código interno que ya existe, o sin conexión. | «Ya existe un equipo con este código interno.» junto al campo, con el foco en él; o el aviso de conexión. |
-| EQU-10 | Un empleado edita un equipo, o pulsa «Cancelar».           | La tarifa es de solo lectura con su nota; al guardar vuelve al detalle con el cambio.                     |
-| EQU-11 | El admin cambia la tarifa diaria.                          | La tarifa es editable y se envía con 2 decimales.                                                         |
-| EQU-12 | La API rechaza el cambio de tarifa (403).                  | «Solo un admin puede cambiar la tarifa diaria.» junto a la tarifa, con el foco en ella.                   |
-| EQU-13 | Abrir el detalle de un equipo.                             | Código, serie, categoría, tarifa en lempiras, estado, ubicación declarada y fecha de alta, con «Editar».  |
-| EQU-14 | Abrir un equipo que no existe, o con la sesión caducada.   | «Equipo no encontrado» dentro del layout; o la vista pasa a `/login`.                                     |
+| ID     | Acción o condición                                                                 | Resultado observable                                                                                                                        |
+| ------ | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| EQU-01 | Abrir `/equipos`.                                                                  | Tabla con el equipo (nombre y código), categoría, serie, tarifa `L 4,500.00` y estado; el nombre abre el detalle.                           |
+| EQU-02 | Abrir la lista sin equipos.                                                        | «Aún no hay equipos registrados.» en la región `status`, sin tabla, y «Registrar el primer equipo».                                         |
+| EQU-03 | Buscar `EXC`.                                                                      | La URL pasa a `?busqueda=EXC` y la lista muestra las coincidencias, o «Sin resultados» con «Ver todos los equipos».                         |
+| EQU-04 | Elegir una categoría y un estado, y buscar.                                        | La URL y la petición llevan `?categoria=1&estado=en_mantenimiento`; solo aparecen esos equipos.                                             |
+| EQU-05 | Pulsar «Siguiente» con más de 20 resultados.                                       | «Mostrando 1–20 de 45», la página actual con `aria-current="page"`; se muestra la página 2 de N y se conservan los filtros.                 |
+| EQU-06 | Pulsar «Nuevo equipo», o seguir «Categorías».                                      | Se abre el formulario vacío, o la vista de categorías.                                                                                      |
+| EQU-07 | Un empleado da de alta un equipo con la tarifa `4,500`.                            | Se envía `4500.00` y se abre el detalle; sin categorías, el formulario avisa que un admin debe crearlas.                                    |
+| EQU-08 | Enviar el formulario vacío.                                                        | Cada campo muestra su error, asociado con `aria-describedby`; el foco pasa a Categoría.                                                     |
+| EQU-09 | Registrar un código interno que ya existe, o sin conexión.                         | «Ya existe un equipo con este código interno.» junto al campo, con el foco en él; o el aviso de conexión.                                   |
+| EQU-10 | Un empleado edita un equipo, o pulsa «Cancelar».                                   | La tarifa es de solo lectura con su nota; al guardar vuelve al detalle con el cambio.                                                       |
+| EQU-11 | El admin cambia la tarifa diaria.                                                  | La tarifa es editable y se envía con 2 decimales.                                                                                           |
+| EQU-12 | La API rechaza el cambio de tarifa (403).                                          | «Solo un admin puede cambiar la tarifa diaria.» junto a la tarifa, con el foco en ella.                                                     |
+| EQU-13 | Abrir el detalle de un equipo.                                                     | Código, serie, categoría, tarifa en lempiras, estado, ubicación declarada y fecha de alta, con «Editar».                                    |
+| EQU-14 | Abrir un equipo que no existe, o con la sesión caducada.                           | «Equipo no encontrado» dentro del layout; o la vista pasa a `/login`.                                                                       |
+| EQU-15 | Abrir la lista con búsqueda, categoría y estado, y quitar el chip de la categoría. | Chips «Búsqueda: EXC», «Categoría: Excavadoras» y «Estado: Disponible»; quitar uno lo quita de la URL (y de `pagina`) y actualiza la lista. |
+| EQU-16 | Pulsar «Limpiar filtros».                                                          | La URL queda sin filtros, los campos vacíos y la lista completa.                                                                            |
+| EQU-17 | Abrir la lista en un teléfono (375 px).                                            | Tarjetas con el nombre, «EXC-001 · Excavadoras», el estado y `L 4,500.00 / día`; el nombre abre el detalle.                                 |
 
 La API se prueba contra PostgreSQL real: alta por un empleado con el estado
 inicial y el historial a su nombre, 400 por campo, 400 si la categoría no

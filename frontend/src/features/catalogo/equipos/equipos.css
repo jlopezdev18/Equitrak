@@ -5,21 +5,11 @@
  */
 
 /* Layout. */
-.equipos .equipos-header,
-.equipos .equipos-search,
 .equipos .equipos-form,
 .equipos .equipos-details,
 .equipos .equipos-table,
 .equipos .equipos-pagination {
   margin-block: 0 var(--space-4);
-}
-
-.equipos .equipos-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
 }
 
 .equipos .equipos-actions {
@@ -56,7 +46,6 @@
   max-inline-size: 40rem;
 }
 
-.equipos .equipos-search,
 .equipos .equipos-details {
   display: grid;
   grid-template-columns: 1fr;
@@ -65,10 +54,6 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: #fff;
-}
-
-.equipos .equipos-search {
-  align-items: end;
 }
 
 .equipos .equipos-details dt {
@@ -82,7 +67,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Tabla y paginación. */
+/* Tablas y paginación del detalle; la lista usa Tabla y Paginacion de components/ui. */
 .equipos .equipos-table {
   overflow-x: auto;
   border: 1px solid var(--color-border);
@@ -265,10 +250,6 @@
 
 /* Breakpoints. */
 @media (min-width: 48rem) {
-  .equipos .equipos-search {
-    grid-template-columns: minmax(0, 1fr) 12rem 12rem auto;
-  }
-
   .equipos .equipos-details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
