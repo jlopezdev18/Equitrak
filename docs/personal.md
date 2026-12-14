@@ -97,7 +97,9 @@ en un empleado sin correo. `limite` va de 1 a
 - Un empleado que abre `/personal` ve «Acceso denegado»: `RequireAdmin` no
   muestra la ruta hija, así que el 403 de su loader no llega a verse.
 - El filtro «Todo el personal» / «Cuentas pendientes» son enlaces con
-  `aria-current="page"` en el activo. La paginación conserva el filtro.
+  `aria-current="page"` en el activo. La paginación (`Paginacion`, compartida)
+  conserva el filtro. Sin miembros, un estado vacío lo explica; sin cuentas
+  pendientes, ofrece «Ver todo el personal».
 - **Crear empleado** abre un formulario sobre la lista, con el foco en «Nombre y
   apellido» (`NuevoEmpleado.tsx` y `EmpleadoForm.tsx`). Valida con
   `nuevoEmpleadoSchema`, muestra junto a cada campo los errores locales y los de
@@ -136,8 +138,8 @@ Automatizados en
 | ------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | PER-01 | El admin abre `/personal`.                                      | Tabla con nombre, correo, teléfono, rol, estado y acciones; Personal marcado en la navegación.                      |
 | PER-02 | Usar el filtro «Cuentas pendientes».                            | Se pide `?estado=pendiente`, el filtro queda marcado y solo aparecen las pendientes.                                |
-| PER-03 | No hay cuentas pendientes.                                      | Aviso «No hay cuentas pendientes.» en lugar de la tabla.                                                            |
-| PER-04 | Más de una página.                                              | «Página 1 de 3»; «Siguiente» pide la página 2 y conserva el filtro.                                                 |
+| PER-03 | No hay cuentas pendientes.                                      | Aviso «No hay cuentas pendientes.» en lugar de la tabla, con «Ver todo el personal».                                |
+| PER-04 | Más de una página.                                              | «Mostrando 1–20 de 45» y «Página 1 de 3»; «Siguiente» pide la página 2 y conserva el filtro.                        |
 | PER-05 | Aprobar una cuenta.                                             | `POST …/aprobacion` con `aprobar`, aviso de cuenta aprobada y la lista se vuelve a cargar.                          |
 | PER-06 | Rechazar una cuenta.                                            | `POST …/aprobacion` con `rechazar`; la fila pasa a «Rechazada» y solo ofrece «Aprobar».                             |
 | PER-07 | Ver las filas de un empleado y de otro admin.                   | Ninguna ofrece «Hacer admin» ni «Hacer empleado»; las dos ofrecen «Desactivar».                                     |
