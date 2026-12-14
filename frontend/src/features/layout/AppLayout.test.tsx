@@ -5,7 +5,7 @@ import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../../routes.tsx'
-import { account, mockApi, requestsTo } from '../../test/api.ts'
+import { account, dashboardHeading, mockApi, requestsTo } from '../../test/api.ts'
 import { simularTransicionesDeVista } from '../../test/viewTransition.ts'
 
 afterEach(() => {
@@ -50,7 +50,9 @@ async function renderWithSession(path = '/dashboard', sessionAccount: object = a
 describe('Layout de la aplicación', () => {
   it('APP-01: muestra el menú de la cuenta y la navegación principal', async () => {
     await renderWithSession()
-    const header = screen.getByRole('banner')
+    // jsdom también da el rol banner al `header` de PageHeader, aunque esté dentro
+    // de `main`; en el navegador, el único banner es la barra lateral, la primera.
+    const [header] = screen.getAllByRole('banner')
     const profile = within(header).getByRole('button', { name: 'Cuenta de Ana López' })
     expect(profile).toHaveTextContent('AL')
     expect(profile).toHaveAttribute('aria-expanded', 'false')
@@ -58,7 +60,7 @@ describe('Layout de la aplicación', () => {
     const links = within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link')
     expect(links.map((link) => link.textContent)).toEqual(sections)
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: dashboardHeading })).toBeInTheDocument()
   })
 
   it.each(sections.slice(1))(
@@ -151,7 +153,7 @@ describe('Layout de la aplicación', () => {
     const { user } = await renderWithSession()
     const menu = screen.getByRole('button', { name: 'Menú' })
     await user.click(menu)
-    await user.click(screen.getByRole('heading', { level: 1, name: 'Dashboard' }))
+    await user.click(screen.getByRole('heading', { level: 1, name: dashboardHeading }))
     expect(menu).toHaveAttribute('aria-expanded', 'false')
   })
 
@@ -189,19 +191,19 @@ describe('Layout de la aplicación', () => {
   })
 
   it.each([
-    ['/dashboard', 'Equipos'],
-    ['/equipos', 'Alquileres'],
-    ['/alquileres', 'Dashboard'],
+    ['/dashboard', 'Equipos', 'Equipos'],
+    ['/equipos', 'Alquileres', 'Alquileres'],
+    ['/alquileres', 'Dashboard', dashboardHeading],
   ])(
     'APP-09: desde %s, elegir %s en el menú cambia al instante, sin transición de vista',
-    async (path, section) => {
+    async (path, section, heading) => {
       const { user } = await renderWithSession(path)
       const link = screen.getByRole('link', { name: section })
       const startViewTransition = simularTransicionesDeVista()
 
       await user.click(link)
 
-      expect(await screen.findByRole('heading', { level: 1, name: section })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
       // Mientras dura una transición de vista, el navegador descarta los clics.
       expect(startViewTransition).not.toHaveBeenCalled()
     },
@@ -239,7 +241,7 @@ describe('Layout de la aplicación', () => {
     const { user } = await renderWithSession()
     const profile = screen.getByRole('button', { name: 'Cuenta de Ana López' })
     await user.click(profile)
-    await user.click(screen.getByRole('heading', { level: 1, name: 'Dashboard' }))
+    await user.click(screen.getByRole('heading', { level: 1, name: dashboardHeading }))
     expect(profile).toHaveAttribute('aria-expanded', 'false')
   })
 
