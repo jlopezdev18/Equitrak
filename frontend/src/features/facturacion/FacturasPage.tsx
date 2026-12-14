@@ -3,15 +3,19 @@ import { FileText } from 'lucide-react'
 import { Link, useLoaderData, useSearchParams } from 'react-router'
 import { formatearDia } from '../alquileres/formato.ts'
 import { useCurrentAccount } from '../auth/session.ts'
+import BarraDeCobro from './BarraDeCobro.tsx'
 import EstadoDeLaFactura from './EstadoDeLaFactura.tsx'
 import FiltroPorPago from './FiltroPorPago.tsx'
-import { contarFacturas, filtroDePagoDe } from './formato.ts'
+import { contarFacturas, describirCobro, filtroDePagoDe } from './formato.ts'
 import type { facturasLoader } from './loaders.ts'
 import ButtonLink from '../../components/ui/ButtonLink.tsx'
 import EmptyState from '../../components/ui/EmptyState.tsx'
 import ListaDeTarjetas, { TarjetaDeLista } from '../../components/ui/ListaDeTarjetas.tsx'
+import PageHeader from '../../components/ui/PageHeader.tsx'
 import Paginacion from '../../components/ui/Paginacion.tsx'
+import Tabla from '../../components/ui/Tabla.tsx'
 import { usePantallaEstrecha } from '../../components/ui/usePantallaEstrecha.ts'
+import './lista.css'
 
 const caption = 'Facturas emitidas'
 
@@ -24,9 +28,9 @@ const sinFacturas: Record<FiltroDePago | 'todas', string> = {
 }
 
 /**
- * Facturas emitidas, de la más reciente a la más antigua, con su saldo: una
- * tabla en pantallas anchas y tarjetas en el teléfono, con el mismo enlace al
- * detalle. El filtro de pago y la página viven en la URL.
+ * Facturas emitidas, de la más reciente a la más antigua, con cuánto se ha
+ * cobrado de cada una: una tabla en pantallas anchas y tarjetas en el teléfono,
+ * con el mismo enlace al detalle. Las pestañas de pago y la página viven en la URL.
  */
 export default function FacturasPage() {
   const { datos, pagina, limite, total } = useLoaderData<typeof facturasLoader>()
@@ -38,14 +42,16 @@ export default function FacturasPage() {
   return (
     <div className="facturas">
       <title>Facturas — Equitrak</title>
-      <div className="facturas-header">
-        <h1>Facturas</h1>
+      <PageHeader
+        title="Facturas"
+        description="Se emiten al registrar la devolución de un alquiler."
+      >
         {rol === 'admin' ? (
-          <Link className="facturas-link" to="/facturas/tasa-isv">
+          <ButtonLink variant="secondary" to="/facturas/tasa-isv">
             Tasa de ISV
-          </Link>
+          </ButtonLink>
         ) : null}
-      </div>
+      </PageHeader>
       <FiltroPorPago />
       {/* Sin facturas, el aviso visible es el de EmptyState; el estado se sigue anunciando. */}
       <p role="status" className={total === 0 ? 'visually-hidden' : undefined}>
@@ -79,45 +85,45 @@ function SinFacturas({ filtrada }: { filtrada: boolean }) {
 
 function TablaDeFacturas({ facturas }: { facturas: ResumenFactura[] }) {
   return (
-    <div className="facturas-table" role="region" aria-label={caption} tabIndex={0}>
-      <table>
-        <caption className="visually-hidden">{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Número</th>
-            <th scope="col">Emisión</th>
-            <th scope="col">Cliente</th>
-            <th scope="col">Alquiler</th>
-            <th scope="col" className="facturas-number">
-              Total
+    <Tabla etiqueta="Lista de facturas" titulo={caption}>
+      <thead>
+        <tr>
+          <th scope="col">Número</th>
+          <th scope="col">Emisión</th>
+          <th scope="col">Cliente</th>
+          <th scope="col">Alquiler</th>
+          <th scope="col" className="ui-table-number">
+            Total
+          </th>
+          <th scope="col">Cobro</th>
+          <th scope="col">Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {facturas.map((factura) => (
+          <tr key={factura.id} className={factura.anulada ? 'facturas-fila-anulada' : undefined}>
+            <th scope="row" className="ui-table-nowrap">
+              <Link to={`/facturas/${factura.id}`}>{factura.numero}</Link>
             </th>
-            <th scope="col" className="facturas-number">
-              Saldo
-            </th>
-            <th scope="col">Estado</th>
+            <td className="ui-table-nowrap">{formatearDia(factura.fechaEmision)}</td>
+            <td>{factura.cliente}</td>
+            <td className="ui-table-nowrap">
+              <Link to={`/alquileres/${factura.alquilerId}`}>{`n.º ${factura.alquilerId}`}</Link>
+            </td>
+            <td className="ui-table-number">
+              <TotalDeLaFactura factura={factura} />
+            </td>
+            <td className="facturas-cobro">
+              <TextoDelCobro factura={factura} />
+              {factura.anulada ? null : <BarraDeCobro factura={factura} />}
+            </td>
+            <td>
+              <EstadoDeLaFactura factura={factura} />
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {facturas.map((factura) => (
-            <tr key={factura.id}>
-              <td className="facturas-nowrap">
-                <Link to={`/facturas/${factura.id}`}>{factura.numero}</Link>
-              </td>
-              <td className="facturas-nowrap">{formatearDia(factura.fechaEmision)}</td>
-              <td>{factura.cliente}</td>
-              <td className="facturas-nowrap">
-                <Link to={`/alquileres/${factura.alquilerId}`}>{`n.º ${factura.alquilerId}`}</Link>
-              </td>
-              <td className="facturas-number">{formatearLempiras(factura.total)}</td>
-              <td className="facturas-number">{formatearLempiras(factura.saldo)}</td>
-              <td>
-                <EstadoDeLaFactura factura={factura} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </Tabla>
   )
 }
 
@@ -130,10 +136,30 @@ function TarjetasDeFacturas({ facturas }: { facturas: ResumenFactura[] }) {
           to={`/facturas/${factura.id}`}
           titulo={factura.numero}
           detalle={`${factura.cliente} · ${formatearDia(factura.fechaEmision)}`}
-          estado={<EstadoDeLaFactura factura={factura} />}
-          monto={formatearLempiras(factura.total)}
+          estado={
+            <span className="facturas-tarjeta-estado">
+              <EstadoDeLaFactura factura={factura} />
+              <TextoDelCobro factura={factura} />
+            </span>
+          }
+          monto={<TotalDeLaFactura factura={factura} />}
         />
       ))}
     </ListaDeTarjetas>
+  )
+}
+
+/** El total; tachado si la factura está anulada, porque no se cobra. */
+function TotalDeLaFactura({ factura }: { factura: ResumenFactura }) {
+  const total = formatearLempiras(factura.total)
+  return factura.anulada ? <s>{total}</s> : total
+}
+
+/** «Saldo L 4,000.00 · 65 % cobrado», «Pagada completa» o «No se cobra». */
+function TextoDelCobro({ factura }: { factura: ResumenFactura }) {
+  return (
+    <span className="facturas-cobro-texto" data-pagada={factura.pagada || undefined}>
+      {describirCobro(factura)}
+    </span>
   )
 }
