@@ -1,9 +1,11 @@
 # Reportes
 
-**Cards:** JOS-61 (utilización) y JOS-62 (ingresos, alquileres vencidos y
-equipos en mantenimiento). **Estado:** implementados con pruebas automatizadas;
-revisión visual completada (REP-10 y REP-22, JOS-64); pendiente la de las
-transiciones entre pestañas (REP-24).
+**Cards:** JOS-61 (utilización), JOS-62 (ingresos, alquileres vencidos y
+equipos en mantenimiento) y JOS-82 (presentación: iconos, atajos de rango,
+tarjetas de totales, gráfico de dos series, fila de totales e impresión).
+**Estado:** implementados con pruebas automatizadas; revisión visual completada
+(REP-10 y REP-22, JOS-64; REP-31, JOS-82); pendiente la de las transiciones
+entre pestañas (REP-24).
 
 Solo el admin consulta los reportes. Cada uno tiene su pestaña en `/reportes`.
 Las secciones 1 a 5 describen la utilización y la [sección 6](#6-ingresos-alquileres-vencidos-y-equipos-en-mantenimiento),
@@ -105,8 +107,16 @@ denegado». Los datos llegan con un loader (ADR 0007).
 
 - `/reportes` lleva a `/reportes/utilizacion`. Encima de cada reporte, una
   navegación «Tipos de reporte» con una pestaña por reporte (Utilización,
-  Ingresos, Alquileres vencidos y Equipos en mantenimiento). Son enlaces,
+  Ingresos, Alquileres vencidos y Equipos en mantenimiento), cada una con su
+  icono de `lucide-react`, oculto a los lectores de pantalla. Son enlaces,
   porque cada reporte tiene su URL, y la actual lleva `aria-current="page"`.
+- Junto a las pestañas, el botón **Imprimir** llama a `window.print()` desde su
+  manejador. La versión impresa (`@media print`) deja solo el reporte: sin la
+  barra lateral (`layout.css`), las pestañas ni el botón
+  (`ReportesLayout.css`), los filtros, las flechas de orden ni el enlace del
+  saldo (`reportes.css`). Las tablas muestran todas sus columnas, ningún bloque
+  se parte entre dos hojas y las barras conservan su color
+  (`print-color-adjust: exact`).
 - `/reportes/utilizacion`: «Reporte de utilización».
   - **Formulario** con react-hook-form y `consultaUtilizacionSchema`: Desde,
     Hasta y «Agrupar por» (Equipo o Categoría), y el botón «Consultar». La
@@ -267,7 +277,9 @@ puede leer `facturas`, `pagos` y `ordenes_mantenimiento`.
 Viven en `frontend/src/features/reportes/`, dentro de `RequireAdmin`, con un
 loader cada una (ADR 0007). Reutilizan la tabla ordenable (`TablaOrdenable`) y
 el gráfico de barras, que ahora es genérico (`GraficoDeBarras`: recibe el valor
-de cada barra, la cifra que se lee y el máximo de la escala).
+de cada barra, la cifra que se lee y el máximo de la escala). La tabla admite
+una fila de totales al pie (`pie`), que no se ordena y usa el formato de cada
+columna.
 
 Al cambiar de pestaña, `ReportesLayout` anima el cambio con el componente
 `<ViewTransition>` de React: el subrayado se desliza a la pestaña nueva y el
@@ -280,13 +292,50 @@ reporte se funde con el siguiente. Los filtros no animan nada, y con
     (`?desde=&hasta=`); sin ella, o si no es válida, muestra los **últimos 6
     meses, el actual incluido**. Los errores aparecen junto a su campo, con el
     foco en el primero.
+  - **Atajos de rango** (grupo «Atajos de rango»), bajo los campos: **3 meses**
+    y **6 meses** (los últimos meses, el actual incluido) y **Este año** (de
+    enero al mes actual), calculados con el día de hoy en Tegucigalpa
+    (`rangos.ts`). Cada uno pone su rango en la URL, como «Consultar», y el que
+    coincide con la consulta mostrada lleva `aria-pressed="true"`. El
+    formulario de meses es el mismo en el coste de mantenimiento, así que allí
+    también están.
   - Una región `status` cuenta las facturas vigentes y repite el rango, o avisa
     si no hay ninguna (y entonces no hay totales, gráfico ni tabla).
-  - **Totales del rango:** Facturado, ISV, Cobrado y Saldo pendiente.
-  - **Gráfico** «Facturado por mes», con la escala hasta el mes más alto; al
-    pasar el puntero, lo cobrado.
+  - **Tarjetas de totales** (lista «Totales del rango»), tantas por fila como
+    quepan: **Facturado** («Incluye ISV»); **Cobrado**, con una barra de avance
+    y el porcentaje de lo facturado («92.6 % de lo facturado»); **ISV**, y
+    **Saldo pendiente**, resaltado si es mayor que cero, con el enlace «Ver
+    facturas con saldo pendiente» (`/facturas?pago=pendiente`, todas las
+    facturas con saldo, no solo las del rango). Facturado y Cobrado llevan la
+    muestra del color de su serie en el gráfico. La barra de avance repite el
+    porcentaje escrito, así que está oculta a los lectores de pantalla.
+  - **Gráfico** «Facturado y cobrado por mes» (`GraficoDeColumnas`): columnas
+    verticales de dos series, Facturado y Cobrado, con leyenda, una por mes en
+    orden. El eje va de 0 a un tope redondo en cuatro tramos (`escala.ts`), con
+    las cifras completas por debajo de L 10,000 y abreviadas (`k`, `M`) si el
+    eje llega a esa cifra. Bajo cada grupo, el mes abreviado y, bajo el primero
+    y cada enero, el año; con muchos meses en poco ancho, se lee una etiqueta de
+    cada dos. Al pasar el puntero, cada mes muestra sus dos cifras. Para los
+    lectores de pantalla, el gráfico es una figura con su nombre y la
+    descripción «Gráfico de columnas de Facturado y Cobrado. Las cifras están en
+    la tabla.»: el resto está oculto, así que no repite los datos.
+  - **Colores del gráfico:** Facturado en azul (`--tone-info-dot`) y Cobrado en
+    naranja (`--color-accent`). Superan las comprobaciones del validador de la
+    skill `dataviz` sobre blanco: croma mínimo, separación para daltonismo,
+    separación normal y contraste de 3:1. El verde azulado primario
+    (`--color-primary`) queda por debajo del croma mínimo y se lee como un gris
+    junto al naranja, así que el gráfico no lo usa.
+  - **Marcas:** cada columna tiene hasta 24 px de ancho, el extremo de datos
+    redondeado (4 px) y la base recta sobre la línea de 0, con 2 px de hueco
+    entre las dos del mismo mes. Son SVG con alturas en porcentaje: sin estilos
+    en línea ni librería de gráficos.
   - **Tabla** «Ingresos por mes»: Mes, Facturas, Facturado, ISV, Cobrado y
-    Saldo pendiente, ordenada por mes.
+    Saldo pendiente, ordenada por mes, con la fila **Total** al pie con los
+    totales del rango (los mismos de las tarjetas). Al ordenar, la fila de
+    totales se queda al final.
+  - **Fuera de alcance:** la API no da la tasa de ISV del rango (una factura
+    guarda la suya y puede cambiar entre meses), así que la tarjeta de ISV no
+    la muestra.
 - `/reportes/vencidos`: «Alquileres vencidos». Región `status` con el número de
   líneas vencidas y el día, y la **tabla** «Líneas vencidas»: Cliente (enlace al
   alquiler), Teléfono, Equipo, Obra, Fecha de fin y Días de atraso, de la más
@@ -294,34 +343,44 @@ reporte se funde con el siguiente. Los filtros no animan nada, y con
 - `/reportes/mantenimiento`: «Reporte de mantenimiento», con dos secciones.
   - **Equipos en mantenimiento:** cuántos hay y la tabla con Código, Equipo,
     Orden (enlace a la orden), Tipo, Abierta el y Días en mantenimiento.
-  - **Coste de mantenimiento por mes:** el formulario de meses (solo afecta al
-    coste), una región `status` con las órdenes cerradas, el rango y el coste
+  - **Coste de mantenimiento por mes:** el formulario de meses con sus atajos
+    (solo afecta al coste), una región `status` con las órdenes cerradas, el rango y el coste
     total, y el gráfico y la tabla «Coste por mes».
 
 ### Casos de prueba
 
 Automatizados en
-[ReportesOperacion.test.tsx](../frontend/src/features/reportes/ReportesOperacion.test.tsx)
+[ReportesOperacion.test.tsx](../frontend/src/features/reportes/ReportesOperacion.test.tsx),
+[FiltrosPorMeses.test.tsx](../frontend/src/features/reportes/FiltrosPorMeses.test.tsx),
+[ReportesLayout.test.tsx](../frontend/src/features/reportes/ReportesLayout.test.tsx),
+[GraficoDeColumnas.test.tsx](../frontend/src/features/reportes/GraficoDeColumnas.test.tsx),
+[escala.test.ts](../frontend/src/features/reportes/escala.test.ts)
 y, los de la API, en
 [operacion.test.ts](../backend/src/modules/reportes/operacion.test.ts),
 [facturacion/ingresos.test.ts](../backend/src/modules/facturacion/ingresos.test.ts),
 [mantenimiento/reportes.test.ts](../backend/src/modules/mantenimiento/reportes.test.ts)
 y [reportes.test.ts](../shared/src/reportes.test.ts).
 
-| ID     | Acción o condición                               | Resultado observable                                                                                                 |
-| ------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| REP-11 | Abrir un reporte y pulsar la pestaña «Ingresos». | Cuatro pestañas; la actual con `aria-current="page"`, y se abre el reporte de ingresos.                              |
-| REP-12 | Abrir `/reportes/ingresos` sin consulta.         | Desde y Hasta con los últimos 6 meses, el actual incluido.                                                           |
-| REP-13 | Abrir los ingresos de octubre a noviembre.       | «2 facturas vigentes, de octubre de 2026 a noviembre de 2026.», los cuatro totales, el gráfico y la tabla por mes.   |
-| REP-14 | Consultar otro rango de meses.                   | La URL lleva `?desde=&hasta=` y se pide ese rango a la API.                                                          |
-| REP-15 | Consultar con Hasta anterior a Desde.            | «El mes de fin no puede ser anterior al de inicio.» junto a Hasta, con el foco.                                      |
-| REP-16 | Un rango sin facturas vigentes.                  | «No hay facturas vigentes emitidas en este rango.», sin tabla ni gráfico.                                            |
-| REP-17 | Abrir «Alquileres vencidos».                     | «2 líneas vencidas al 8 dic 2026.» y la tabla con el cliente (enlace al alquiler), su teléfono y los días de atraso. |
-| REP-18 | Sin líneas vencidas.                             | «No hay alquileres vencidos.», sin tabla.                                                                            |
-| REP-19 | Abrir «Equipos en mantenimiento».                | La tabla de equipos con su orden (enlace) y días, el resumen del coste, el gráfico y la tabla «Coste por mes».       |
-| REP-20 | Sin equipos en el taller ni órdenes cerradas.    | «No hay equipos en mantenimiento.» y «No se cerraron órdenes en este rango.», sin tablas ni gráfico.                 |
-| REP-21 | La API falla.                                    | «No se pudo cargar el reporte» bajo las pestañas, con «Volver a intentarlo» a la misma URL.                          |
-| REP-23 | Pulsar otra pestaña.                             | El cambio se hace con una transición de vista (`document.startViewTransition`).                                      |
+| ID     | Acción o condición                                                        | Resultado observable                                                                                                                                                                                          |
+| ------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| REP-11 | Abrir un reporte y pulsar la pestaña «Ingresos».                          | Cuatro pestañas; la actual con `aria-current="page"`, y se abre el reporte de ingresos.                                                                                                                       |
+| REP-12 | Abrir `/reportes/ingresos` sin consulta.                                  | Desde y Hasta con los últimos 6 meses, el actual incluido.                                                                                                                                                    |
+| REP-13 | Abrir los ingresos de octubre a noviembre.                                | «2 facturas vigentes, de octubre de 2026 a noviembre de 2026.», las tarjetas de totales, el gráfico y la tabla por mes.                                                                                       |
+| REP-14 | Consultar otro rango de meses.                                            | La URL lleva `?desde=&hasta=` y se pide ese rango a la API.                                                                                                                                                   |
+| REP-15 | Consultar con Hasta anterior a Desde.                                     | «El mes de fin no puede ser anterior al de inicio.» junto a Hasta, con el foco.                                                                                                                               |
+| REP-16 | Un rango sin facturas vigentes.                                           | «No hay facturas vigentes emitidas en este rango.», sin tabla ni gráfico.                                                                                                                                     |
+| REP-17 | Abrir «Alquileres vencidos».                                              | «2 líneas vencidas al 8 dic 2026.» y la tabla con el cliente (enlace al alquiler), su teléfono y los días de atraso.                                                                                          |
+| REP-18 | Sin líneas vencidas.                                                      | «No hay alquileres vencidos.», sin tabla.                                                                                                                                                                     |
+| REP-19 | Abrir «Equipos en mantenimiento».                                         | La tabla de equipos con su orden (enlace) y días, el resumen del coste, el gráfico y la tabla «Coste por mes».                                                                                                |
+| REP-20 | Sin equipos en el taller ni órdenes cerradas.                             | «No hay equipos en mantenimiento.» y «No se cerraron órdenes en este rango.», sin tablas ni gráfico.                                                                                                          |
+| REP-21 | La API falla.                                                             | «No se pudo cargar el reporte» bajo las pestañas, con «Volver a intentarlo» a la misma URL.                                                                                                                   |
+| REP-23 | Pulsar otra pestaña.                                                      | El cambio se hace con una transición de vista (`document.startViewTransition`).                                                                                                                               |
+| REP-25 | Pulsar «3 meses», «Este año» y «6 meses» el 10 feb 2027 (fecha simulada). | La URL pasa a `?desde=2026-12&hasta=2027-02`, `?desde=2027-01&hasta=2027-02` y `?desde=2026-09&hasta=2027-02`, y el atajo del rango mostrado lleva `aria-pressed="true"`; un rango a medida no marca ninguno. |
+| REP-26 | Abrir los ingresos de octubre a noviembre.                                | Tarjetas Facturado («Incluye ISV»), Cobrado («83.3 % de lo facturado»), ISV y Saldo pendiente, con el enlace a las facturas con saldo.                                                                        |
+| REP-27 | Abrir los ingresos de octubre a noviembre.                                | La figura «Facturado y cobrado por mes» remite a la tabla en su descripción y no expone sus datos; al pasar el puntero, cada mes muestra sus dos cifras.                                                      |
+| REP-28 | Ordenar la tabla de ingresos por Facturado.                               | La fila «Total» coincide con los totales del rango y se queda al pie.                                                                                                                                         |
+| REP-29 | Abrir cualquier reporte.                                                  | Cada pestaña lleva un icono con `aria-hidden="true"`; su nombre accesible no cambia.                                                                                                                          |
+| REP-30 | Pulsar «Imprimir».                                                        | Se llama a `window.print()` (simulado en la prueba).                                                                                                                                                          |
 
 La API se prueba contra PostgreSQL real, con el rol de la API:
 
@@ -345,12 +404,21 @@ La API se prueba contra PostgreSQL real, con el rol de la API:
 
 ### Revisión visual
 
-| ID     | Comprobación                                                                      | Resultado esperado                                                                                                                                                 |
-| ------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| REP-22 | Revisar las pestañas, los totales y las tres vistas nuevas en escritorio y 320px. | Pestañas en una fila con desplazamiento horizontal; totales en 4 columnas en escritorio y 2 en móvil; tablas con desplazamiento; foco visible.                     |
-| REP-24 | Cambiar de pestaña, con y sin `prefers-reduced-motion: reduce`.                   | El subrayado se desliza a la pestaña nueva y el reporte se funde con el siguiente; con movimiento reducido, cambia sin animación. Consultar filtros no anima nada. |
+| ID     | Comprobación                                                                      | Resultado esperado                                                                                                                                                                    |
+| ------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| REP-22 | Revisar las pestañas, los totales y las tres vistas nuevas en escritorio y 320px. | Pestañas en una fila con desplazamiento horizontal; totales en 4 columnas en escritorio y 2 en móvil (desde JOS-82, 1 en móvil: ver REP-31); tablas con desplazamiento; foco visible. |
+| REP-24 | Cambiar de pestaña, con y sin `prefers-reduced-motion: reduce`.                   | El subrayado se desliza a la pestaña nueva y el reporte se funde con el siguiente; con movimiento reducido, cambia sin animación. Consultar filtros no anima nada.                    |
 
 **Estado de REP-22:** completado (JOS-64), como REP-10, en las cuatro pestañas y
 como empleado, que ve «Acceso denegado».
 
 **Estado de REP-24:** pendiente. jsdom no aplica el CSS ni anima las transiciones.
+
+| ID     | Comprobación                                                                                  | Resultado esperado                                                                                                                                                                                                                                                                                                      |
+| ------ | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| REP-31 | Revisar el reporte de ingresos a 1440, 375 y 320 px, y su vista previa de impresión (JOS-82). | Pestañas con icono e «Imprimir» a su derecha (debajo en móvil); atajos bajo los campos; tarjetas en 4 columnas en escritorio y 1 en móvil, sin partir las cifras; gráfico con las etiquetas de los meses sin solaparse; al imprimir, solo el título, el resumen, las tarjetas, el gráfico y la tabla con su fila Total. |
+
+**Estado de REP-31:** completado (JOS-82) en Chromium con Playwright, a 1440,
+375 y 320 px y con la impresión emulada (`emulateMedia({ media: 'print' })`),
+con respuestas simuladas de la API con los importes de la maqueta. Falta
+repetirla con los datos de demo y axe, como REP-22.

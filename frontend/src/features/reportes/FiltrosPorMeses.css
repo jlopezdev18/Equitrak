@@ -1,0 +1,29 @@
+/*
+ * Atajos de rango de los reportes por meses: botones en píldora bajo los campos
+ * Desde y Hasta. El resto del formulario está en `reportes.css`.
+ */
+
+/* Layout: ocupan toda la fila del formulario. */
+.reportes .reportes-atajos {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: var(--space-2);
+}
+
+/* Campos. */
+.reportes .reportes-atajos .ui-button.reportes-atajo {
+  margin-block-start: 0;
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-soft);
+  font-weight: 500;
+}
+
+/* Estados: el atajo del rango mostrado. */
+.reportes .reportes-atajos .ui-button.reportes-atajo[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+  font-weight: 600;
+  background: var(--color-surface-highlight);
+}

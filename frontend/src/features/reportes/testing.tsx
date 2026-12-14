@@ -26,14 +26,26 @@ export function renderReportes(
   return { user, router, fetchSpy }
 }
 
-/** Texto de las celdas de cada fila de la tabla, sin la de los encabezados. */
+/** Grupos de filas de la tabla: encabezados, cuerpo y, si la hay, la fila de totales. */
+function gruposDeFilas(nombre: string) {
+  return within(screen.getByRole('table', { name: nombre })).getAllByRole('rowgroup')
+}
+
+/** Texto de las celdas de cada fila del cuerpo de la tabla, sin encabezados ni totales. */
 export function filas(nombre: string) {
-  return within(screen.getByRole('table', { name: nombre }))
+  return within(gruposDeFilas(nombre)[1])
     .getAllByRole('row')
-    .slice(1)
     .map((fila) =>
       within(fila)
         .getAllByRole('cell')
         .map(({ textContent }) => textContent),
     )
+}
+
+/** Texto de la fila de totales de la tabla: su encabezado y sus celdas. */
+export function filaDeTotales(nombre: string) {
+  const fila = within(gruposDeFilas(nombre)[2]).getByRole('row')
+  return [...within(fila).getAllByRole('rowheader'), ...within(fila).getAllByRole('cell')].map(
+    ({ textContent }) => textContent,
+  )
 }
